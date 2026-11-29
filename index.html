@@ -9688,6 +9688,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-11-29-6','🍚','麹・ホーム','麹のカードの右上に出していた次の作業の札をなくしました（下の工程のマスと重なるため）。まだの作業はマスの点滅だけで分かります。'],
   ['2026-11-29-5','🍚','麹・ホーム','入力されていない所は、文字を出さずに点滅だけにしました（麹のカードの次の工程・時刻を過ぎた作業、スマホの麹の行の「未」「場所未定」、ホームのアイコンの知らせの帯）。ほかの情報が隠れないようにするためです。'],
   ['2026-11-29-4','🖥','PC','PC・Pad のホームで上の「製造ツール」「ID」の帯をなくし、その分を麹の枠・醪の経過に回しました。「製造ツール」と日付・時刻は左のメニューの一番上、ID（設定）は一番下です。ほかの画面では上の帯を細くし、「‹ 戻る」と画面名を1行にしました。'],
   ['2026-11-29-3','🍚','麹','PC・Pad の麹の画面を、盛・引込・出麹の3列に麹ごとのカード（温度のグラフ・作業の印・工程7マス）＋右に配置図・室温・今日の注意の形にしました。1号室・2号室の室温の右に12時間の線（作業の時刻の印つき・押すと大きく）を出します（スマホの配置図にも）。ホーム（Pro）の麹の枠も同じ形の小さいカードに、醪の経過は20日目まで横スクロールなしで見えるようにしました。'],
@@ -20192,6 +20193,7 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
    ・ホーム（Pro）の麹の枠（?embed=koji）：上の行（アイコン）＋室温を1行ずつ小さく＋3列の小さいカード（配置図は出さない）
    ・ホーム（Pro）の醪の経過：20日目までが横スクロールなしで見える幅に〇日目の列をそろえる。麹の枠を少し高く
    ・2026-11-29 追記：入力されていない所は点滅だけで文字を出さない（工程7マスの「次」・次の作業の「過ぎています／あと○分」・今日の注意の「過ぎています」・スマホの行の「未」「場所未定」・ホームのアイコンの文字の帯）
+   ・2026-11-29 追記2：カードの右上の「次の作業」の札は工程7マスと重複するので出さない（未作業の所は7マスの点滅だけ）
    控え：seishu-workbook_github\_src_kjc1129.js（<!-- kjc1129 --> ブロック、</body> の直前） */
 (function(){
   const KJC={rs:null, rsAt:0, rsBusy:false};
@@ -20309,7 +20311,7 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
       return `<div class="${c}"><i>${s[0]}</i><b>${esc(tt||'—')}</b><span>${dn?f1(v):'&nbsp;'}</span></div>`; }).join('');
     const kv=sm?[`吸水 <b>${has(r['吸水%'])?f1(r['吸水%']):'—'}</b>%`, pl?`<b>${esc(pl)}</b>`:'', prb?`品温計 <b>${esc(prb)}</b>`:'']
       :[esc(`${r['品種']||''} ${r['精米歩合']||''}%`), tn?`種麹 <b>${tn}</b>`:'', `吸水 <b>${has(r['吸水%'])?f1(r['吸水%']):'—'}</b>%`, pl?`場所 <b>${esc(pl)}</b>`:'', prb?`品温計 <b>${esc(prb)}</b>`:'', r['使用日']?`使う日 <b>${esc(rcMD(r['使用日']))} ${esc(String(r['区分']||''))}</b>`:''];
-    return `<div class="kjc-c${sm?' sm':''}" data-id="${esc(r['麹ID'])}" data-st="${stage}"><div class="h"><b>${esc(r['麹ID'])}</b><small>${esc(r['液種']||'')}・${esc(String(r['麹米kg']||''))}kg</small><span class="nx ${nx.cls}">${esc(nx.txt)}</span></div>
+    return `<div class="kjc-c${sm?' sm':''}" data-id="${esc(r['麹ID'])}" data-st="${stage}"><div class="h"><b>${esc(r['麹ID'])}</b><small>${esc(r['液種']||'')}・${esc(String(r['麹米kg']||''))}kg</small></div>
       <div class="kv">${kv.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div>${kojiSvg(r,j,sm?300:380,sm?66:80,sm)}<div class="s7">${cells}</div></div>`; }
   function cautions(j,date){ const out=[]; const rows=(j.koji||[]).filter(r=>r['出麹日']===date||r['盛日']===date||r['引込日']===date);
     rows.forEach(r=>{ [['盛前','','盛前 品温','盛前']].concat(KS).forEach(s=>{ const v=r[s[2]]; if(!has(v)) return; const jd=judge(r,s,v); if(jd&&jd.lv>=1) out.push(`<div class="${jd.lv===2?'ng':'wa'}">${jd.lv===2?'✕':'△'} ${esc(r['麹ID'])} ${s[0]} ${f1(v)}℃（基準 ${esc(jd.ref)}）</div>`); });
