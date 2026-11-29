@@ -9688,6 +9688,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-11-29-8','🖱','表','PCでは、酒母・仕込みの表やホームの醪の経過を、マウスの左クリックを押したまま動かしてずらせるようにしました（マスの上からでも）。動かさずに離せば今まで通り入力できます。'],
+  ['2026-11-29-7','🖥','ホーム','PC・Pad のホームの醪の経過で、「上槽済も表示」のスイッチを見出しの右に小さく移し、表を1行分広くしました。'],
   ['2026-11-29-6','🍚','麹・ホーム','麹のカードの右上に出していた次の作業の札をなくしました（下の工程のマスと重なるため）。まだの作業はマスの点滅だけで分かります。'],
   ['2026-11-29-5','🍚','麹・ホーム','入力されていない所は、文字を出さずに点滅だけにしました（麹のカードの次の工程・時刻を過ぎた作業、スマホの麹の行の「未」「場所未定」、ホームのアイコンの知らせの帯）。ほかの情報が隠れないようにするためです。'],
   ['2026-11-29-4','🖥','PC','PC・Pad のホームで上の「製造ツール」「ID」の帯をなくし、その分を麹の枠・醪の経過に回しました。「製造ツール」と日付・時刻は左のメニューの一番上、ID（設定）は一番下です。ほかの画面では上の帯を細くし、「‹ 戻る」と画面名を1行にしました。'],
@@ -20468,5 +20470,63 @@ body.pcx.pro .pro-g{margin-top:8px}
 })();
 </script>
 <!-- /pcbar1129 -->
+<!-- dtog1129 -->
+<script>
+/* ================= 🖥 ホーム（Pro）：醪の経過の「上槽済も表示」スイッチを見出しの右へ小さく（2026-11-29 泰広さん指示） =================
+   ・表の上に1行使っていたスイッチを、枠の見出し（🍶 醪の経過）の行の右端へ移して小さくする。押したときの動きは今までどおり
+   ・スマホの🍶仕込みの表は今までどおり
+   控え：seishu-workbook_github\_src_dtog1129.js（<!-- dtog1129 --> ブロック、</body> の直前） */
+(function(){
+  const o=window.ydDoneUI; if(typeof o!=='function') return;
+  window.ydDoneUI=function(box){ const r=o.apply(this, arguments);
+    try{ if(box&&box.id==='proMor'&&document.body.classList.contains('pro')){ const sw=box.querySelector('.yd-dtog'), hd=document.getElementById('kgHd');
+      if(sw&&hd){ hd.querySelectorAll('.yd-dtog').forEach(x=>{ if(x!==sw) x.remove(); }); sw.classList.add('hd'); hd.appendChild(sw); } } }catch(e){}
+    return r; };
+  const s=document.createElement('style'); s.textContent=`
+#kgHd .yd-dtog.hd{margin-left:auto;padding:0;font-size:11px;gap:4px;flex:none;align-self:center}
+#kgHd .yd-dtog.hd i{width:26px;height:14px;border-radius:7px}#kgHd .yd-dtog.hd i::after{width:10px;height:10px;top:2px;left:2px}#kgHd .yd-dtog.hd.on i::after{left:14px}
+#kgHd .yd-dtog.hd small{font-size:10px}
+`; document.head.appendChild(s);
+})();
+</script>
+<!-- /dtog1129 -->
+<!-- dragsc1129 -->
+<script>
+/* ================= 🖱 表をマウスの左クリックを押したまま動かしてずらす（2026-11-29 泰広さん指示） =================
+   ・対象：🧫酒母・🍶仕込みの表、ホームの醪の経過など .kg-tw の表（PC のマウスだけ。スマホ・Pad の指は今まで通り）
+   ・どこからでも（入力のマスの上からでも）押したまま 5px 以上動かすと表がずれる。動かしているあいだは「つかむ手」
+   ・動かさずに離したときは今まで通り（マスを押せば入力、ボタンを押せば動く）。ずらした後はマスの入力・ボタンは始まらない
+   ・マスの中の文字をドラッグで選ぶことはできなくなる
+   控え：seishu-workbook_github\_src_dragsc1129.js（<!-- dragsc1129 --> ブロック、</body> の直前） */
+(function(){
+  let D=null;
+  const touchLike=e=>!!(e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents);
+  document.addEventListener('mousedown',e=>{
+    if(e.button!==0||touchLike(e)) return;
+    const tw=e.target&&e.target.closest&&e.target.closest('.kg-tw'); if(!tw) return;
+    if(e.target.closest('select')) return;   // 選ぶ欄は今まで通り
+    D={tw, x:e.clientX, y:e.clientY, sl:tw.scrollLeft, st:tw.scrollTop, moved:false};
+  }, true);
+  document.addEventListener('mousemove',e=>{
+    if(!D) return; if(!(e.buttons&1)){ D=null; document.body.classList.remove('dsc-on'); return; }
+    const dx=e.clientX-D.x, dy=e.clientY-D.y;
+    if(!D.moved){ if(Math.abs(dx)+Math.abs(dy)<5) return;
+      D.moved=true; document.body.classList.add('dsc-on');
+      const ae=document.activeElement; if(ae&&D.tw.contains(ae)&&ae.matches&&ae.matches('input,textarea')){ try{ ae.blur(); }catch(x){} }
+      try{ window.getSelection().removeAllRanges(); }catch(x){} }
+    D.tw.scrollLeft=D.sl-dx; D.tw.scrollTop=D.st-dy; e.preventDefault();
+  }, true);
+  document.addEventListener('mouseup',()=>{
+    if(!D) return; const was=D.moved; D=null; document.body.classList.remove('dsc-on');
+    if(was){ const stop=ev=>{ ev.preventDefault(); ev.stopPropagation(); }; document.addEventListener('click', stop, {capture:true, once:true}); setTimeout(()=>document.removeEventListener('click', stop, true), 0);
+      const ae=document.activeElement; if(ae&&ae.closest&&ae.closest('.kg-tw')&&ae.matches('input,textarea')){ try{ ae.blur(); }catch(x){} } }
+  }, true);
+  const s=document.createElement('style'); s.textContent=`
+body.dsc-on, body.dsc-on *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+@media (pointer:fine){ .kg-tw{cursor:grab} .kg-tw input,.kg-tw textarea{cursor:text} .kg-tw button,.kg-tw select,.kg-tw td.n{cursor:pointer} }
+`; document.head.appendChild(s);
+})();
+</script>
+<!-- /dragsc1129 -->
 </body>
 </html>
