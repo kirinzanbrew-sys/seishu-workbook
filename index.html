@@ -9688,6 +9688,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-11-29-4','🖥','PC','PC・Pad のホームで上の「製造ツール」「ID」の帯をなくし、その分を麹の枠・醪の経過に回しました。「製造ツール」と日付・時刻は左のメニューの一番上、ID（設定）は一番下です。ほかの画面では上の帯を細くし、「‹ 戻る」と画面名を1行にしました。'],
   ['2026-11-29-3','🍚','麹','PC・Pad の麹の画面を、盛・引込・出麹の3列に麹ごとのカード（温度のグラフ・作業の印・工程7マス）＋右に配置図・室温・今日の注意の形にしました。1号室・2号室の室温の右に12時間の線（作業の時刻の印つき・押すと大きく）を出します（スマホの配置図にも）。ホーム（Pro）の麹の枠も同じ形の小さいカードに、醪の経過は20日目まで横スクロールなしで見えるようにしました。'],
   ['2026-11-29-2','🍚','麹','引込みの入力で「ねせ」を時刻で入れるようにしました（何時間かは切返しの時刻から自動計算）。引込みの入力画面に洗米吸水（米温・水温・浸漬分・吸水%・調整後%・備考）も入れられるようにしました。保存はいつもの「保存」でいっしょに。'],
   ['2026-11-29-1','🍚','麹','麹室の清掃（掃）の「スリッパの洗浄・交換」を火曜日だけにしました（水曜・土曜にあった2つを1つにまとめました）。'],
@@ -20407,5 +20408,46 @@ body.pro .pro-g{grid-template-rows:minmax(0,57fr) minmax(0,43fr)}
 })();
 </script>
 <!-- /kjc1129 -->
+<!-- pcbar1129 -->
+<script>
+/* ================= 🖥 PC：上の「製造ツール」「ID」の帯をなくす（案1）2026-11-29 泰広さん指示 =================
+   ・PC・Pad（proIs。ID 会社PC／会社PC2／Pad を含む）のホーム（Pro）：上の帯を出さない。
+     左のメニューの一番上に小さく「製造ツール」と日付・時刻、一番下に「👤 ID／名前 ⚙」（押すと今まで通り設定）
+   ・PC・Pad のほかの画面：帯を細く（約22px）して「‹ 戻る」と画面名を1行に。スマホは今まで通り
+   控え：seishu-workbook_github\_src_pcbar1129.js（<!-- pcbar1129 --> ブロック、</body> の直前） */
+(function(){
+  const pcOn=()=>{ try{ return !PRO_EMB && proIs(); }catch(e){ return false; } };
+  const set=()=>{ try{ document.body.classList.toggle('pcx', pcOn()); }catch(e){} };
+  const clk=()=>{ const d=new Date(), w='日月火水木金土'[d.getDay()]; return `${d.getMonth()+1}/${d.getDate()}（${w}）${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  const oh=window.head; if(typeof oh==='function') window.head=function(){ const r=oh.apply(this, arguments); set(); return r; };
+  function navAdd(){
+    const nv=document.querySelector('#app .pro-nav'); if(!nv) return;
+    if(!nv.querySelector('.pcx-lg')){ const lg=document.createElement('div'); lg.className='pcx-lg'; lg.innerHTML=`製造ツール<small class="pcx-clk">${clk()}</small>`; nv.prepend(lg); }
+    let me=nv.querySelector('.pcx-me'); if(!me){ me=document.createElement('button'); me.type='button'; me.className='pcx-me'; nv.appendChild(me);
+      me.onclick=()=>{ try{ if(nav[nav.length-1]===settings) return; go(settings); }catch(e){ const w=document.getElementById('who'); if(w) w.click(); } }; }
+    me.innerHTML=`<span>👤 ${esc(ST&&ST.name?`ID ${ST.id}／${ST.name}`:'ID')}</span><b>⚙</b>`;
+  }
+  const oh2=window.home; if(typeof oh2==='function'&&!PRO_EMB) window.home=function(){ const r=oh2.apply(this, arguments); set(); try{ navAdd(); }catch(e){} setTimeout(()=>{ try{ navAdd(); if(typeof proSize==='function') proSize(); }catch(e){} },50); return r; };
+  setInterval(()=>{ document.querySelectorAll('.pcx-clk').forEach(e=>e.textContent=clk()); }, 30000);
+  window.addEventListener('resize',()=>setTimeout(set,350));
+  set();
+  const s=document.createElement('style'); s.textContent=`
+body.pcx.pro header{display:none}
+body.pcx:not(.pro) header{padding:2px 10px;padding-top:2px;box-shadow:none}
+body.pcx:not(.pro) header .hin{max-width:none;gap:8px;min-height:20px}
+body.pcx:not(.pro) header h1{font-size:13px;line-height:18px;display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}
+body.pcx:not(.pro) header .sm{display:inline;font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+body.pcx:not(.pro) .btn-back{padding:0 8px;font-size:12px;line-height:17px;border-radius:6px}
+body.pcx:not(.pro) .who{padding:0 8px;font-size:10.5px;line-height:17px}
+body.pcx.pro .pro-g{margin-top:8px}
+.pro-nav .pcx-lg{flex:none;color:#fff;font-weight:700;font-size:13px;padding:5px 6px 6px;line-height:1.25;border-bottom:1px solid #3b5072;margin-bottom:3px}
+.pro-nav .pcx-lg small{display:block;font-weight:400;font-size:10.5px;color:#a9b6c8}
+.pro-nav .pcx-me{flex:none;margin-top:4px;display:flex;align-items:center;gap:4px;width:100%;background:#2f4566;color:#fff;border:0;border-radius:7px;padding:6px 6px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;text-align:left}
+.pro-nav .pcx-me span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pro-nav .pcx-me b{font-size:13px}
+.pro-nav .pcx-me:hover{background:#3b5072}
+`; document.head.appendChild(s);
+})();
+</script>
+<!-- /pcbar1129 -->
 </body>
 </html>
