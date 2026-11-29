@@ -9688,6 +9688,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-11-30-2','🖥','ホーム','PCのホームの麹の枠で、上の行の「盛◯本・引込◯本・出麹◯本」をなくし、その場所に1号室・2号室の室温とグラフを置きました。そのぶん下の麹のカードが上がります。'],
+  ['2026-11-30-1','🍚','麹','仲仕事を飛ばした麹は、盛の入力画面の小さい「仲仕事無」ボタンで印を付けられるようにしました。印を付けると麹のカードの「仲」が「無」になり点滅しません。カードの工程のマスを押すと、その工程の入力画面が開きます（仲を押すと盛の画面）。'],
   ['2026-11-29-9','🍶','仕込み','ホームと仕込みの表の「追水」の行にあった追水のゲージ（横棒）をなくしました（追水 ◯/◯ の文字と色はそのまま）。'],
   ['2026-11-29-8','🖱','表','PCでは、酒母・仕込みの表やホームの醪の経過を、マウスの左クリックを押したまま動かしてずらせるようにしました（マスの上からでも）。動かさずに離せば今まで通り入力できます。'],
   ['2026-11-29-7','🖥','ホーム','PC・Pad のホームの醪の経過で、「上槽済も表示」のスイッチを見出しの右に小さく移し、表を1行分広くしました。'],
@@ -20197,6 +20199,8 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
    ・ホーム（Pro）の醪の経過：20日目までが横スクロールなしで見える幅に〇日目の列をそろえる。麹の枠を少し高く
    ・2026-11-29 追記：入力されていない所は点滅だけで文字を出さない（工程7マスの「次」・次の作業の「過ぎています／あと○分」・今日の注意の「過ぎています」・スマホの行の「未」「場所未定」・ホームのアイコンの文字の帯）
    ・2026-11-29 追記2：カードの右上の「次の作業」の札は工程7マスと重複するので出さない（未作業の所は7マスの点滅だけ）
+   ・2026-11-30 追記：仲仕事無（naka1129）の麹は仲のマスを「無」にして点滅させない。工程のマスを押すとその工程の入力画面
+   ・2026-11-30 追記2：ホーム（PC）の麹の枠は上の行の「盛◯本…」を出さず、そこに室温（1行ずつ小さく）を置いてカードを上げる
    控え：seishu-workbook_github\_src_kjc1129.js（<!-- kjc1129 --> ブロック、</body> の直前） */
 (function(){
   const KJC={rs:null, rsAt:0, rsBusy:false};
@@ -20269,10 +20273,13 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
   /* ---- 麹のカード ---- */
   const KS=[['引込','引込 時刻','引込 品温','引込','引','a'],['種切','種切 時刻','種切 品温','種切','種','a'],['切返','切返し 時刻','切返し 品温','切返し','切','a'],['盛','盛 時刻','盛後 品温','盛後','盛','m'],['仲','仲仕事 時刻','仲仕事 品温','仲仕事','仲','m'],['留','留仕事 時刻','留仕事 品温','留仕事','留','m'],['出麹','出麹 時刻','出麹 品温','出麹','出','o']];
   const has=v=>v!==''&&v!==null&&v!==undefined&&isFinite(Number(v));
+  /* 2026-11-30 仲仕事無（naka1129）：その麹で仲仕事を飛ばしたら、仲のマスは「無」で点滅させない */
+  const nakaOff=id=>{ try{ return typeof window.kjNakaOff==='function'&&!!window.kjNakaOff(id); }catch(e){ return false; } };
+  const skipS=(r,s)=>s[0]==='仲'&&nakaOff(r['麹ID']);
   const dOf=(r,c)=>c==='a'?r['引込日']:c==='m'?r['盛日']:r['出麹日'];
   function stdTime(j,s){ if(s[3]==='留仕事') return '16:00'; const T=j.targets||{}, t=T[s[3]]||(s[3]==='盛後'?T['盛前']:null); return t&&t.time?t.time:''; }
   function judge(r,s,v){ try{ return kJudge(kIsKaga(r)?'kaga':'ippan', s[3], Number(v)); }catch(e){ return null; } }
-  function nextOf(r,j){ const i=KS.findIndex(s=>!has(r[s[2]])); if(i<0) return {i:KS.length,txt:'済',cls:'done'};
+  function nextOf(r,j){ const i=KS.findIndex(s=>!has(r[s[2]])&&!skipS(r,s)); if(i<0) return {i:KS.length,txt:'済',cls:'done'};
     const s=KS[i], d=dOf(r,s[5]), t=r[s[1]]||stdTime(j,s), ms=jms(d,t), now=Date.now();
     const late=ms!=null&&now>ms+15*60000, other=!!d&&d!==dtoday();
     let txt=`${s[0]==='仲'?'仲仕事':s[0]==='留'?'留仕事':s[0]==='切返'?'切返し':s[0]} ${other?rcMD(d)+' ':''}${t?proTm(t):''}`;
@@ -20285,7 +20292,7 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
       const mk=KS.map(s=>{ const p=d.pts.find(q=>q.nm===s[3]||(s[3]==='盛後'&&q.nm==='盛前')), dn=has(r[s[2]]);
         let hh=p?p.h:null; if(hh==null){ const t=jms(dOf(r,s[5]), r[s[1]]); if(t!=null) hh=(t-a0)/H1; }
         if(hh==null&&HS[s[3]]!=null) hh=HS[s[3]];
-        return {ab:s[4], h:hh, dn}; }).filter(x=>x.h!=null&&isFinite(x.h));
+        return {ab:s[4], h:hh, dn, off:skipS(r,s)}; }).filter(x=>!x.off&&x.h!=null&&isFinite(x.h));
       const nowH=(Date.now()-a0)/H1;
       const hmax=Math.max(HS['出麹']||60, ...d.pts.map(p=>p.h), ...d.pp.map(p=>p.h), ...mk.map(x=>x.h))+2, hmin=-1.5;
       const vals=d.pts.map(p=>p.v).concat(d.pp.map(p=>p.v)); const lo=Math.min(29,...vals)-.5, hi=Math.max(43,...vals)+.5;
@@ -20309,9 +20316,10 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
     const pl=String(stage==='引込'?(r['引込 場所']?'1号 '+r['引込 場所']:''):stage==='盛'?(r['盛 場所']||''):(r['出麹 場所']||r['盛 場所']||'')).replace(/麹棚/g,'棚').replace(/天幕/g,'');
     const tn=[r['種麹']?esc(r['種麹'])+(has(r['種麹g'])?' '+r['種麹g']+'g':''):'', r['種麹2']?esc(r['種麹2'])+(has(r['種麹2g'])?' '+r['種麹2g']+'g':''):''].filter(Boolean).join('＋');
     const cells=KS.map((s,i)=>{ const v=r[s[2]], dn=has(v), jd=dn?judge(r,s,v):null;
+      if(!dn&&skipS(r,s)) return `<div class="off" data-cst="${s[5]}"><i>${s[0]}</i><b>無</b><span>&nbsp;</span></div>`;
       const c=dn?(jd&&jd.lv===2?'x':jd&&jd.lv===1?'w':'d'):(i===nx.i?(nx.late?'n nl':'n'):'y');
       const tt=dn?proTm(r[s[1]]):(i===nx.i?proTm(r[s[1]]||stdTime(j,s)):'');
-      return `<div class="${c}"><i>${s[0]}</i><b>${esc(tt||'—')}</b><span>${dn?f1(v):'&nbsp;'}</span></div>`; }).join('');
+      return `<div class="${c}" data-cst="${s[5]}"><i>${s[0]}</i><b>${esc(tt||'—')}</b><span>${dn?f1(v):'&nbsp;'}</span></div>`; }).join('');
     const kv=sm?[`吸水 <b>${has(r['吸水%'])?f1(r['吸水%']):'—'}</b>%`, pl?`<b>${esc(pl)}</b>`:'', prb?`品温計 <b>${esc(prb)}</b>`:'']
       :[esc(`${r['品種']||''} ${r['精米歩合']||''}%`), tn?`種麹 <b>${tn}</b>`:'', `吸水 <b>${has(r['吸水%'])?f1(r['吸水%']):'—'}</b>%`, pl?`場所 <b>${esc(pl)}</b>`:'', prb?`品温計 <b>${esc(prb)}</b>`:'', r['使用日']?`使う日 <b>${esc(rcMD(r['使用日']))} ${esc(String(r['区分']||''))}</b>`:''];
     return `<div class="kjc-c${sm?' sm':''}" data-id="${esc(r['麹ID'])}" data-st="${stage}"><div class="h"><b>${esc(r['麹ID'])}</b><small>${esc(r['液種']||'')}・${esc(String(r['麹米kg']||''))}kg</small></div>
@@ -20325,7 +20333,9 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
     const L=[['盛','盛・仲・留','盛 順番',rows.filter(r=>r['盛日']===date)],['引込','引込・種切・切返し','引込 順番',rows.filter(r=>r['引込日']===date)],['出麹','出麹','出麹 順番',rows.filter(r=>r['出麹日']===date)]];
     return L.map(([st,t,o,a])=>`<div class="kjc-col"><div class="kjc-ch"><span><span class="kjc-stg s${st}">${st}</span>${sm?'':t}</span><small>${a.length}本 ${kgS(a)}kg</small></div>
       ${a.length?a.slice().sort((x,y)=>(x[o]||99)-(y[o]||99)).map(r=>card(r,st,j,date,sm)).join(''):'<p class="muted" style="margin:4px;font-size:12px">なし</p>'}</div>`).join(''); }
-  function bindCards(date){ app.querySelectorAll('.kjc-c[data-id]').forEach(c=>c.onclick=()=>go(()=>kojiEdit(date,c.dataset.id,c.dataset.st))); }
+  function bindCards(date){ app.querySelectorAll('.kjc-c[data-id]').forEach(c=>{ c.onclick=()=>go(()=>kojiEdit(date,c.dataset.id,c.dataset.st));
+    /* 工程のマスを押すと、その工程の入力画面（仲を押すと盛の画面＝仲仕事・仲仕事無がある） */
+    c.querySelectorAll('.s7 [data-cst]').forEach(d=>d.onclick=e=>{ e.stopPropagation(); window.__kjFocus=(d.querySelector('i')||{}).textContent||''; const st={a:'引込',m:'盛',o:'出麹'}[d.dataset.cst]||c.dataset.st; go(()=>kojiEdit(date,c.dataset.id,st)); }); }); }
   /* 2026-11-29 泰広さん指示：入力されていない所は点滅だけにして文字を出さない（スマホの麹の行の「未」「場所未定」） */
   function noTxt(){ app.querySelectorAll('.rc-row .r b').forEach(e=>{ if(String(e.textContent).trim()==='未'){ e.textContent=''; e.classList.add('noinp-b'); } });
     app.querySelectorAll('.rc-pl.no').forEach(e=>{ e.textContent=''; e.classList.add('noinp-pl'); }); }
@@ -20337,7 +20347,8 @@ html.emb .emb-r .rc-h{margin:6px 0 3px}
     const top=document.createElement('div'); top.className='kjc-top'; box.appendChild(top);
     if(emb){ const et=app.querySelector(':scope > .emb-top'); if(et) top.appendChild(et); else ['.rc-nav','.k-sum','.kgm-ban','.mhot-ban'].forEach(q=>app.querySelectorAll(':scope > '+q).forEach(e=>top.appendChild(e))); }
     else ['.rc-nav','#kStrip','.k-sum','.kgm-ban','.mhot-ban','.rc-status'].forEach(q=>app.querySelectorAll(':scope > '+q).forEach(e=>top.appendChild(e)));
-    if(emb){ const rc=document.createElement('div'); rc.className='kjc-rmc'; box.appendChild(rc); }
+    /* 2026-11-30 ホーム（PC）の麹の枠：上の行の「盛◯本・引込◯本・出麹◯本」を出さず、その場所に1号室・2号室の室温とグラフ（カードを上へ） */
+    if(emb){ top.querySelectorAll('.k-sum').forEach(e=>e.remove()); const rc=document.createElement('div'); rc.className='kjc-rmc'; const ic=top.querySelector('.rc-nav'); if(ic&&ic.parentNode) ic.after(rc); else top.appendChild(rc); }
     const g=document.createElement('div'); g.className='kjc-g'; g.innerHTML=cols(j,date,emb); box.appendChild(g);
     if(wide){ const side=document.createElement('div'); side.className='kjc-side card'; side.innerHTML='<div class="kjc-ch"><span>配置図・室温</span><small>線を押すと大きい履歴</small></div>';
       const mc=app.querySelector('.k-mapc'); if(mc) side.appendChild(mc);
@@ -20396,7 +20407,7 @@ body.kjc-w .wrap, body.kjc-w header .hin{max-width:none}
 .kjc-c .s7>div{border-radius:4px;background:#f3f1ec;padding:1px 0;line-height:1.25;min-width:0;overflow:hidden}
 .kjc-c .s7 i{font-style:normal;display:block;color:#777;font-size:9px}.kjc-c .s7 b{font-size:11px;display:block}.kjc-c .s7 span{font-weight:700;font-size:10.5px}
 .kjc-c .s7 .d{background:#e4f1e7}.kjc-c .s7 .d span{color:#2e7d4f}.kjc-c .s7 .w{background:#fff0d9}.kjc-c .s7 .w span{color:#e08a00}.kjc-c .s7 .x{background:#fde4e1}.kjc-c .s7 .x span{color:#c0392b}
-.kjc-c .s7 .n{background:#fff;border:1px dashed #e08a00}.kjc-c .s7 .n span{color:#e08a00}.kjc-c .s7 .y b{color:#bbb}
+.kjc-c .s7 .n{background:#fff;border:1px dashed #e08a00}.kjc-c .s7 .off{background:#eceae4}.kjc-c .s7 .off b{color:#8a8578}.kjc-c .s7 .n span{color:#e08a00}.kjc-c .s7 .y b{color:#bbb}
 .kjc-side{position:sticky;top:6px;padding:8px 10px}.kjc-side .k-mapc{border:0;box-shadow:none;padding:0;margin:4px 0 0}
 .kjc-cau{font-size:12px;line-height:1.6}.kjc-cau .ng{color:#c0392b;font-weight:700}.kjc-cau .wa{color:#e08a00;font-weight:700}
 @media (max-width:1250px){ .kjc-g{grid-template-columns:repeat(3,minmax(0,1fr)) 300px} }
@@ -20404,6 +20415,7 @@ body.kjc-w .wrap, body.kjc-w header .hin{max-width:none}
 .kjc.emb{gap:4px}.kjc.emb .kjc-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .kjc.emb .kjc-col{padding:4px;gap:4px}
 .kjc-rmc{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-bottom:1px solid #eee;padding-bottom:2px;cursor:pointer}
+.kjc-top .kjc-rmc{flex:1 1 420px;min-width:0;border-bottom:0;padding-bottom:0}
 .kjc-rmc .r{display:flex;align-items:center;gap:5px;font-size:10.5px;min-width:0}.kjc-rmc .r b{white-space:nowrap}.kjc-rmc .r b span{font-size:12px}.kjc-rmc .r .g{flex:1;min-width:0}
 .kjc-rmc .r .x{font-size:9px;color:#777;white-space:nowrap;line-height:1.3}.kjc-rmc .r .x b{color:#c0392b;font-weight:400}.kjc-rmc .r .x i{color:#1f5fa8;font-style:normal}
 .kjc-c.sm{padding:4px 6px}.kjc-c.sm .h b{font-size:14px}.kjc-c.sm .h small{font-size:10px}.kjc-c.sm .nx{font-size:10px}.kjc-c.sm .kv{font-size:10px}
@@ -20536,5 +20548,51 @@ body.dsc-on, body.dsc-on *{cursor:grabbing!important;user-select:none!important;
 .kg-t td.f .oi-bar{display:none!important}
 </style>
 <!-- /oibar1129 -->
+<!-- naka1129 -->
+<script>
+/* ================= 🍚 麹：仲仕事無（2026-11-30 泰広さん指示） =================
+   ・仲仕事を飛ばした麹は、盛の入力画面（仲仕事の欄の上）の小さい「仲仕事無」ボタンで印を付ける。もう一度押すと外れる
+   ・印を付けた麹は、カードの工程7マスの「仲」が「無」になり点滅しない（次の工程は留仕事）。グラフの仲の印も出さない
+   ・記録：Apps Script「製造ツール 共有データ」の表「資材在庫」に 資材名「麹仲なし」（区分 なし、日付＝盛日、メモ＝麹ID）。
+     サーバーの変更なし。資材の一覧・不足の計算には入れない（麹清掃と同じやり方）
+   控え：seishu-workbook_github\_src_naka1129.js（<!-- naka1129 --> ブロック、</body> の直前） */
+(function(){
+  const KN='麹仲なし', NK={want:{}, zt:0, busy:false};
+  const recs=id=>(ZAI.items||[]).filter(x=>x.name===KN&&!x.deleted&&String(x.memo||'')===String(id));
+  window.kjNakaOff=id=>{ if(id in NK.want) return !!NK.want[id]; return recs(id).length>0; };
+  if(typeof zaiCalc==='function'){ const _zc=zaiCalc; zaiCalc=function(...a){ const keep=ZAI.items; ZAI.items=(keep||[]).filter(x=>x.name!==KN); try{ return _zc.apply(this,a); } finally{ ZAI.items=keep; } }; }
+  async function load(force){ if(!(ST&&ST.token)||NK.busy) return; if(!force&&Date.now()-NK.zt<3*60000) return; NK.busy=true;
+    try{ zaiKeep(await zaiApi({action:'list'})); NK.zt=Date.now(); }catch(e){} NK.busy=false; }
+  async function setOff(id,date,on){
+    NK.want[id]=on;
+    try{ let j=null; const r=recs(id);
+      if(on&&!r.length) j=await zaiApi({action:'save', item:{name:KN, kind:'なし', qty:'0', unit:'', date:date||dtoday(), memo:id}});
+      else if(!on&&r.length){ for(const x of r) j=await zaiApi({action:'delete', id:x.id}); }
+      if(j) zaiKeep(j); delete NK.want[id];
+    }catch(e){ delete NK.want[id]; try{ alertSay('仲仕事無を送れませんでした：'+(e.message||e)); }catch(x){} } }
+  function paint(btn,id){ const on=window.kjNakaOff(id); btn.classList.toggle('on',on); btn.textContent=on?'仲仕事無 ✓':'仲仕事無';
+    ['仲仕事 時刻','仲仕事 品温'].forEach(c=>{ const el=document.getElementById(rcId(c)); const lb=el&&el.closest('label'); if(lb) lb.classList.toggle('nk-off',on); }); }
+  const g=window.kojiEdit; if(typeof g==='function') window.kojiEdit=function(...a){ const p=g.apply(this,a);
+    Promise.resolve(p).then(()=>{ try{
+      const [date,id,stage]=a; if(stage!=='盛') return;
+      const j=RC.koji&&RC.koji[date], r=j&&j.koji.find(x=>x['麹ID']===id); if(!r) return;
+      const el=document.getElementById(rcId('仲仕事 時刻')), lb=el&&el.closest('label'); if(!lb||document.getElementById('nkBtn')) return;
+      const w=document.createElement('div'); w.className='nk-w'; w.innerHTML='<button type="button" id="nkBtn" class="nk-btn">仲仕事無</button><small>仲仕事を飛ばしたときに押す（もう一度押すと外れる）</small>';
+      lb.before(w); const b=w.querySelector('#nkBtn'); paint(b,id);
+      b.onclick=async()=>{ const on=!window.kjNakaOff(id); NK.want[id]=on; paint(b,id); await setOff(id, r['盛日'], on); paint(b,id); };
+      if(window.__kjFocus==='仲'){ window.__kjFocus=''; setTimeout(()=>{ try{ w.scrollIntoView({block:'center'}); }catch(x){} },60); }
+      load(false).then(()=>{ if(b.isConnected) paint(b,id); });
+    }catch(e){} });
+    return p; };
+  const ok=window.kojiScreen; if(typeof ok==='function') window.kojiScreen=function(...a){ const p=ok.apply(this,a); load(false); return p; };
+  const s=document.createElement('style'); s.textContent=`
+.nk-w{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:2px 0 -2px}.nk-w small{font-size:10.5px;color:#888}
+.nk-btn{border:1px solid #c9c2b0;background:#fff;color:#5d574c;border-radius:6px;padding:2px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.nk-btn.on{background:#5d574c;border-color:#5d574c;color:#fff}
+label.nk-off{opacity:.45}
+`; document.head.appendChild(s);
+})();
+</script>
+<!-- /naka1129 -->
 </body>
 </html>
