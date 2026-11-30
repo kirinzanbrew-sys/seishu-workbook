@@ -2884,41 +2884,104 @@ function bindCalTabs(){
   const r=$('#bReq'); if(r) r.onclick=()=>go(()=>furikyuForm());
   const be=$('#bEdit'); if(be) be.onclick=()=>go(()=>kinmuEditForm((typeof KN_SEL!=='undefined'&&KN_SEL)||dtoday()));
 }
-/* 詰予定：部署カレンダー「生産本部製造担当」の製品の詰予定（製品部 月間詰め作業予定）を、今日から3週間ぶん並べる */
-const TSUME_DAYS=21;
+/* 詰予定：部署カレンダー「生産本部製造担当」の製品の詰予定（製品部 月間詰め作業予定）
+   2026-12-01 泰広さん指示「元データの様に」→ 案1：原本と同じ表（日・曜・諸行事/出荷・液種/作業・作業者●）で1か月ぶん。◀▶で月を切り替え。行を押すと説明欄
+   控え：_src_tsume1201.js　差し込み：_詰予定を原本の表に_20261201.py */
+const TSUME_DAYS=21;   /* 旧画面の名残（ほかで使っていても困らないよう残す） */
+const TS_WK=['中野','後藤','田村'];   /* 作業者の列の並び（原本の順）。ほかの名前が出てきたら右に足す */
 function tsYmd(t0,i){ const d=new Date(t0+'T00:00:00'); d.setDate(d.getDate()+i); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+let TS_YM=null, TS_OPEN=null;
+function tsLine(ds,k){ const m=String(ds||'').match(new RegExp('・'+k+'[：:]\\s*([^\\n]+)')); return m?m[1].trim():''; }
+function tsDay(evs){
+  const isT=x=>/詰め?作業予定より/.test(String(x&&x.desc||'')), isG=x=>/詰め?作業予定の?「?諸行事/.test(String(x&&x.desc||''));
+  const g=[], s=[], w=[], ds=[];
+  (evs||[]).forEach(x=>{
+    const d=String(x.desc||''), t=String(x.title||'');
+    if(!isT(x)&&!isG(x)) return;
+    ds.push(t+'\n'+d.replace(/\[src:[^\]]*\]/g,'').trim());
+    if(isG(x)){ g.push(t.replace(/^\s*【中止】\s*/,'【中止】')); }
+    else {
+      const gy=tsLine(d,'諸行事／出荷')||tsLine(d,'諸行事/出荷'); if(gy) g.push(gy);
+      let sk=tsLine(d,'液種／作業')||tsLine(d,'液種/作業')||tsLine(d,'作業');
+      if(!sk) sk=t.replace(/^\s*詰め?作業[：:]\s*/,'');
+      sk=sk.replace(/（原本[^）]*）/g,'').trim();
+      if(/^\s*【中止】/.test(t)) sk='【中止】'+sk;
+      if(sk) s.push(sk);
+    }
+    (tsLine(d,'作業者')||tsLine(d,'担当')).split(/[・、,，\s]+/).forEach(n=>{ n=n.trim(); if(!n||/記載なし/.test(n)) return;
+      const m=n.match(/^([^（(]+)(?:[（(]([^）)]*)[）)])?$/); const nm=m?m[1]:n, nt=m&&m[2]?m[2]:'';
+      if(!w.some(z=>z.n===nm)) w.push({n:nm,t:nt}); });
+  });
+  return {g:[...new Set(g)], s:[...new Set(s)], w, ds};
+}
 function tsumeScreen(){
   app.dataset.mfg='tsume';
   head('製造カレンダー','製品の詰予定');
-  const t0=dtoday(), days=[...Array(TSUME_DAYS)].map((_,i)=>tsYmd(t0,i)), W='日月火水木金土';
-  const isT=x=>(typeof dpTsume==='function')?dpTsume(x):/詰め?作業予定より/.test(String(x&&x.desc||''));
+  const t0=dtoday();
+  if(!TS_YM) TS_YM=t0.slice(0,7);
+  const Y=+TS_YM.slice(0,4), M=+TS_YM.slice(5,7), nd=new Date(Y,M,0).getDate(), W='日月火水木金土';
+  const days=[...Array(nd)].map((_,i)=>TS_YM+'-'+String(i+1).padStart(2,'0'));
+  const KEY='ts.mon';
   const draw=()=>{
     if(app.dataset.mfg!=='tsume') return;
-    const m=lsGet('dp.cal2',{})||{}; let h=calTabs('tsume'), n=0, wait=0;
-    for(const d of days){
-      const c=m[d]; if(!c||!c.events){ wait++; continue; }
-      const ev=c.events.filter(isT); if(!ev.length) continue; n++;
-      const w=new Date(d+'T00:00:00').getDay();
-      h+=`<div class="ts-day${d===t0?' td':''}"><div class="ts-d" style="${w===0||w===6?'color:#c0392b':''}">${+d.slice(5,7)}/${+d.slice(8,10)}（${W[w]}）${d===t0?'<small>今日</small>':''}</div>`
-        + ev.map(x=>{ const ds=String(x.desc||''), mm=ds.match(/作業者[：:]\s*([^\n]+)/);
-          return `<details class="ts-it"><summary>${esc(String(x.title||'').replace(/^\s*詰め?作業[：:]\s*/,''))}${mm?`<small>${esc(mm[1].trim())}</small>`:''}</summary><div class="ts-ds">${esc(ds.replace(/\[src:[^\]]*\]/g,'').trim()).replace(/\n/g,'<br>')}</div></details>`; }).join('')
-        + `</div>`;
-    }
-    if(!n) h+=`<div class="card" style="color:var(--sub)">${wait?'読み込んでいます…':'これから3週間の詰予定はありません'}</div>`;
-    else if(wait) h+=`<p class="tl-note">ほかの日を読み込んでいます…（${wait}日）</p>`;
-    h+=`<p class="tl-note">製品部の月間詰め作業予定（部署カレンダー「生産本部製造担当」に入れたもの）。今日から3週間。押すと詳細。本日の予定には出しません。</p>`;
+    const m=lsGet(KEY,{})||{}, live=lsGet('dp.cal2',{})||{};
+    let wait=0; const R={};
+    days.forEach(d=>{ const c=(live[d]&&live[d].events&&(!m[d]||(live[d].at||0)>(m[d].at||0)))?live[d]:m[d]; if(!c||!c.events){ wait++; return; } R[d]=tsDay(c.events); });
+    const wk=TS_WK.slice(); Object.values(R).forEach(r=>r.w.forEach(z=>{ if(!wk.includes(z.n)) wk.push(z.n); }));
+    const pm=new Date(Y,M-2,1), nm=new Date(Y,M,1), ym=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');
+    let h=calTabs('tsume');
+    h+=`<div class="ts1-mon"><button type="button" data-ym="${ym(pm)}">◀ ${pm.getMonth()+1}月</button><b>${Y}年 ${M}月</b><button type="button" data-ym="${ym(nm)}">${nm.getMonth()+1}月 ▶</button></div>`;
+    h+=`<div class="ts1-ttl">製品部　${M}月間詰め作業予定${wait?`<small>読み込み中…（${wait}日）</small>`:''}</div>`;
+    h+=`<div class="ts1-wrap"><table class="ts1"><thead><tr><th class="d">日</th><th class="y">曜</th><th class="g">諸行事/出荷</th><th>液種/割水数量<br>及び各種作業</th>${wk.map(n=>`<th class="w">${esc(n)}</th>`).join('')}</tr></thead><tbody>`;
+    days.forEach(d=>{
+      const r=R[d], wd=new Date(d+'T00:00:00').getDay(), cls=[d===t0?'td':'', d<t0?'ps':'', wd===0&&d!==t0?'hol':''].filter(Boolean).join(' ');
+      const yc=wd===0?'sun':wd===6?'sat':'';
+      const has=r&&(r.g.length||r.s.length||r.w.length);
+      h+=`<tr class="${cls}${has?' on':''}" data-d="${d}"><td class="d ${yc}">${+d.slice(8,10)}</td><td class="y ${yc}">${W[wd]}</td>`
+        +`<td class="g">${r?esc(r.g.join('　')):''}</td><td class="s">${r?esc(r.s.join('　')):(wait?'<span class="ld">…</span>':'')}</td>`
+        +wk.map(n=>{ const z=r&&r.w.find(q=>q.n===n); return `<td class="w">${z?'●'+(z.t?`<small>${esc(z.t)}</small>`:''):''}</td>`; }).join('')+`</tr>`;
+      if(TS_OPEN===d&&has) h+=`<tr class="ts1-ds"><td colspan="${4+wk.length}">${r.ds.map(x=>esc(x).replace(/\n/g,'<br>')).join('<hr>')}</td></tr>`;
+    });
+    h+=`</tbody></table></div>`;
+    h+=`<p class="tl-note">製品部の月間詰め作業予定（部署カレンダー「生産本部製造担当」に入れたもの）を原本と同じ表で。今日は黄色・日曜はうす赤・過ぎた日は灰色。行を押すと詳しい内容。本日の予定には出しません。予定表が新しくなったら Claude に「詰予定更新」。</p>`;
     app.innerHTML=h; bindCalTabs();
+    app.querySelectorAll('.ts1-mon [data-ym]').forEach(bt=>bt.onclick=()=>{ TS_YM=bt.dataset.ym; TS_OPEN=null; tsumeScreen(); });
+    app.querySelectorAll('.ts1 tr.on').forEach(tr=>tr.onclick=()=>{ TS_OPEN=TS_OPEN===tr.dataset.d?null:tr.dataset.d; draw(); });
   };
   draw();
   if(!O2_URL) return;
-  const need=days.filter(d=>{ const c=(lsGet('dp.cal2',{})||{})[d]; return !(c&&c.events&&Date.now()-(c.at||0)<10*60000); });
+  const m0=lsGet(KEY,{})||{};
+  const need=days.filter(d=>{ const c=m0[d]; return !(c&&c.events&&Date.now()-(c.at||0)<(d<t0?6*3600000:10*60000)); });
   let k=0;
   const one=async()=>{ while(k<need.length){ const d=need[k++];
     try{ const j=await o2Api({action:'cal_day',date:d},20000);
-      if(j&&j.ok&&j.events){ const mm=lsGet('dp.cal2',{})||{}; Object.keys(mm).forEach(x=>{ if(x<dtoday()) delete mm[x]; }); mm[d]={events:j.events,at:Date.now()}; lsSet('dp.cal2',mm); } }catch(e){}
+      if(j&&j.ok&&j.events){ const mm=lsGet(KEY,{})||{};
+        Object.keys(mm).forEach(x=>{ if(x<tsYmd(t0,-120)) delete mm[x]; });   /* 4か月より前は捨てる */
+        mm[d]={events:j.events,at:Date.now()}; lsSet(KEY,mm); } }catch(e){}
     draw(); } };
   for(let i=0;i<4;i++) one();
 }
+(function(){ const st=document.createElement('style'); st.textContent=`
+.ts1-mon{display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px;font-size:15px}
+.ts1-mon button{font-family:inherit;font-size:12px;color:var(--navy);border:1px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px;cursor:pointer}
+.ts1-ttl{font-size:11.5px;color:var(--sub);margin:0 2px 6px}.ts1-ttl small{margin-left:6px;color:#b08d3f}
+.ts1-wrap{overflow-x:auto;margin:0 -4px}
+table.ts1{border-collapse:collapse;width:100%;background:#fff;font-size:12px;table-layout:fixed}
+.ts1 th{background:#e9e4d6;font-weight:700;font-size:10.5px;padding:4px 2px;border:1px solid #b9b1a0;line-height:1.25}
+.ts1 th.d{width:24px}.ts1 th.y{width:22px}.ts1 th.g{width:76px}.ts1 th.w{width:32px}
+.ts1 td{border:1px solid #cfc8b8;padding:3px 3px;height:24px;vertical-align:middle;word-break:break-all;line-height:1.3}
+.ts1 td.d{text-align:center;color:var(--navy);font-size:13px}.ts1 td.y,.ts1 td.w{text-align:center}
+.ts1 td.w small{display:block;font-size:9px;line-height:1}
+.ts1 td.g{color:#b23b3b;font-size:10.5px}
+.ts1 td.sun{color:#c0392b}.ts1 td.sat{color:#2563a8}
+.ts1 tr.hol td{background:#fbefef}
+.ts1 tr.td td{background:#fff3c4}
+.ts1 tr.ps td{color:#a6a6a6}.ts1 tr.ps td.g{color:#d4a5a5}
+.ts1 tr.on{cursor:pointer}
+.ts1 .ld{color:#ccc}
+.ts1 tr.ts1-ds td{background:#faf8f2;font-size:11.5px;color:var(--sub);padding:6px 8px;line-height:1.5}
+.ts1 tr.ts1-ds hr{border:none;border-top:1px dashed var(--line);margin:4px 0}
+`; document.head.appendChild(st); })();
 function calendarGoogle(){
   app.dataset.mfg='cal';
   head('製造カレンダー','生産本部製造担当・会社休日');
@@ -9688,6 +9751,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-01-2','🗂️','製造カレンダー','仕込み計画を、造りexの仕込計画表と同じ表（順号・液種・記号・酒母仕込・初添・留・アル添・上槽）にしました。右の「今」に酒母◯日・醪◯日、今日の日付は赤いマス、過ぎた日付は灰色。上に今日・明日の作業を1行ずつ。行を押すと検定日と酒母の記号・順号が出ます。'],
+  ['2026-12-01-1','🍶','製造カレンダー','詰予定を、製品部の「月間詰め作業予定」と同じ表（日・曜・諸行事/出荷・液種/作業・中野・後藤・田村の●）にしました。1か月ぶんを並べ、◀▶で前の月・次の月へ。今日は黄色、日曜はうす赤。行を押すと詳しい内容が出ます。'],
   ['2026-11-30-2','🖥','ホーム','PCのホームの麹の枠で、上の行の「盛◯本・引込◯本・出麹◯本」をなくし、その場所に1号室・2号室の室温とグラフを置きました。そのぶん下の麹のカードが上がります。'],
   ['2026-11-30-1','🍚','麹','仲仕事を飛ばした麹は、盛の入力画面の小さい「仲仕事無」ボタンで印を付けられるようにしました。印を付けると麹のカードの「仲」が「無」になり点滅しません。カードの工程のマスを押すと、その工程の入力画面が開きます（仲を押すと盛の画面）。'],
   ['2026-11-29-9','🍶','仕込み','ホームと仕込みの表の「追水」の行にあった追水のゲージ（横棒）をなくしました（追水 ◯/◯ の文字と色はそのまま）。'],
@@ -17115,53 +17180,66 @@ function shpEvents(d){
   });
   return a;
 }
+/* 2026-12-01 泰広さん指示「見づらい」→ 案A：造りexの仕込計画表と同じ表に。上に今日・明日を1行ずつ。行を押すと検定・酒母
+   控え：_src_shplan1201.js　差し込み：_仕込み計画を原本の表に_20261201.py */
+let SHP_OPEN=null;
+function shpStageA(p,t){
+  if(p.jo&&t>p.jo) return {c:'end',l:'上槽済'};
+  if(p.jo===t) return {c:'jo',l:'上槽'};
+  if(p.tome&&t>=p.tome) return {c:'mo',l:'醪'+(shpDays(p.tome,t)+1)+'日'};
+  if(p.soe&&t>=p.soe) return {c:'mo',l:'添〜留'};
+  if(p.moto&&t>=p.moto) return {c:'sh',l:'酒母'+(shpDays(p.moto,t)+1)+'日'};
+  return {c:'fu',l:''};
+}
 function planScreen(){
   app.dataset.mfg='plan';
   head('製造カレンダー','仕込み計画');
   const t=dtoday(), tm=shpAdd(t,1), f=lsGet('shp.f','now');
-  const evBox=(d,lb)=>{ const e=shpEvents(d), w=new Date(d+'T00:00:00').getDay();
-    return `<div class="shp-ev"><div class="h">${lb} ${shpMD(d)}（${SHP_W[w]}）</div>${e.length?e.map(([p,k])=>`<span class="shp-chip k-${k==='酛立'?'sh':k==='添'||k==='留'?'mo':k==='検定'?'ke':'jo'}"><b>${p.n}号</b>${esc(p.lq)}<i>${k}</i></span>`).join(''):'<span class="muted" style="font-size:12px">予定なし</span>'}</div>`; };
+  const evL=(d,lb)=>{ const e=shpEvents(d), w=new Date(d+'T00:00:00').getDay();
+    return `<div><b>${lb} ${shpMD(d)}（${SHP_W[w]}）</b>　${e.length?e.map(([p,k])=>`<span class="pa-e"><b>${p.n}</b>${esc(p.lq)}<small>(${k})</small></span>`).join(''):'<span class="pa-no">なし</span>'}</div>`; };
   let h=calTabs('plan');
-  h+=`<div class="shp-evs">${evBox(t,'今日')}${evBox(tm,'明日')}</div>`;
+  h+=`<div class="pa-top">${evL(t,'今日')}${evL(tm,'明日')}</div>`;
   h+=`<div class="tl-seg"><button data-f="now" class="${f==='now'?'on':''}">これから・仕込み中</button><button data-f="all" class="${f==='all'?'on':''}">全部（${SHP.length}本）</button></div>`;
   const list=SHP.filter(p=>f==='all'||!p.jo||p.jo>=t);
+  const td=(v)=>`<td class="${v===t?'t':v&&v<t?'ps':''}">${v?shpMD(v):''}</td>`;
+  h+=`<div class="pa-wrap"><table class="pa"><thead><tr><th class="no">順号</th><th class="lq">液種</th><th class="k">記号</th><th>酒母<br>仕込</th><th>初添</th><th>留</th><th>ｱﾙ添</th><th>上槽</th><th class="st">今</th></tr></thead><tbody>`;
   let ym='';
-  const dt=(lb,d,cls)=>d?`<span class="${d===t?'td':''}${cls?' '+cls:''}">${lb} ${shpMD(d)}</span>`:'';
   for(const p of list){
     const m=(p.soe||'').slice(0,7);
-    if(m!==ym){ ym=m; h+=`<div class="shp-mon">${+m.slice(0,4)}年${+m.slice(5,7)}月 添仕込</div>`; }
-    const st=shpStage(p,t), aj=p.alc&&p.alc===p.jo;
-    h+=`<div class="shp-row s-${st.c}"><span class="st"></span>
-      <span class="no">${p.n}<small>号</small></span>
-      <span class="mid"><span class="b">${esc(p.lq)}</span><span class="k">仕込 ${esc(p.k)}・酒母 ${esc(p.mk)}</span><br>
-        <span class="d">${dt('酛',p.moto)}${dt('添',p.soe)}${dt('留',p.tome)}${aj?dt('アル添・上槽',p.jo,'j'):dt('アル添',p.alc)+dt('上槽',p.jo,'j')}${dt('検定',p.ken)}</span></span>
-      <span class="sg">${st.l}</span></div>`;
+    if(m!==ym){ ym=m; h+=`<tr class="mon"><td colspan="9">${+m.slice(0,4)}年${+m.slice(5,7)}月 初添</td></tr>`; }
+    const st=shpStageA(p,t), aj=p.alc&&p.alc===p.jo;
+    h+=`<tr class="r s-${st.c}" data-n="${p.n}"><td class="no">${p.n}</td><td class="lq">${esc(p.lq)}</td><td>${esc(p.k)}</td>${td(p.moto)}${td(p.soe)}${td(p.tome)}${aj||!p.alc?'<td class="na">—</td>':td(p.alc)}${td(p.jo)}<td class="st">${st.l}</td></tr>`;
+    if(SHP_OPEN===p.n) h+=`<tr class="pa-ds"><td colspan="9"><b>${p.n}号 ${esc(p.lq)}</b>（仕込記号 ${esc(p.k)}）<br>酒母：記号 ${esc(p.mk||'—')}・順号 ${p.mn||'—'}・仕込 ${p.moto?shpMD(p.moto):'—'}<br>初添 ${shpMD(p.soe)}・留 ${shpMD(p.tome)}・アル添 ${p.alc?shpMD(p.alc):'—'}・上槽 ${shpMD(p.jo)}・検定 ${shpMD(p.ken)}</td></tr>`;
   }
+  h+=`</tbody></table></div>`;
   if(!list.length) h+=`<div class="card" style="color:var(--sub)">これからの仕込みはありません</div>`;
-  h+=`<p class="tl-note">${esc(SHP_SRC)} より。酛＝酒母仕込日／添＝仕込日（初添）／アル添・上槽・検定は予定日。計画が変わったら、造りexで仕込計画表を書き出し直して Claude に「仕込み計画を更新して」。</p>`;
+  h+=`<p class="tl-note">${esc(SHP_SRC)} より（造りexの仕込計画表と同じ並び）。今日の日付は赤いマス、過ぎた日付は灰色。左の色＝酒母（橙）・醪（青）・上槽（紫）。ｱﾙ添が上槽と同じ日は「—」。行を押すと検定日・酒母の記号など。計画が変わったら、造りexで仕込計画表を書き出し直して Claude に「仕込み計画を更新して」。</p>`;
   app.innerHTML=h; bindCalTabs();
-  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ lsSet('shp.f',b.dataset.f); planScreen(); });
+  app.querySelectorAll('.tl-seg [data-f]').forEach(b=>b.onclick=()=>{ lsSet('shp.f',b.dataset.f); planScreen(); });
+  app.querySelectorAll('.pa tr.r').forEach(tr=>tr.onclick=()=>{ const n=+tr.dataset.n; SHP_OPEN=SHP_OPEN===n?null:n; const y=window.scrollY; planScreen(); window.scrollTo(0,y); });
 }
 (function(){ const s=document.createElement('style'); s.textContent=`
-.shp-evs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
-.shp-ev{background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;padding:6px 7px;min-width:0}
-.shp-ev .h{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:4px}
-.shp-chip{display:flex;align-items:baseline;gap:4px;font-size:12px;line-height:1.35;padding:2px 0;border-top:1px dashed #eceef2;min-width:0}
-.shp-chip:first-of-type{border-top:none}
-.shp-chip b{color:var(--navy);flex:0 0 auto}.shp-chip i{font-style:normal;margin-left:auto;flex:0 0 auto;border-radius:6px;padding:0 5px;font-size:11px;font-weight:700}
-.shp-chip.k-sh i{background:#fff1d6;color:#9a6200}.shp-chip.k-mo i{background:#e6f0fb;color:#1f5fa8}.shp-chip.k-jo i{background:#efe6fb;color:#6b3fa0}.shp-chip.k-ke i{background:#eef0f3;color:#555}
-.shp-mon{font-size:12px;font-weight:700;color:var(--sub);margin:12px 2px 5px}
-.shp-row{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;display:grid;grid-template-columns:6px 44px 1fr auto;gap:0 8px;align-items:center;padding:7px 9px 7px 0;overflow:hidden}
-.shp-row .st{align-self:stretch;border-radius:12px 0 0 12px;background:var(--line)}
-.shp-row.s-sh .st{background:#e0a030}.shp-row.s-mo .st{background:#2a78d6}.shp-row.s-jo .st{background:#8e5cc8}.shp-row.s-end{opacity:.55}
-.shp-row .no{font-size:19px;font-weight:800;color:var(--navy);text-align:center;line-height:1}.shp-row .no small{font-size:10px;font-weight:600}
-.shp-row .mid{min-width:0}.shp-row .b{font-weight:700;font-size:14px}.shp-row .k{font-size:11px;color:var(--sub);margin-left:6px;white-space:nowrap;display:inline-block}
-.shp-row .d{display:flex;flex-wrap:wrap;gap:1px 8px;font-size:11.5px;color:var(--sub);margin-top:2px}
-.shp-row .d span{white-space:nowrap}.shp-row .d .j{color:#6b3fa0}.shp-row .d .td{color:#c0392b;font-weight:800}
-.shp-row .sg{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap;text-align:right}
-.shp-row.s-mo .sg{color:#1f5fa8}.shp-row.s-sh .sg{color:#9a6200}.shp-row.s-jo .sg{color:#6b3fa0}
+.pa-top{background:var(--card,#fff);border:1px solid var(--line);border-radius:8px;padding:4px 7px;font-size:11.5px;margin:0 0 8px;line-height:1.65}
+.pa-top>div>b{color:var(--navy)}
+.pa-e{margin-right:8px;white-space:nowrap}.pa-e b{color:var(--navy);margin-right:1px}.pa-e small{font-size:10px;color:var(--sub)}
+.pa-no{color:#999}
+.pa-wrap{overflow-x:auto;margin:0 -4px}
+table.pa{border-collapse:collapse;width:100%;background:#fff;font-size:11px;table-layout:fixed}
+.pa th{background:#e9e4d6;font-size:9.5px;padding:3px 1px;border:1px solid #b9b1a0;line-height:1.2;font-weight:700}
+.pa th.no{width:24px}.pa th.lq{width:80px}.pa th.k{width:20px}.pa th.st{width:42px}
+.pa td{border:1px solid #d6cfbf;padding:2px 2px;height:23px;text-align:center;white-space:nowrap;overflow:hidden}
+.pa td.lq{text-align:left;font-weight:700;text-overflow:ellipsis}
+.pa td.no{font-weight:700;color:var(--navy)}
+.pa td.t{background:#ffd9d2;color:#b23b3b;font-weight:800}
+.pa td.ps{color:#b5b5b5}.pa td.na{color:#bbb}
+.pa td.st{font-size:9.5px;font-weight:700}
+.pa tr.s-sh td.no{box-shadow:inset 4px 0 #e0a030}.pa tr.s-mo td.no{box-shadow:inset 4px 0 #2a78d6}.pa tr.s-jo td.no{box-shadow:inset 4px 0 #8e5cc8}
+.pa tr.s-sh td.st{color:#9a6200}.pa tr.s-mo td.st{color:#1f5fa8}.pa tr.s-jo td.st{color:#6b3fa0}
+.pa tr.s-end td{color:#aaa}
+.pa tr.mon td{background:#f1ede2;font-size:10px;color:var(--sub);text-align:left;font-weight:700;height:18px}
+.pa tr.r{cursor:pointer}
+.pa tr.pa-ds td{background:#faf8f2;text-align:left;white-space:normal;font-size:11.5px;color:#444;line-height:1.55;padding:5px 8px}
 `; document.head.appendChild(s); })();
-
 </script>
 <!-- /shplan1105 -->
 <!-- kasubox1105 -->
