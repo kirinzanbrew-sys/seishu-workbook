@@ -2872,12 +2872,13 @@ function calendarScreen(tab){
   if(t==='cal'){ calendarGoogle(); return; }
   if(t==='tsume'){ tsumeScreen(); return; }
   if(t==='plan'){ planScreen(); return; }
+  if(t==='ryu'){ ryuScreen(); return; }   /* 2026-12-01 流雪溝 */
   kinmuScreen();
 }
 /* 2026-10-15 泰広さん指示：上部の 出勤表・カレンダー・振休依頼・出勤表を直す を小さなアイコン風に。詰予定も足す */
 function calTabs(on){
   const adm=((MFG&&MFG.me)||{}).admin, B=(t,e,l)=>`<button type="button" data-t="${t}" class="${on===t?'on':''}"><i>${e}</i>${l}</button>`;
-  return `<div class="ct-ic">${B('kinmu','📋','出勤表')}${B('cal','📅','カレンダー')}${B('tsume','🍶','詰予定')}${B('plan','🗂️','仕込み計画')}${adm?`<button type="button" id="bEdit"><i>✏️</i>出勤表を直す</button>`:''}</div>`;
+  return `<div class="ct-ic">${B('kinmu','📋','出勤表')}${B('cal','📅','カレンダー')}${B('tsume','🍶','詰予定')}${B('plan','🗂️','仕込み計画')}${B('ryu','❄️','流雪溝')}</div>`;   /* 2026-12-01 泰広さん指示：✏️出勤表を直す のアイコンは削除（出勤表の日の「直す」からは今までどおり開ける） */
 }
 function bindCalTabs(){
   app.querySelectorAll('.ct-ic [data-t]').forEach(b=>b.onclick=()=>calendarScreen(b.dataset.t));
@@ -3093,7 +3094,8 @@ function kinmuScreen(){
       <p class="tl-note"><span style="color:#d11a1a;font-weight:700">赤×</span>＝振休の申請中／黒×＝承認済み。<span style="background:#ffc7ce;padding:0 4px;border-radius:3px">薄い赤のマス</span>＝出勤表を直したところ（Excelで色を付けたマス）。点線の枠は、まだ出勤表Excelに書き込まれていないもの（会社PCが数分以内に反映します）。行を押すとその日の詳しい内容が出ます。</p>
       <div id="knDay"></div>`;
     // アプリから直した分は一番下に、1行ずつ（押すと詳しい内容と「元に戻す」が出る）2026-09-30
-    if(me.admin && eds.length){
+    // 2026-12-01 泰広さん指示：出勤表の一番下の「アプリから直した分」は出さない（記録そのものは消していない。戻すときは false を外す）
+    if(false && me.admin && eds.length){
       const md=s=>`${+String(s).slice(5,7)}/${+String(s).slice(8,10)}`;
       h += `<div class="mf-sec" style="margin-top:18px">アプリから直した分<span>最近${eds.length}件・押すと詳しく</span></div>`
         + eds.map(r=>`<details class="kn-ed"><summary><b>${md(r.date)}</b>　${esc(nrm(r.staff))} → <b>${r.mark?esc(r.mark):'空'}</b><small>${esc(nrm(r.applicant||''))}</small></summary>${reqRow(r,'edit')}</details>`).join('');
@@ -9751,6 +9753,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-01-7','❄️','各種予定（流雪溝）','各種予定に「❄️流雪溝」を足しました。町の流雪溝運転計画表と同じ表で、エリア3の使える時間が青。上の札に、きょう使える時間（使えない日は次に使える日）を出します。上の「✏️出勤表を直す」のアイコンと、出勤表の一番下の「アプリから直した分」はなくしました。◀▶で12月〜3月。運転は朝5:30に積雪15cm以上の日だけです。'],
   ['2026-12-01-6','📦','資材（その他の発注）','「＋ 発注したものを登録」で、品名を1文字打つたびに候補が出るようにしました。候補を押すと単位と発注先も自動で入ります（発注先は「候補」の札からも選べます）。発注先の欄も、打つと取引先の候補が出ます。'],
   ['2026-12-01-5','🍶','仕込み（日程の窓）','日付のマスを押したときの作業に「四上」（四段添加・上槽が同じ日・アル添なし）を足しました。純米などアル添しない四段の仕込みで選べます。'],
   ['2026-12-01-4','🧴','濾過・火入','濾過の予定日・済んだ日を、火入と同じように欄を押してカレンダーから選べるようにしました。きょうより前の日も選べます（上の📅予定のボタンと日にちの横並びはなくしました）。'],
@@ -17630,6 +17633,83 @@ function kcBind(){
 
 </script>
 <!-- /kocand1201 -->
+<!-- ryusetsu1201 -->
+<script>
+/* ================= ❄️ 各種予定 › 流雪溝（2026-12-01 泰広さん指示） =================
+   阿賀町役場 建設課「流雪溝の使用について（お願い）」R8.11.16 の「令和8年度 流雪溝運転計画表」から、エリア3（RYU_AREA）が使える時間。
+   見本3案から 案1（原本と同じ表・エリア3の枠を青）に決定＋上部に今日の札。
+   表のきまり：12/1 を0日目として、n日目の k番目の枠（6-8,8-10,…,16-18）は (n+2k)%12+1 番のエリア。12〜3月の表すべてと照合済み。
+   来年度の計画表が来たら RYU_S／RYU_E／式 を確かめて直すこと。
+   控え：_src_ryusetsu1201.js　差し込み：_流雪溝_20261201.py
+   ================================================================================== */
+const RYU_AREA=3, RYU_S='2026-12-01', RYU_E='2027-03-31';
+const RYU_SL=['6:00','8:00','10:00','12:00','14:00','16:00','18:00'];
+let RYU_YM=null;
+function ryuIdx(ds){ return Math.round((new Date(ds+'T00:00:00')-new Date(RYU_S+'T00:00:00'))/864e5); }
+function ryuIn(ds){ return ds>=RYU_S&&ds<=RYU_E; }
+function ryuArea(ds,k){ return (ryuIdx(ds)+2*k)%12+1; }
+function ryuSlot(ds){ if(!ryuIn(ds)) return -1; for(let k=0;k<6;k++) if(ryuArea(ds,k)===RYU_AREA) return k; return -1; }
+function ryuAdd(ds,n){ const d=new Date(ds+'T00:00:00'); d.setDate(d.getDate()+n); return dstr(d); }
+function ryuMD(ds){ const d=new Date(ds+'T00:00:00'); return (d.getMonth()+1)+'/'+d.getDate()+'（'+'日月火水木金土'[d.getDay()]+'）'; }
+function ryuNext(ds){ let d=ryuAdd(ds,1); for(let i=0;i<3;i++,d=ryuAdd(d,1)){ if(ryuSlot(d)>=0) return d; } return ''; }
+function ryuCard(t0){
+  const tm=t=>RYU_SL[t]+'〜'+RYU_SL[t+1];
+  if(t0<RYU_S) return `<div class="ryu-card off"><div class="l">きょう ${ryuMD(t0)}</div><div class="v">運転期間の前です</div><div class="s">運転は ${ryuMD(RYU_S)} から（初日 ${tm(ryuSlot(RYU_S))}）</div></div>`;
+  if(t0>RYU_E) return `<div class="ryu-card off"><div class="l">きょう ${ryuMD(t0)}</div><div class="v">運転期間は終わりました</div><div class="s">今年度は ${ryuMD(RYU_E)} まで</div></div>`;
+  const k=ryuSlot(t0), nx=ryuNext(t0), nk=nx?ryuSlot(nx):-1;
+  const nxs=nx?`次は ${ryuMD(nx)} ${tm(nk)}`:'今年度はこれで終わり';
+  if(k<0) return `<div class="ryu-card no"><div class="l">きょう ${ryuMD(t0)}　<span class="ryu-ar">エリア${RYU_AREA}</span></div><div class="v">きょうは使えません</div><div class="s">${nxs}</div></div>`;
+  const n=new Date(), h=n.getHours()+n.getMinutes()/60, a=6+2*k, b=a+2;
+  const st=h<a?'これから':h<b?'いま使えます':'きょうの分は終わりました';
+  return `<div class="ryu-card ${h>=a&&h<b?'now':''}"><div class="l">きょう ${ryuMD(t0)}　<span class="ryu-ar">エリア${RYU_AREA}</span>　<b>${st}</b></div><div class="v">${tm(k)}</div><div class="s">朝5:30に積雪15cm以上の日だけ運転　／　${nxs}</div></div>`;
+}
+function ryuScreen(){
+  app.dataset.mfg='ryu';
+  head('各種予定','流雪溝の使える時間（エリア'+RYU_AREA+'）');
+  const t0=dtoday();
+  if(!RYU_YM) RYU_YM=(ryuIn(t0)?t0:(t0<RYU_S?RYU_S:RYU_E)).slice(0,7);
+  const Y=+RYU_YM.slice(0,4), M=+RYU_YM.slice(5,7), nd=new Date(Y,M,0).getDate(), W='日月火水木金土';
+  const pm=new Date(Y,M-2,1), nm=new Date(Y,M,1), ym=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');
+  const okP=ym(pm)>=RYU_S.slice(0,7), okN=ym(nm)<=RYU_E.slice(0,7);
+  let h=calTabs('ryu')+ryuCard(t0);
+  h+=`<div class="ts1-mon"><button type="button" data-ym="${ym(pm)}" ${okP?'':'disabled'}>◀ ${pm.getMonth()+1}月</button><b>${Y}年 ${M}月</b><button type="button" data-ym="${ym(nm)}" ${okN?'':'disabled'}>${nm.getMonth()+1}月 ▶</button></div>`;
+  h+=`<div class="ts1-ttl">令和8年度 流雪溝運転計画表　<span class="ryu-ar">エリア${RYU_AREA}</span> の枠が青</div>`;
+  h+=`<div class="ts1-wrap"><table class="ryu-t"><thead><tr><th class="d">日</th><th class="y">曜</th>${[0,1,2,3,4,5].map(k=>`<th>${RYU_SL[k]}<br>〜${RYU_SL[k+1]}</th>`).join('')}</tr></thead><tbody>`;
+  for(let i=1;i<=nd;i++){
+    const d=RYU_YM+'-'+String(i).padStart(2,'0'), wd=new Date(d+'T00:00:00').getDay(), yc=wd===0?'sun':wd===6?'sat':'';
+    const cls=[d===t0?'td':'', d<t0?'ps':''].filter(Boolean).join(' ');
+    h+=`<tr class="${cls}"><td class="d ${yc}">${i}</td><td class="y ${yc}">${W[wd]}</td>`
+      +[0,1,2,3,4,5].map(k=>{ if(!ryuIn(d)) return '<td class="out"></td>'; const a=ryuArea(d,k); return `<td class="${a===RYU_AREA?'a3':''}">${a}</td>`; }).join('')+`</tr>`;
+  }
+  h+=`</tbody></table></div>`;
+  h+=`<div class="ryu-rule">❄️ 運転は<b>朝5:30に積雪15cm以上</b>の日だけ（期間 ${ryuMD(RYU_S)}〜${ryuMD(RYU_E)}、6:00〜18:00）。決められた時間・区画だけ使う。<br>・水が流れているのを確かめてから投雪／大きな塊は小さく崩して<br>・ふた内の十字の雪切り（転落防止網）は外さない／使ったらふたの雪を落として確実に閉める<br>・分岐ゲートはさわらない　<span>問合せ：阿賀町役場 建設課 建設係 92-5765</span></div>`;
+  app.innerHTML=h; bindCalTabs();
+  app.querySelectorAll('.ts1-mon [data-ym]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>{ RYU_YM=bt.dataset.ym; ryuScreen(); }; });
+}
+(function(){ const st=document.createElement('style'); st.textContent=`
+.ryu-card{background:#fff;border:2px solid #1f7fb8;border-radius:14px;padding:8px 12px;margin:0 0 10px;line-height:1.45}
+.ryu-card .l{font-size:12px;color:var(--sub)}.ryu-card .l b{color:#1f7fb8}
+.ryu-card .v{font-size:26px;font-weight:800;color:#1f7fb8;letter-spacing:.02em;line-height:1.25}
+.ryu-card .s{font-size:11.5px;color:#444}
+.ryu-card.now{background:#e3f1fa}
+.ryu-card.no,.ryu-card.off{border-color:var(--line)}.ryu-card.no .v,.ryu-card.off .v{font-size:18px;color:var(--navy)}
+.ryu-ar{display:inline-block;background:#1f7fb8;color:#fff;border-radius:8px;font-size:11px;padding:0 7px;font-weight:700;line-height:1.6}
+.ts1-mon button:disabled{opacity:.35;cursor:default}
+table.ryu-t{border-collapse:collapse;width:100%;background:#fff;font-size:12px;table-layout:fixed}
+.ryu-t th{background:#e9e4d6;font-size:9.5px;padding:3px 1px;border:1px solid #b9b1a0;line-height:1.2;font-weight:700}
+.ryu-t th.d{width:24px}.ryu-t th.y{width:22px}
+.ryu-t td{border:1px solid #cfc8b8;text-align:center;height:22px;padding:0;color:#bbb;font-size:11px}
+.ryu-t td.d{color:var(--navy);font-size:12.5px}.ryu-t td.y{color:var(--ink)}
+.ryu-t td.sun{color:#c0392b}.ryu-t td.sat{color:#2563a8}
+.ryu-t td.a3{background:#1f7fb8;color:#fff;font-weight:800;font-size:13px}
+.ryu-t td.out{background:#f3f1ec}
+.ryu-t tr.td td{background:#fff3c4}.ryu-t tr.td td.a3{background:#1f7fb8;box-shadow:inset 0 0 0 2px #f0b400}
+.ryu-t tr.ps td{opacity:.45}
+.ryu-rule{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:11.5px;color:#444;margin-top:10px;line-height:1.6}
+.ryu-rule b{color:#1f7fb8}.ryu-rule span{color:var(--sub)}
+`; document.head.appendChild(st); })();
+</script>
+<!-- /ryusetsu1201 -->
 <!-- alctank1107 -->
 <script>
 /* ================= 🛢 添加アルコールのタンク管理（資材 › アルコール）2026-11-07 泰広さん指示 =================
