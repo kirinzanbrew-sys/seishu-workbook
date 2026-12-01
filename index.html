@@ -9751,6 +9751,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-01-4','🧴','濾過・火入','濾過の予定日・済んだ日を、火入と同じように欄を押してカレンダーから選べるようにしました。きょうより前の日も選べます（上の📅予定のボタンと日にちの横並びはなくしました）。'],
   ['2026-12-01-3','📅','各種予定','ホームの「製造カレンダー」の名前を「各種予定」に変えました（中身の 出勤表・カレンダー・詰予定・仕込み計画 は今までどおり）。'],
   ['2026-12-01-2','🗂️','製造カレンダー','仕込み計画を、造りexの仕込計画表と同じ表（順号・液種・記号・酒母仕込・初添・留・アル添・上槽）にしました。右の「今」に酒母◯日・醪◯日、今日の日付は赤いマス、過ぎた日付は灰色。上に今日・明日の作業を1行ずつ。行を押すと検定日と酒母の記号・順号が出ます。'],
   ['2026-12-01-1','🍶','製造カレンダー','詰予定を、製品部の「月間詰め作業予定」と同じ表（日・曜・諸行事/出荷・液種/作業・中野・後藤・田村の●）にしました。1か月ぶんを並べ、◀▶で前の月・次の月へ。今日は黄色、日曜はうす赤。行を押すと詳しい内容が出ます。'],
@@ -18842,8 +18843,8 @@ async function rkfDialog(nos,pre){
   const d=document.createElement('div'); d.className='rk-dlg';
   d.innerHTML=`<div class="rk-in"><div class="rk-hd">🧴 濾過の予定・記録<button class="x" data-x>×</button></div>
     <div id="rkmvBox"></div>
-    <label class="rk-f" style="display:none">予定日<input type="date" id="rkPlan" value="${first&&first.plan||pre&&pre.plan||''}"></label>
-    <label class="rk-f" style="display:none">済んだ日<input type="date" id="rkDate" value="${first&&first.date||''}"><button type="button" class="rc-ghost" id="rkToday">きょう</button></label>
+    <label class="rk-f">予定日<input type="date" id="rkPlan" value="${first&&first.plan||pre&&pre.plan||''}"></label>
+    <label class="rk-f">済んだ日<input type="date" id="rkDate" value="${first&&first.date||''}"><button type="button" class="rc-ghost" id="rkToday">きょう</button></label>
     <label class="rk-f">担当<select id="rkStaff"><option value="">（出勤表に入れない）</option>${rkStaffList().map(x=>`<option ${nrmS(x)===nrmS(first&&first.staff||lsGet('rk.staff',''))?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
     <div class="rk-lim" id="rkSh"></div>
     <label class="rk-f">炭 kg<input id="rkNum" inputmode="decimal" value="${esc(num0)}"></label>
@@ -18861,7 +18862,8 @@ async function rkfDialog(nos,pre){
   const selNos=()=>{ const a=[]; S.sel.forEach(k=>{ const n=SRC[k].no; if(!a.includes(n)) a.push(n); }); return a; };
   /* 2026-11-16 泰広さん指示（案A）：予定日・済んだ日は上の📅予定から日にちを選ぶ（下の欄は隠す） */
   let MID=null;   /* 途中の尺のスイッチ（null＝まだ決めていない） */
-  const CAL={ open:!(first&&(first.plan||first.date)), kind:(first&&first.date)?'done':'plan' };
+  /* 2026-12-01 泰広さん指示：予定日・済んだ日は火入と同じく下の欄（カレンダー）で選ぶ。過去の日も選べる。上の📅予定のボタンと日にちの横並びはやめた */
+  const CAL={ open:false, kind:(first&&first.date)?'done':'plan' };
   const limDay=()=>{ const os=selNos().map(n=>cand.find(o=>String(o.m.no)===n)).filter(Boolean); return os.map(o=>dadd(o.J||today,RK_DAYS.濾過)).sort()[0]||''; };
   const rkBusy=d=>{ const out=[], sn=selNos();
     (RK.items||[]).filter(x=>(x.date||x.plan)===d && !(x.name==='濾過'&&sn.includes(String(x.no)))).forEach(x=>{ const t=x.name+' '+x.no+'号'; if(!out.includes(t)) out.push(t); });
@@ -18882,7 +18884,7 @@ async function rkfDialog(nos,pre){
     if(S.mode==1) S.open=S.open==='dst'||!S.open?'dst':S.open; 
     if(S.mode==2 && sel.length && !sel.some(s=>s.k===S.open)) S.open=(sel.find(s=>!S.pd[s.k]||!S.pm[s.k])||sel[0]).k;
     const pv=$('#rkPlan').value, dv=$('#rkDate').value;
-    let h=`<div class="rkmv-md">${[[1,'🔗','統合','何本かを1本へ'],[2,'🔀','別々','それぞれ別のタンクへ']].map(([v,e,n,sub])=>`<button type="button" data-md="${v}" class="${S.mode==v?'on':''}"><i>${e}</i>${n}<small>${sub}</small></button>`).join('')}<button type="button" data-cal="1" class="cal ${pv||dv?'set':''} ${CAL.open?'open':''}"><i>📅</i>予定<small>${dv?'済 '+rcMD(dv):pv?'予定 '+rcMD(pv):'日を選ぶ'}</small></button></div>`;
+    let h=`<div class="rkmv-md">${[[1,'🔗','統合','何本かを1本へ'],[2,'🔀','別々','それぞれ別のタンクへ']].map(([v,e,n,sub])=>`<button type="button" data-md="${v}" class="${S.mode==v?'on':''}"><i>${e}</i>${n}<small>${sub}</small></button>`).join('')}</div>`;
     if(CAL.open){ const cur=CAL.kind==='done'?dv:pv, Lm=limDay();
       const ds=[]; for(let i=(CAL.kind==='done'?-6:0);i<14;i++) ds.push(dadd(today,i)); if(cur&&!ds.includes(cur)){ ds.push(cur); ds.sort(); }
       h+=`<div class="rkmv-dp"><div class="seg"><button type="button" data-ck="plan" class="${CAL.kind==='plan'?'on':''}">予定日</button><button type="button" data-ck="done" class="${CAL.kind==='done'?'on':''}">済んだ日</button></div><div class="days">${ds.map(d=>{ const w=dparse(d).getDay(), n=rkBusy(d);
@@ -18963,7 +18965,7 @@ async function rkfDialog(nos,pre){
     if(c===null){ el.innerHTML=`出勤表の ${esc(sf)} ${rcMD(dd)} に「濾過」と入ります（その月の出勤表がまだなら、できたときに入ります）`; return null; }
     if(c===''||nrmS(c)===K){ el.innerHTML=`出勤表の ${esc(sf)} ${rcMD(dd)} に「濾過」と入ります`; return null; }
     el.innerHTML=`<span style="color:var(--ng)">⚠ 出勤表の ${esc(sf)} ${rcMD(dd)} は「${esc(c)}」です。出勤表には書きません（予定だけ保存します）</span>`; return c; };
-  $('#rkPlan').onchange=()=>{ lim(); shChk(); }; $('#rkDate').onchange=shChk; $('#rkStaff').onchange=shChk; lim(); shChk();
+  $('#rkPlan').onchange=()=>{ lim(); shChk(); }; $('#rkDate').onchange=()=>shChk(); $('#rkStaff').onchange=shChk; lim(); shChk();
   $('#rkToday').onclick=()=>{ $('#rkDate').value=today; shChk(); };
   $('#rkSave').onclick=async()=>{
     const s=selNos(); if(!s.length){ rcToast('上槽済のタンクを選んでください',true); return; }
