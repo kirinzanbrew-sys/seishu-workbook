@@ -9751,6 +9751,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-01-5','🍶','仕込み（日程の窓）','日付のマスを押したときの作業に「四上」（四段添加・上槽が同じ日・アル添なし）を足しました。純米などアル添しない四段の仕込みで選べます。'],
   ['2026-12-01-4','🧴','濾過・火入','濾過の予定日・済んだ日を、火入と同じように欄を押してカレンダーから選べるようにしました。きょうより前の日も選べます（上の📅予定のボタンと日にちの横並びはなくしました）。'],
   ['2026-12-01-3','📅','各種予定','ホームの「製造カレンダー」の名前を「各種予定」に変えました（中身の 出勤表・カレンダー・詰予定・仕込み計画 は今までどおり）。'],
   ['2026-12-01-2','🗂️','製造カレンダー','仕込み計画を、造りexの仕込計画表と同じ表（順号・液種・記号・酒母仕込・初添・留・アル添・上槽）にしました。右の「今」に酒母◯日・醪◯日、今日の日付は赤いマス、過ぎた日付は灰色。上に今日・明日の作業を1行ずつ。行を押すと検定日と酒母の記号・順号が出ます。'],
@@ -15757,14 +15758,14 @@ function ydMenu(m, d){   // 2026-11-05 泰広さん：押した日・翌日・�
   const w=document.createElement('div'); w.className='o2-mask yd-mask'; document.body.appendChild(w);
   const close=()=>w.remove(); w.onclick=e=>{ if(e.target===w) close(); };
   const DAYS=[0,1,2].map(i=>dadd(d,i));
-  const OPS=[['bl','空欄','作業なし'],['sen','四洗','四段の洗米'],['shi','四仕','四段仕込み'],['soe','四添','四段添加だけ'],['au','ア上','アル添・上槽'],['sau','四ア上','四段添加・アル添・上槽'],['jo','上槽','上槽だけ（アル添なし）']];
-  const NM={bl:'空欄', sen:'四洗', shi:'四仕', soe:'四添', au:'ア上', sau:'四ア上', jo:'上槽', alc:'アル添'};
+  const OPS=[['bl','空欄','作業なし'],['sen','四洗','四段の洗米'],['shi','四仕','四段仕込み'],['soe','四添','四段添加だけ'],['au','ア上','アル添・上槽'],['sau','四ア上','四段添加・アル添・上槽'],['su','四上','四段添加・上槽（アル添なし）'],['jo','上槽','上槽だけ（アル添なし）']];   // 2026-12-01 泰広さん：四上（四段添加・上槽、アル添なし）を追加
+  const NM={bl:'空欄', sen:'四洗', shi:'四仕', soe:'四添', au:'ア上', sau:'四ア上', su:'四上', jo:'上槽', alc:'アル添'};
   const p=jsPlan(m);
   const jo0=(()=>{ try{ const o=rkRow('上槽', m.no); if(o&&o.plan) return o.plan; }catch(e){} return m.joso||p; })();   // 2026-11-06 上槽日は濾過火入の表（RK）を正に（m.joso が古いままのことがあった）
   const kindOf=(s, x)=>{ if(!s) return jo0===x?'jo':'bl';
     if(s.sen===x) return 'sen'; if(s.shi===x) return 'shi';
     const so=s.soe===x, al=s.alc===x, jo=jo0===x;
-    if(so&&al) return 'sau'; if(so) return 'soe'; if(al) return jo?'au':'alc'; if(jo) return 'jo'; return 'bl'; };
+    if(so&&al) return 'sau'; if(so) return jo?'su':'soe'; if(al) return jo?'au':'alc'; if(jo) return 'jo'; return 'bl'; };
   const s0=ydSch(m), cur={}; DAYS.forEach(x=>cur[x]=kindOf(s0, x));
   const sel=Object.assign({}, cur);
   /* 選んだ3日分を全体の日程に当てはめる */
@@ -15774,6 +15775,7 @@ function ydMenu(m, d){   // 2026-11-05 泰広さん：押した日・翌日・�
     DAYS.forEach(x=>{ ['sen','shi','soe','alc'].forEach(k=>{ if(r[k]===x) r[k]=''; }); });
     for(const x of DAYS){ const k=sel[x]; if(k==='bl') continue;
       if(k==='jo'){ if(sel[x]===cur[x]&&x===jo0) continue; if(cnt.jo) return 'err:上槽が2つあります'; cnt.jo=1; joSel=x; continue; }
+      if(k==='su'){ if(cnt.soe) return 'err:四添（四添・四上・四ア上）が2つあります'; cnt.soe=1; r.soe=x; if(cnt.jo) return 'err:上槽が2つあります'; cnt.jo=1; joSel=x; continue; }   // 2026-12-01 四上＝四段添加・上槽（アル添なし）
       if(k==='alc'){ if(cnt.alc) return 'err:アル添（ア上・四ア上）が2つあります'; cnt.alc=1; r.alc=x; r.jo=x; continue; }   // アル添と上槽はセット
       const ks=k==='sau'?['soe','alc']:k==='au'?['alc']:[k];
       for(const kk of ks){ if(cnt[kk]) return 'err:'+(kk==='alc'?'アル添（ア上・四ア上）':NM[kk])+'が2つあります'; cnt[kk]=1; r[kk]=x; }
@@ -15791,6 +15793,7 @@ function ydMenu(m, d){   // 2026-11-05 泰広さん：押した日・翌日・�
     au:[['分析値','上槽前（醪の最終値）','4'],['アル添','目標の日本酒度・量','3'],['上槽先','タンク・尺・量','5']],
     alc:[['分析値','上槽前（醪の最終値）','4'],['アル添','目標の日本酒度・量','3']],
     jo:[['上槽先','タンク・尺・量','5']],
+    su:[['仕込み情報','四段添加・合併','2'],['分析値','上槽前（醪の最終値）','4'],['上槽先','タンク・尺・量','5']],
     sau:[['仕込み情報','四段添加・合併','2'],['分析値','上槽前（醪の最終値）','4'],['アル添','目標の日本酒度・量','3'],['上槽先','タンク・尺・量','5']] };
   const draw=(msg)=>{
     const r=build(), err=typeof r==='string'?r.slice(4):'', ch=changed();
@@ -15805,7 +15808,7 @@ function ydMenu(m, d){   // 2026-11-05 泰広さん：押した日・翌日・�
           <button type="button" class="yd-bx${sel[x]!=='bl'?' has yd-'+(sel[x]==='alc'?'alc':sel[x]):''}${c?' ch':''}" data-d="${x}">${NM[sel[x]]}</button></div>`; }).join('')}</div>
       <div class="yd-inh">入力する（その日の作業に合わせて出ます）</div>
       <div class="yd-3d">${DAYS.map(ins).join('')}</div>
-      <div class="yd-sm" style="margin-top:6px">ア上＝アル添・上槽（同じ日）／四ア上＝四段添加・アル添・上槽（同じ日）／上槽＝上槽だけ（アル添なし）</div>
+      <div class="yd-sm" style="margin-top:6px">ア上＝アル添・上槽（同じ日）／四ア上＝四段添加・アル添・上槽（同じ日）／四上＝四段添加・上槽（同じ日・アル添なし）／上槽＝上槽だけ（アル添なし）</div>
       <div class="yd-er" style="min-height:18px;margin:4px 2px">${esc(err||msg||'')}</div>
       <div class="yd-row"><button type="button" class="yd-b" data-a="close">やめる</button><button type="button" class="yd-b go" data-a="ok"${err||!ch?' disabled':''}>決定</button></div>
       <div class="yd-row"><button type="button" class="yd-b rec sm" data-a="rec">📝 記録 ›</button>${m.josoSel&&m.joso!==p?`<button type="button" class="yd-b sm" data-a="back">上槽を計画に戻す（${rcMD(p)}）</button>`:''}${s0?'<button type="button" class="yd-b ng sm" data-a="del">日程を全部消す</button>':''}</div></div>`;
@@ -16462,7 +16465,7 @@ function ydRecOpen(no, date, step){
 .yd-mb.yd-blank{background:#9aa3ab;color:#fff}
 .yd-menu.haspk .yd-mb{opacity:.5}.yd-menu .yd-mb.pk{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--navy)}
 .yd-mb.cur::before{content:'いま';display:block;font-size:10px;background:rgba(255,255,255,.3);border-radius:5px;margin:0 auto 2px;width:34px}
-.yd-sen{background:#2b8cbe}.yd-shi{background:#6a51a3}.yd-soe{background:#8e44ad}.yd-alc{background:#b03a8c}.yd-sa{background:linear-gradient(90deg,#8e44ad,#b03a8c)}.yd-sau{background:linear-gradient(90deg,#8e44ad,#b03a8c 55%,#c62828)}.yd-au{background:linear-gradient(90deg,#b03a8c,#c62828)}
+.yd-sen{background:#2b8cbe}.yd-shi{background:#6a51a3}.yd-soe{background:#8e44ad}.yd-alc{background:#b03a8c}.yd-sa{background:linear-gradient(90deg,#8e44ad,#b03a8c)}.yd-sau{background:linear-gradient(90deg,#8e44ad,#b03a8c 55%,#c62828)}.yd-au{background:linear-gradient(90deg,#b03a8c,#c62828)}.yd-su{background:linear-gradient(90deg,#8e44ad,#c62828)}
 .kg-t tr.top td.jo.yd-hasjo::after{display:none}.yd-jo{background:#c62828}
 .yd-chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 2px 0}
 .yd-chk input{width:18px;height:18px}
