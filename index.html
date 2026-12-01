@@ -9751,6 +9751,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-01-6','📦','資材（その他の発注）','「＋ 発注したものを登録」で、品名を1文字打つたびに候補が出るようにしました。候補を押すと単位と発注先も自動で入ります（発注先は「候補」の札からも選べます）。発注先の欄も、打つと取引先の候補が出ます。'],
   ['2026-12-01-5','🍶','仕込み（日程の窓）','日付のマスを押したときの作業に「四上」（四段添加・上槽が同じ日・アル添なし）を足しました。純米などアル添しない四段の仕込みで選べます。'],
   ['2026-12-01-4','🧴','濾過・火入','濾過の予定日・済んだ日を、火入と同じように欄を押してカレンダーから選べるようにしました。きょうより前の日も選べます（上の📅予定のボタンと日にちの横並びはなくしました）。'],
   ['2026-12-01-3','📅','各種予定','ホームの「製造カレンダー」の名前を「各種予定」に変えました（中身の 出勤表・カレンダー・詰予定・仕込み計画 は今までどおり）。'],
@@ -17508,6 +17509,127 @@ if(typeof sziBind==='function'){ const _sb2=sziBind; sziBind=function(st, draw){
 
 </script>
 <!-- /kasubox1105 -->
+<!-- kocand1201 -->
+<script>
+/* ================= 📦 その他の発注：品名・発注先の候補（2026-12-01 泰広さん指示） =================
+   「資材発注の入力時に製品名の入力や発注先は極力手間がかからないように。製品名を入力したら発注先の候補が自動で出る／
+     製品名は入力するたびに候補が表示される」
+   ・候補のもと：①これまでの「その他の発注」の記録（最近・回数の多い順）②保管庫 資材発注_資材マスタ・取引先マスタ
+     （②は発注先を含むので画面には書かない。辞書データ dictionary.orderItems／vendors としてログイン後に届く＝ST.data.dictionary）
+   ・品名：1文字打つたびに候補（最大8件）。ひらがな／カタカナ・全角／半角・空白の違いは無視。帳簿の別表記（「ムサシノ乳酸」等）でも当たる
+     候補を押す → 品名・単位・発注先が自動で入る（単位・発注先を手で直していたら上書きしない）
+   ・発注先：品名に合う発注先を「候補」の札で出す（押すと入る）。打つと取引先の候補（別表記でも当たる）
+   ・帳簿の別表記（東京今野・玉江…）の発注先は、取引先マスタの正式な名前（東京今野 玉枝事業部）にそろえて出す
+   ・A重油・アルコール・酒粕ダンボールは専用のタブで発注するので、候補には出さない
+   控え：seishu-workbook_github\_src_kocand1201.js（差し込み _その他の発注_候補_20261201.py） */
+const KC_SKIP=/^(A重油|アルコール|酒粕ダンボール)/;
+function kcNorm(s){ return String(s||'').normalize('NFKC').toLowerCase()
+  .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))
+  .replace(/[\s・･\-‐ー－（）()［］\[\]「」、,，.。\/／#＃]/g,''); }
+function kcDict(){ const d=ST&&ST.data&&ST.data.dictionary; return d||{}; }
+/* 帳簿の別表記の発注先（「東京今野」「玉江」など）を、取引先マスタの正式な名前にそろえる */
+function kcCanon(v){ v=String(v||'').trim(); if(!v) return ''; const k=kcNorm(v);
+  const hit=(kcDict().vendors||[]).find(o=>o&&o.n&&(kcNorm(o.n)===k||(o.alias||[]).some(a=>kcNorm(String(a).replace(/[（(].*$/,''))===k)));
+  return hit?hit.n:v; }
+/* 品名の候補：{n,u,v:[発注先…],use,alias,cnt,last} */
+function kcItems(){
+  const M=new Map(), key=n=>kcNorm(n);
+  (koOrders()||[]).filter(x=>x&&x.name&&x.kind!=='取消').map(x=>Object.assign({}, x, { vendor:kcCanon(x.vendor) })).forEach(x=>{
+    const k=key(x.name); let o=M.get(k);
+    if(!o){ o={ n:x.name, u:x.unit||'', v:[], use:'', alias:[], cnt:0, last:'' }; M.set(k,o); }
+    o.cnt++; if(String(x.date||'')>=o.last){ o.last=String(x.date||''); if(x.unit) o.u=x.unit; if(x.vendor){ o.v=o.v.filter(v=>v!==x.vendor); o.v.unshift(x.vendor); } }
+    else if(x.vendor&&!o.v.includes(x.vendor)) o.v.push(x.vendor);
+  });
+  (kcDict().orderItems||[]).forEach(m=>{ if(!m||!m.n||KC_SKIP.test(m.n)) return;
+    const k=key(m.n); let o=M.get(k);
+    if(!o){ o={ n:m.n, u:m.u||'', v:[], use:m.use||'', alias:m.alias||[], cnt:0, last:'' }; M.set(k,o); }
+    if(!o.u) o.u=m.u||''; if(!o.use) o.use=m.use||''; o.alias=[...new Set([...(o.alias||[]), ...(m.alias||[])])];
+    { const mv=kcCanon(m.v); if(mv&&!o.v.includes(mv)) o.v.push(mv); } });
+  return [...M.values()].filter(o=>!KC_SKIP.test(o.n));
+}
+/* 取引先の候補：{n, alias, cnt} */
+function kcVendors(){
+  const M=new Map();
+  (kcDict().vendors||[]).forEach(v=>{ if(v&&v.n) M.set(v.n,{ n:v.n, alias:(v.alias||[]).map(a=>a.replace(/[（(].*$/,'')), cat:v.cat||'', cnt:0 }); });
+  (koOrders()||[]).map(x=>Object.assign({}, x, { vendor:kcCanon(x&&x.vendor) })).forEach(x=>{ if(!x||!x.vendor) return; let o=M.get(x.vendor);
+    if(!o){ const hit=[...M.values()].find(v=>v.alias.includes(x.vendor)); if(hit){ hit.cnt++; return; } o={ n:x.vendor, alias:[], cat:'', cnt:0 }; M.set(x.vendor,o); }
+    o.cnt++; });
+  ['泉商事','東京今野 玉枝事業部','寺内','川北化学','今野商店','アズサイエンス','タケショー化学','神山物産','サクラパックス'].forEach(n=>{ if(!M.has(n)) M.set(n,{ n, alias:[], cat:'', cnt:0 }); });
+  return [...M.values()];
+}
+function kcHit(q, names){ const k=kcNorm(q); if(!k) return 0; let best=0;
+  names.forEach(n=>{ const t=kcNorm(n); if(!t) return; if(t===k) best=Math.max(best,3); else if(t.startsWith(k)) best=Math.max(best,2); else if(t.includes(k)) best=Math.max(best,1); });
+  return best; }
+function kcFindItem(name){ const k=kcNorm(name); if(!k) return null; return kcItems().find(o=>kcNorm(o.n)===k||(o.alias||[]).some(a=>kcNorm(a)===k))||null; }
+function kcItemList(q){
+  const L=kcItems();
+  if(!kcNorm(q)) return L.filter(o=>o.cnt>0).sort((a,b)=>b.last.localeCompare(a.last)||b.cnt-a.cnt).slice(0,6);
+  return L.map(o=>({ o, s:kcHit(q,[o.n,...(o.alias||[])]) })).filter(x=>x.s>0)
+    .sort((a,b)=>b.s-a.s||b.o.cnt-a.o.cnt||b.o.last.localeCompare(a.o.last)||a.o.n.localeCompare(b.o.n,'ja')).slice(0,8).map(x=>x.o);
+}
+function kcVendorList(q){
+  const L=kcVendors();
+  return L.map(v=>({ v, s:kcHit(q,[v.n,...v.alias]) })).filter(x=>x.s>0)
+    .sort((a,b)=>b.s-a.s||b.v.cnt-a.v.cnt||a.v.n.localeCompare(b.v.n,'ja')).slice(0,8).map(x=>x.v);
+}
+if(typeof koHTML==='function'){ const _kh=koHTML; koHTML=function(){ let h=_kh();
+  if(!KO.edit) return h;
+  h=h.replace('id="koN" placeholder="品名"','id="koN" placeholder="品名（1文字打つと候補が出ます）" autocomplete="off"')
+     .replace('<div class="r"><input type="text" inputmode="decimal" class="big" id="koQ"','<div class="kc-sug" id="koNS" hidden></div><div class="r"><input type="text" inputmode="decimal" class="big" id="koQ"')
+     .replace('list="koVL"','autocomplete="off" placeholder="打つと候補が出ます"')
+     .replace(/<datalist id="koVL">[\s\S]*?<\/datalist>/,'')
+     .replace('<div class="r"><label>発注日</label>','<div class="kc-sug" id="koVS" hidden></div><div class="kc-chips" id="koVC" hidden></div><div class="r"><label>発注日</label>');
+  return h; }; }
+if(typeof koBind==='function'){ const _kb=koBind; koBind=function(draw){ _kb(draw); kcBind(); }; }
+function kcBind(){
+  const N=$('#koN'), U=$('#koU'), V=$('#koV'), NS=$('#koNS'), VS=$('#koVS'), VC=$('#koVC');
+  if(!N||!V||!NS) return;
+  const auto={ u: U?U.value:'', v: V.value };   // 自動で入れた値（手で直したら上書きしない）
+  const hideN=()=>{ NS.hidden=true; NS.innerHTML=''; }, hideV=()=>{ VS.hidden=true; VS.innerHTML=''; };
+  const chips=()=>{ const o=kcFindItem(N.value); const vs=o?o.v:[];
+    if(!vs.length){ VC.hidden=true; VC.innerHTML=''; return; }
+    VC.innerHTML=`<small>発注先の候補</small>`+vs.map(v=>`<button type="button" class="kc-chip${v===V.value.trim()?' on':''}" data-kcv="${esc(v)}">${esc(v)}</button>`).join('');
+    VC.hidden=false;
+    VC.querySelectorAll('[data-kcv]').forEach(b=>{ b.onmousedown=e=>e.preventDefault(); b.onclick=e=>{ V.value=b.dataset.kcv; auto.v=V.value; hideV(); chips(); }; }); };
+  const pick=o=>{ N.value=o.n;
+    if(U&&o.u&&(U.value.trim()===''||U.value===auto.u)){ U.value=o.u; auto.u=o.u; }
+    if(o.v.length&&(V.value.trim()===''||V.value===auto.v)){ V.value=o.v[0]; auto.v=o.v[0]; }
+    hideN(); chips(); const q=$('#koQ'); if(q&&!q.value) q.focus(); };
+  const showN=()=>{ const L=kcItemList(N.value);
+    if(!L.length){ hideN(); return; }
+    NS.innerHTML=(kcNorm(N.value)?'':'<small>最近の発注</small>')+L.map((o,i)=>`<button type="button" data-kci="${i}"><b>${esc(o.n)}</b><small>${esc([o.u, o.v[0]||'発注先 未登録', o.use].filter(Boolean).join('・'))}${o.cnt?`・発注${o.cnt}回`:''}</small></button>`).join('');
+    NS.hidden=false;
+    NS.querySelectorAll('[data-kci]').forEach(b=>{ b.onmousedown=e=>e.preventDefault(); b.onclick=e=>{ pick(L[+b.dataset.kci]); }; }); };
+  N.addEventListener('input', ()=>{ showN(); chips(); });
+  N.addEventListener('focus', showN);
+  N.addEventListener('blur', ()=>setTimeout(()=>{ hideN(); const o=kcFindItem(N.value); if(o&&kcNorm(N.value)!==kcNorm(o.n)) N.value=o.n;
+    if(o){ if(U&&o.u&&(U.value.trim()===''||U.value===auto.u)){ U.value=o.u; auto.u=o.u; } if(o.v.length&&(V.value.trim()===''||V.value===auto.v)){ V.value=o.v[0]; auto.v=o.v[0]; } }
+    chips(); }, 150));
+  const showV=()=>{ const L=kcVendorList(V.value);
+    if(!kcNorm(V.value)||!L.length||(L.length===1&&L[0].n===V.value.trim())){ hideV(); return; }
+    VS.innerHTML=L.map((v,i)=>`<button type="button" data-kcw="${i}"><b>${esc(v.n)}</b><small>${esc([v.cat, v.alias.length?'別表記 '+v.alias.join('／'):''].filter(Boolean).join('・'))}</small></button>`).join('');
+    VS.hidden=false;
+    VS.querySelectorAll('[data-kcw]').forEach(b=>{ b.onmousedown=e=>e.preventDefault(); b.onclick=e=>{ V.value=L[+b.dataset.kcw].n; auto.v=V.value; hideV(); chips(); }; }); };
+  V.addEventListener('input', ()=>{ showV(); chips(); });
+  V.addEventListener('blur', ()=>setTimeout(hideV,150));
+  chips();
+}
+(function(){ const s=document.createElement('style'); s.textContent=`
+.kc-sug{border:1px solid var(--line);border-radius:10px;background:#fff;margin:-4px 0 8px;max-height:300px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.kc-sug>small{display:block;padding:6px 10px 2px;color:var(--sub);font-size:11px}
+.kc-sug button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:9px 10px;font:inherit;color:var(--ink);cursor:pointer}
+.kc-sug button:first-of-type{border-top:0}
+.kc-sug button:active,.kc-sug button:hover{background:#fffbe8}
+.kc-sug button b{display:block;font-size:15px}
+.kc-sug button small{display:block;font-size:11.5px;color:var(--sub);margin-top:1px}
+.kc-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 8px}
+.kc-chips>small{font-size:11.5px;color:var(--sub)}
+.kc-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.kc-chips[hidden],.kc-sug[hidden]{display:none}
+.kc-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}`; document.head.appendChild(s); })();
+
+</script>
+<!-- /kocand1201 -->
 <!-- alctank1107 -->
 <script>
 /* ================= 🛢 添加アルコールのタンク管理（資材 › アルコール）2026-11-07 泰広さん指示 =================
