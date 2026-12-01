@@ -1496,6 +1496,21 @@ body.yo-wide .wrap, body.yo-wide header .hin{max-width:none}
   .kn-full .kn td.c>div{width:auto;min-width:30px}
   .kn-full .kn th,.kn-full .kn td{height:30px}
 }
+/* knall1201 2026-12-01 泰広さん指示：出勤表は横は表全部を画面幅に、下も全部表示（枠の中でスクロールさせない）。スマホ横向きの全画面は今までどおり */
+@media not all and (orientation:landscape) and (max-height:600px){
+  #knWrap{max-height:none;overflow:visible}
+  #knWrap .kn{width:100%;min-width:0;table-layout:fixed}
+  #knWrap .kn thead th{top:var(--kn-top,0px)}
+  #knWrap .kn th.dt,#knWrap .kn td.dt{width:2.7em;min-width:0;padding:0 2px;font-size:10.5px}
+  #knWrap .kn th.nm{width:auto;min-width:0;max-width:none;font-size:9.5px}
+  #knWrap .kn td.c{width:auto;min-width:0;max-width:none;padding:0}
+  #knWrap .kn td.c>div{width:auto;max-height:none;font-size:10px}
+  #knWrap .kn td.c.long>div{font-size:8px}
+  #knWrap .kn .nt{width:19%;min-width:0;max-width:none;padding:1px 2px}
+  #knWrap .kn td.nt>div{white-space:normal;word-break:break-all;font-size:9.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+.kn td.nt>.knn{overflow:hidden;text-overflow:ellipsis}
+/* /knall1201 */
 .kn tr.today td{background:#fff7d6!important}
 .kn tr.sel td{outline:2px solid var(--navy);outline-offset:-2px}
 .kn .red{color:#d11a1a;font-weight:700}
@@ -3088,7 +3103,7 @@ function kinmuScreen(){
         else if(!act && rs.some(r=>(r.excel==='赤'||r.excel==='黒'))){ cls += ' gone'; }
         h += `<td class="c ${k===mine?'me':''} ${v.length>2?'long':''} ${d.f&&d.f[k]?'chg':''}"><div><span class="${cls}">${esc(v)}</span></div></td>`;   /* 2026-10-17：出勤表Excelで薄い赤に塗ったマス（直したところ）は同じ色で出す */
       });
-      h += `<td class="nt">${esc(d.n||'')}</td></tr>`;
+      h += `<td class="nt"><div class="knn">${esc(d.n||'')}</div></td></tr>`;   /* knall1201：縦向きでは2行まで */
     }
     h += `</tbody></table></div>
       <p class="tl-note"><span style="color:#d11a1a;font-weight:700">赤×</span>＝振休の申請中／黒×＝承認済み。<span style="background:#ffc7ce;padding:0 4px;border-radius:3px">薄い赤のマス</span>＝出勤表を直したところ（Excelで色を付けたマス）。点線の枠は、まだ出勤表Excelに書き込まれていないもの（会社PCが数分以内に反映します）。行を押すとその日の詳しい内容が出ます。</p>
@@ -3102,6 +3117,7 @@ function kinmuScreen(){
     }
     app.innerHTML = h + mfgSrcInfo('shukkin','出勤表Excel');
     bindCalTabs();
+    { const hd=document.querySelector('header'); if(hd) document.documentElement.style.setProperty('--kn-top',hd.offsetHeight+'px'); }   /* knall1201：見出しの行を上の帯の下に止める */
     const mp=$('#mPrev'), mn=$('#mNext');
     if(mp) mp.onclick=()=>{ KN_YM=yms[i-1]; KN_SEL=null; knRender(); };
     if(mn) mn.onclick=()=>{ KN_YM=yms[i+1]; KN_SEL=null; knRender(); };
@@ -9753,6 +9769,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-01-8','📋','出勤表','出勤表の表を、横は全員の列が画面に収まるように、下も月末まで全部見えるようにしました（表の枠の中でスクロールしません）。名前の行は上に止まります。スマホを横にしたときの全画面は今までどおりです。'],
   ['2026-12-01-7','❄️','各種予定（流雪溝）','各種予定に「❄️流雪溝」を足しました。町の流雪溝運転計画表と同じ表で、エリア3の使える時間が青。上の札に、きょう使える時間（使えない日は次に使える日）を出します。上の「✏️出勤表を直す」のアイコンと、出勤表の一番下の「アプリから直した分」はなくしました。◀▶で12月〜3月。運転は朝5:30に積雪15cm以上の日だけです。'],
   ['2026-12-01-6','📦','資材（その他の発注）','「＋ 発注したものを登録」で、品名を1文字打つたびに候補が出るようにしました。候補を押すと単位と発注先も自動で入ります（発注先は「候補」の札からも選べます）。発注先の欄も、打つと取引先の候補が出ます。'],
   ['2026-12-01-5','🍶','仕込み（日程の窓）','日付のマスを押したときの作業に「四上」（四段添加・上槽が同じ日・アル添なし）を足しました。純米などアル添しない四段の仕込みで選べます。'],
