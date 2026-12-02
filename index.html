@@ -9769,6 +9769,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-02-3','🍶','仕込み','⚙の指示（指示する・取り消す・設定しました・追水しました）は、保存を待たずにすぐ表示が切り替わるようにしました（送信は裏で行います）。'],
   ['2026-12-02-2','🍶','仕込み','⚙で追水を指示すると、仕込みの表のきょうの「追水」のマスにも指示の量が水色で薄く点滅して出るようにしました（すでに入っていれば「50＋💧80」）。薄い数字を押すと小さな確認が出て、−10／＋10で量を直してから「✓ 追水しました」で済ませられます（⚙の「追水しました」と同じく分析の追水の欄に入ります）。'],
   ['2026-12-02-1','🍶','仕込み','会社PCのIDで入っているときも、⚙から設定温度・追水の指示を出せるようにしました（今までは見るだけになっていました）。'],
   ['2026-12-01-8','📋','出勤表','出勤表の表を、横は全員の列が画面に収まるように、下も月末まで全部見えるようにしました（表の枠の中でスクロールしません）。名前の行は上に止まります。スマホを横にしたときの全画面は今までどおりです。'],
@@ -14823,7 +14824,6 @@ function stoOpen(no){
     go.onclick=async()=>{
       if(!(sel.t||sel.w)){ say('温度か追水を選んでください'); return; }
       if(sel.t && !p && from!=='' && Number(from)===val){ say('いまの設定温度と同じです'); return; }
-      say('保存しています…');
       const note=mask.querySelector('.sto-memo').value.replace(/[｜|]/g,'/').trim();
       const base={ no:String(no), liquid:m.liquid||'', tank:m.tank||'', plan:dtoday(), date:'' };
       const jobs=[];
@@ -14831,11 +14831,11 @@ function stoOpen(no){
       else if(p) jobs.push({action:'delete', id:p.id});
       if(sel.w){ const it=Object.assign({ name:STO_WJOB, kind:'指示', memo:`${wv}`+(note?'｜'+note:'') }, base); if(pW) it.id=pW.id; jobs.push({action:'save', item:it}); }
       else if(pW) jobs.push({action:'delete', id:pW.id});
-      try{ for(const j of jobs) mwKeep(await mwApi(j)); done(); }catch(e){ say('保存できませんでした：'+(e.message||e)); stoPaint(); }
+      jobs.forEach(j=>stoQ(j)); done();   // 2026-12-02 保存を待たずにすぐ切り替える
     };
     const c=mask.querySelector('[data-a="cancel"]'); if(c) c.onclick=async()=>{
-      if(!confirm('この仕込みの指示（温度・追水）を取り消しますか？')) return; say('取り消しています…');
-      try{ if(p) mwKeep(await mwApi({action:'delete', id:p.id})); if(pW) mwKeep(await mwApi({action:'delete', id:pW.id})); done(); }catch(e){ say('取り消せませんでした：'+(e.message||e)); stoPaint(); } };
+      if(!confirm('この仕込みの指示（温度・追水）を取り消しますか？')) return;
+      if(p) stoQ({action:'delete', id:p.id}); if(pW) stoQ({action:'delete', id:pW.id}); done(); };
     const x=mask.querySelector('[data-a="close"]'); if(x) x.onclick=close;
   };
   /* 点滅を押した：温度と追水を別々に済ませる */
@@ -14857,9 +14857,9 @@ function stoOpen(no){
       <div class="sto-msg"></div></div></div>`;
     mask.querySelector('[data-a="close"]').onclick=close;
     const ed=mask.querySelector('[data-a="edit"]'); if(ed) ed.onclick=edit;
-    const fin=async(it,job)=>{ say('保存しています…');
+    const fin=(it,job)=>{
       const item={ id:it.id, name:job, kind:'済', no:String(no), liquid:it.liquid||m.liquid||'', tank:it.tank||m.tank||'', plan:it.plan||'', date:dtoday(), memo:it.memo||'' };
-      try{ mwKeep(await mwApi({action:'save', item})); if(job===STO_WJOB) stoOiSave(no, it); stoPaint(); confirmSet(); }catch(e){ say('保存できませんでした：'+(e.message||e)); } };
+      stoQ({action:'save', item}); if(job===STO_WJOB) stoOiSave(no, it); stoPaint(); confirmSet(); };
     const bT=mask.querySelector('[data-a="okT"]'); if(bT) bT.onclick=()=>fin(p,STO_JOB);
     const bW=mask.querySelector('[data-a="okW"]'); if(bW) bW.onclick=()=>fin(pW,STO_WJOB);
   };
@@ -20954,12 +20954,10 @@ label.nk-off{opacity:.45}
         <div class="row"><button type="button" class="x" data-a="x">あとで</button><button type="button" class="ok" data-a="ok">✓ 追水しました</button></div><div class="msg"></div>`;
       pop.querySelectorAll('[data-d]').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); q=Math.max(10, q+Number(b.dataset.d)); paint(); });
       pop.querySelector('[data-a="x"]').onclick=ev=>{ ev.stopPropagation(); ogClose(); };
-      pop.querySelector('[data-a="ok"]').onclick=async ev=>{ ev.stopPropagation();
-        const b=pop.querySelector('[data-a="ok"]'); b.disabled=true; pop.querySelector('.msg').textContent='保存しています…';
+      pop.querySelector('[data-a="ok"]').onclick=ev=>{ ev.stopPropagation();
         const memo=`${q}`+(w.note?'｜'+w.note:'');
         const item={ id:pW.id, name:STO_WJOB, kind:'済', no:String(no), liquid:pW.liquid||m.liquid||'', tank:pW.tank||m.tank||'', plan:pW.plan||'', date:dtoday(), memo };
-        try{ mwKeep(await mwApi({action:'save', item})); stoOiSave(no, Object.assign({}, pW, {memo})); ogClose(); stoPaint(); }
-        catch(e){ b.disabled=false; pop.querySelector('.msg').textContent='保存できませんでした：'+(e.message||e); }
+        stoQ({action:'save', item}); stoOiSave(no, Object.assign({}, pW, {memo})); ogClose(); stoPaint();
       };
     };
     paint(); document.body.appendChild(pop);
@@ -21013,5 +21011,42 @@ label.nk-off{opacity:.45}
 })();
 </script>
 <!-- /oighost1202 -->
+<!-- stoq1202 -->
+<script>
+/* ================= ⚙ 設定温度・追水の指示：保存を待たずにすぐ切り替える（2026-12-02 泰広さん指示） =================
+   ・指示する／取り消す／設定しました・追水しました は、手元の記録（MW.items）をすぐ書き換えて表示を切り替え、送信は裏で順番に行う（stoQ）
+   ・新しく作る指示は仮の id（tmp-…）で持ち、サーバーから返った id に置き換える（あとから済ませても同じ行に入る）
+   ・裏で送っている間に一覧を読み直しても（mwKeep）、まだ送り終えていない分は手元に重ね直すので表示が戻らない
+   ・送れなかったときは知らせを出し、一覧を読み直して実際の状態に戻す
+   控え：seishu-workbook_github\_src_stoq1202.js（index.html の <!-- stoq1202 --> の間、</body> の直前） */
+const STQ={chain:Promise.resolve(), pend:[], map:{}, n:0};
+function stoRid(id){ return STQ.map[id]||id; }
+function stoStamp(){ const d=new Date(), z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+function stoLocal(body){
+  const L=(MW.items=MW.items||[]);
+  if(body.action==='delete'){ const id=String(stoRid(body.id)); MW.items=L.filter(x=>String(x.id)!==id); return; }
+  const it=body.item, id=stoRid(it.id), k=L.findIndex(x=>String(x.id)===String(id));
+  if(k>=0) L[k]=Object.assign({}, L[k], it, {id, upd:stoStamp(), updBy:String((ST&&ST.name)||'')});
+  else L.push(Object.assign({at:stoStamp(), by:String((ST&&ST.name)||'')}, it, {id}));
+}
+function stoQ(body){
+  if(body.action==='save' && !body.item.id) body.item.id='tmp-'+Date.now()+'-'+(++STQ.n);
+  const e={body}; STQ.pend.push(e); stoLocal(body);
+  STQ.chain=STQ.chain.then(async()=>{
+    const b=JSON.parse(JSON.stringify(body));
+    if(b.action==='delete'){ b.id=stoRid(b.id); if(/^tmp-/.test(String(b.id))){ STQ.pend=STQ.pend.filter(x=>x!==e); return; } }
+    else { const id=stoRid(b.item.id); if(/^tmp-/.test(String(id))) delete b.item.id; else b.item.id=id; }
+    const before=new Set((MW.items||[]).map(x=>String(x.id)));
+    const j=await mwApi(b);
+    if(b.action==='save' && !b.item.id){
+      const nw=(j.items||[]).filter(x=>!x.deleted && x.name===b.item.name && String(x.no)===String(b.item.no) && !before.has(String(x.id)));
+      if(nw.length) STQ.map[body.item.id]=nw[nw.length-1].id; }
+    STQ.pend=STQ.pend.filter(x=>x!==e); mwKeep(j);
+  }).catch(err=>{ STQ.pend=STQ.pend.filter(x=>x!==e); try{ rcToast('⚙ 指示を保存できませんでした：'+((err&&err.message)||err), true); }catch(x){} return mwLoad(true); })
+    .then(()=>{ try{ stoPaint(); }catch(x){} });
+}
+(function(){ const o=mwKeep; mwKeep=function(j){ const r=o.apply(this, arguments); STQ.pend.forEach(e=>{ try{ stoLocal(e.body); }catch(x){} }); return r; }; })();
+</script>
+<!-- /stoq1202 -->
 </body>
 </html>
