@@ -9769,6 +9769,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-02-2','🍶','仕込み','⚙で追水を指示すると、仕込みの表のきょうの「追水」のマスにも指示の量が水色で薄く点滅して出るようにしました（すでに入っていれば「50＋💧80」）。薄い数字を押すと小さな確認が出て、−10／＋10で量を直してから「✓ 追水しました」で済ませられます（⚙の「追水しました」と同じく分析の追水の欄に入ります）。'],
+  ['2026-12-02-1','🍶','仕込み','会社PCのIDで入っているときも、⚙から設定温度・追水の指示を出せるようにしました（今までは見るだけになっていました）。'],
   ['2026-12-01-8','📋','出勤表','出勤表の表を、横は全員の列が画面に収まるように、下も月末まで全部見えるようにしました（表の枠の中でスクロールしません）。名前の行は上に止まります。スマホを横にしたときの全画面は今までどおりです。'],
   ['2026-12-01-7','❄️','各種予定（流雪溝）','各種予定に「❄️流雪溝」を足しました。町の流雪溝運転計画表と同じ表で、エリア3の使える時間が青。上の札に、きょう使える時間（使えない日は次に使える日）を出します。上の「✏️出勤表を直す」のアイコンと、出勤表の一番下の「アプリから直した分」はなくしました。◀▶で12月〜3月。運転は朝5:30に積雪15cm以上の日だけです。'],
   ['2026-12-01-6','📦','資材（その他の発注）','「＋ 発注したものを登録」で、品名を1文字打つたびに候補が出るようにしました。候補を押すと単位と発注先も自動で入ります（発注先は「候補」の札からも選べます）。発注先の欄も、打つと取引先の候補が出ます。'],
@@ -14659,7 +14661,7 @@ setInterval(()=>{ try{ if(document.getElementById('dpBox') && ST && ST.token) mw
      記録：醪作業 name＝'追水指示'、kind＝'指示'／'済'、memo＝「量ℓ｜ひとこと」、plan＝指示した日、date＝追水した日。ホームの🍶に「追水 ◯」。
    控え：seishu-workbook_github\_src_settemp.js。差し込み _設定温度ボタンを足す.py／_追水の指示_20261125.py */
 const STO_JOB='設定温度', STO_WJOB='追水指示', STO_IMIN=0, STO_IMAX=30, STO_H=40;
-const stoBoss=()=>/伊藤/.test(String((ST&&ST.name)||''));
+const stoBoss=()=>{ const n=String((ST&&ST.name)||'').trim(); return /伊藤/.test(n) || /^会社PC$/i.test(n.replace(/[\s　]/g,'').normalize('NFKC')); };   // 2026-12-02 泰広さん指示：会社PC のIDでも指示を出せる
 function stoParse(it){ const s=String((it&&it.memo)||''), k=s.indexOf('｜'), v=(k>=0?s.slice(0,k):s), a=v.split('→');
   return { from:a.length>1?a[0]:'', to:a.length>1?a[1]:a[0], note:k>=0?s.slice(k+1):'' }; }
 function stoWParse(it){ const s=String((it&&it.memo)||''), k=s.indexOf('｜'); return { l:(k>=0?s.slice(0,k):s).trim(), note:k>=0?s.slice(k+1):'' }; }
@@ -20897,5 +20899,119 @@ label.nk-off{opacity:.45}
 })();
 </script>
 <!-- /naka1129 -->
+<!-- oighost1202 -->
+<script>
+/* ================= 💧 追水の指示を「きょうの追水のマス」にも薄く出す（2026-12-02 泰広さん指示・案1） =================
+   ・⚙ で追水を指示（醪作業 name＝'追水指示' kind＝'指示'）している仕込みは、仕込みの表（ホームProの醪の表も）の
+     きょうの列の「追水」のマスに指示の量を水色で薄く点滅させる（すでに入っていれば「50＋💧80」）
+   ・薄い数字を押す → 小さな確認（−10／＋10 で量を直せる）→「✓ 追水しました」で ⚙ の「追水しました」と同じ処理
+     （醪作業に kind＝'済'、分析の追水の欄へ足して保存＝stoOiSave）。量を直したときは直した量で記録する
+   ・マスの「50」の部分（すでに入っている数字）を押すと、いつもの入力になる（薄い表示はそのマスだけ一時的に外す）
+   ・前の日の指示が済んでいなければ、次の日はその日の列に出る（stoOiDay＝いまの日目）
+   控え：seishu-workbook_github\_src_oighost1202.js（index.html の <!-- oighost1202 --> の間、</body> の直前） */
+(function(){
+  if(typeof stoPendingW!=='function') return;
+  const OG={pop:null, skip:{}};
+  const cellsFor=(no,day)=>{
+    const out=[];
+    document.querySelectorAll(`.kg-i[data-k="oimizu"][data-no="${CSS.escape(String(no))}"][data-day="${day}"]`).forEach(el=>{ const td=el.closest('td'); if(td) out.push(td); });
+    document.querySelectorAll(`.kg-t tr[data-kg="${CSS.escape(String(no))}"]`).forEach(tr=>{
+      const f=tr.querySelector('td.f'); if(!f||!/^追水/.test(f.textContent.trim())) return;
+      const td=tr.querySelector('td.tday'); if(td && !td.querySelector('.kg-i') && out.indexOf(td)<0) out.push(td); });
+    return out;
+  };
+  function ogMark(){
+    try{
+      document.querySelectorAll('td.sto-oiq').forEach(td=>{ td.classList.remove('sto-oiq'); const g=td.querySelector('.sto-ogw'); if(g) g.remove(); });
+      const seen={};
+      (MW.items||[]).forEach(x=>{ if(!x.deleted && x.name===STO_WJOB && x.kind==='指示') seen[x.no]=1; });
+      Object.keys(seen).forEach(no=>{
+        const pW=stoPendingW(no); if(!pW) return;
+        const od=stoOiDay(no); if(!od) return;
+        if(OG.skip[no+'|'+od.day]) return;
+        const l=esc(stoWParse(pW).l);
+        cellsFor(no, od.day).forEach(td=>{
+          const inp=td.querySelector('.kg-i'), cur=inp?String(inp.value||'').trim():(od.cur>0?String(od.cur):'');
+          td.classList.add('sto-oiq');
+          td.insertAdjacentHTML('beforeend', `<span class="sto-ogw" data-ogno="${esc(no)}">${cur!==''?`<span class="sto-oghv" data-ogno="${esc(no)}">${esc(cur)}</span><span class="sto-ogp">＋</span>`:''}<span class="sto-ogg" data-ogno="${esc(no)}"><i>💧</i>${l}</span></span>`);
+        });
+      });
+    }catch(e){ console.log('ogMark',e); }
+  }
+  window.ogMark=ogMark;
+  function ogClose(){ if(OG.pop){ OG.pop.remove(); OG.pop=null; } }
+  function ogOpen(no, anchor){
+    ogClose();
+    const pW=stoPendingW(no); if(!pW){ ogMark(); return; }
+    const w=stoWParse(pW), base=Number(w.l)||0, od=stoOiDay(no), m=rcMaster(no)||{};
+    let q=base;
+    const pop=document.createElement('div'); pop.className='sto-ogpop'; OG.pop=pop;
+    const paint=()=>{
+      const cur=od?od.cur:0;
+      pop.innerHTML=`<div class="k">💧 ${esc(String(no))}号 T${esc(m.tank||'')}　追水しましたか？</div>
+        <div class="q"><button type="button" data-d="-10">−10</button><span class="v">${q}<small>ℓ</small></span><button type="button" data-d="10">+10</button></div>
+        <div class="s">${od?`${od.day}日目の追水：${cur>0?`いま ${cur}ℓ → `:''}<b>${Math.round((cur+q)*10)/10}ℓ</b>`:'日目が分からないため、分析の追水には入りません'}${q!==base?`<br><b class="ng">指示は ${base}ℓ</b>`:''}</div>
+        <div class="row"><button type="button" class="x" data-a="x">あとで</button><button type="button" class="ok" data-a="ok">✓ 追水しました</button></div><div class="msg"></div>`;
+      pop.querySelectorAll('[data-d]').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); q=Math.max(10, q+Number(b.dataset.d)); paint(); });
+      pop.querySelector('[data-a="x"]').onclick=ev=>{ ev.stopPropagation(); ogClose(); };
+      pop.querySelector('[data-a="ok"]').onclick=async ev=>{ ev.stopPropagation();
+        const b=pop.querySelector('[data-a="ok"]'); b.disabled=true; pop.querySelector('.msg').textContent='保存しています…';
+        const memo=`${q}`+(w.note?'｜'+w.note:'');
+        const item={ id:pW.id, name:STO_WJOB, kind:'済', no:String(no), liquid:pW.liquid||m.liquid||'', tank:pW.tank||m.tank||'', plan:pW.plan||'', date:dtoday(), memo };
+        try{ mwKeep(await mwApi({action:'save', item})); stoOiSave(no, Object.assign({}, pW, {memo})); ogClose(); stoPaint(); }
+        catch(e){ b.disabled=false; pop.querySelector('.msg').textContent='保存できませんでした：'+(e.message||e); }
+      };
+    };
+    paint(); document.body.appendChild(pop);
+    const r=anchor.getBoundingClientRect(), W=260;
+    const left=Math.min(window.innerWidth-W-8, Math.max(8, r.left+r.width/2-W/2));
+    let top=r.bottom+10; const below=window.innerHeight-r.bottom;
+    pop.style.left=left+'px'; pop.style.setProperty('--ax',(r.left+r.width/2-left)+'px');
+    if(below<190){ top=Math.max(8, r.top-10-pop.offsetHeight); pop.classList.add('up'); }
+    pop.style.top=top+'px';
+  }
+  document.addEventListener('click', e=>{
+    const t=e.target;
+    if(OG.pop && !OG.pop.contains(t) && !(t.closest&&t.closest('.sto-ogg'))) ogClose();
+    const g=t.closest&&t.closest('.sto-ogg[data-ogno]');
+    if(g){ e.stopPropagation(); e.preventDefault(); ogOpen(g.dataset.ogno, g); return; }
+    const h=t.closest&&t.closest('.sto-oghv[data-ogno], .sto-ogw[data-ogno]');
+    if(h){ e.stopPropagation(); e.preventDefault(); const no=h.dataset.ogno, od=stoOiDay(no), td=h.closest('td');
+      if(od) OG.skip[no+'|'+od.day]=1; const ow=td&&td.querySelector('.sto-ogw'); if(ow) ow.remove(); if(td) td.classList.remove('sto-oiq');
+      const inp=td&&td.querySelector('.kg-i'); if(inp){ try{ inp.focus(); inp.select&&inp.select(); }catch(x){} } }
+  }, true);
+  window.addEventListener('scroll', ogClose, true);
+  /* 表を描いたあと・⚙の表示を直したあと */
+  const oP=window.stoPaint; if(typeof oP==='function'){ window.stoPaint=function(){ const r=oP.apply(this, arguments); ogMark(); return r; }; try{ stoPaint=window.stoPaint; }catch(e){} }
+  const oB=window.kgBox; if(typeof oB==='function'){ window.kgBox=function(){ const r=oB.apply(this, arguments); setTimeout(ogMark,0); return r; }; }
+  const s=document.createElement('style'); s.textContent=`
+@keyframes stoOgBg{0%,100%{background-color:rgba(15,143,214,.06)}50%{background-color:rgba(15,143,214,.26)}}
+@keyframes stoOgFd{0%,100%{opacity:.3}50%{opacity:.9}}
+.kg-t td.sto-oiq{position:relative;box-shadow:inset 0 0 0 2px #8fcdf2}
+.kg-t td.sto-oiq .kg-i{color:transparent!important}
+.sto-ogw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:1px;animation:stoOgBg 1.4s infinite;z-index:1;font-weight:800;font-size:12px;white-space:nowrap}
+.sto-ogg{color:#0f8fd6;animation:stoOgFd 1.4s infinite;cursor:pointer;padding:2px 2px;border-radius:4px}
+.sto-ogg i{font-style:normal;font-size:9px;margin-right:1px}
+.sto-oghv{color:var(--ink,#22262b);cursor:text;padding:2px 1px}
+.sto-ogp{color:#0f8fd6;font-size:10px}
+.sto-ogpop{position:fixed;z-index:9999;width:260px;background:#fff;border:2px solid #8fcdf2;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 10px;text-align:center;font-size:14px}
+.sto-ogpop:before{content:'';position:absolute;top:-9px;left:var(--ax,50%);margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#8fcdf2}
+.sto-ogpop.up:before{top:auto;bottom:-9px;border:8px solid transparent;border-bottom:0;border-top-color:#8fcdf2}
+.sto-ogpop .k{font-size:12px;color:#065f94;font-weight:800}
+.sto-ogpop .q{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0}
+.sto-ogpop .q button{width:46px;height:40px;border:1px solid #e4ded1;background:#fff;border-radius:10px;font:inherit;font-weight:800;color:#1b2a41;cursor:pointer}
+.sto-ogpop .q .v{font-size:28px;font-weight:800;color:#065f94;min-width:78px}
+.sto-ogpop .q .v small{font-size:14px;color:#6b7280}
+.sto-ogpop .s{font-size:11.5px;color:#6b7280}.sto-ogpop .s .ng{color:#d32f2f}
+.sto-ogpop .row{display:flex;gap:6px;margin-top:6px}
+.sto-ogpop .row button{flex:1;border:0;border-radius:12px;padding:10px 6px;font:inherit;font-weight:800;cursor:pointer;font-size:14px;white-space:nowrap}
+.sto-ogpop .row .x{background:#fff;border:1px solid #e4ded1;color:#1b2a41}.sto-ogpop .row .ok{background:#0f8fd6;color:#fff}
+.sto-ogpop .row .ok:disabled{background:#c9ced6}
+.sto-ogpop .msg{font-size:12px;color:#d32f2f;min-height:0}
+`; document.head.appendChild(s);
+  setTimeout(ogMark, 3500);
+})();
+</script>
+<!-- /oighost1202 -->
 </body>
 </html>
