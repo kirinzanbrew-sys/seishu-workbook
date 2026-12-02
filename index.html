@@ -9769,6 +9769,9 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-03-1','📱','Pad','Padで上の時計・電池の表示に隠れて「‹ 戻る」が押せなかったのを直しました。'],
+  ['2026-12-02-5','🎍','濾過・火入（季節）・各種予定（年間）','年に1度の作業（初日の出・米づくり体験限定酒など）を入れられるようにしました。濾過・火入の上のアイコンの右に「🎍季節」（工程を押して予定日・済んだ日。日にちは未定のままでよく、あとから入れられます）。各種予定に「🎍年間」（10月〜9月の月の表）。14日前からホームの本日の予定の下に「あと○日」「日にち未定」の札が出ます。「来年もこの型で」で翌年の分を作れます。'],
+  ['2026-12-02-4','🍶','仕込み','仕込みの表で「上槽済も表示」を押しても、表が1号に戻らず、見ていた仕込み番号の位置のままになりました（PCのホームも同じ）。'],
   ['2026-12-02-3','🍶','仕込み','⚙の指示（指示する・取り消す・設定しました・追水しました）は、保存を待たずにすぐ表示が切り替わるようにしました（送信は裏で行います）。'],
   ['2026-12-02-2','🍶','仕込み','⚙で追水を指示すると、仕込みの表のきょうの「追水」のマスにも指示の量が水色で薄く点滅して出るようにしました（すでに入っていれば「50＋💧80」）。薄い数字を押すと小さな確認が出て、−10／＋10で量を直してから「✓ 追水しました」で済ませられます（⚙の「追水しました」と同じく分析の追水の欄に入ります）。'],
   ['2026-12-02-1','🍶','仕込み','会社PCのIDで入っているときも、⚙から設定温度・追水の指示を出せるようにしました（今までは見るだけになっていました）。'],
@@ -20772,7 +20775,7 @@ body.pro .pro-g{grid-template-rows:minmax(0,57fr) minmax(0,43fr)}
   set();
   const s=document.createElement('style'); s.textContent=`
 body.pcx.pro header{display:none}
-body.pcx:not(.pro) header{padding:2px 10px;padding-top:2px;box-shadow:none}
+body.pcx:not(.pro) header{padding:2px 10px;padding-top:calc(2px + min(env(safe-area-inset-top),48px));box-shadow:none}
 body.pcx:not(.pro) header .hin{max-width:none;gap:8px;min-height:20px}
 body.pcx:not(.pro) header h1{font-size:13px;line-height:18px;display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}
 body.pcx:not(.pro) header .sm{display:inline;font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
@@ -21048,5 +21051,313 @@ function stoQ(body){
 (function(){ const o=mwKeep; mwKeep=function(j){ const r=o.apply(this, arguments); STQ.pend.forEach(e=>{ try{ stoLocal(e.body); }catch(x){} }); return r; }; })();
 </script>
 <!-- /stoq1202 -->
+<!-- dtogkeep1202 -->
+<script>
+/* ================= 🍶 仕込みの表：「上槽済も表示」を押しても、見ていた仕込み番号の位置から動かさない（2026-12-02 泰広さん指示） =================
+   ・押す直前に表の一番上に見えている仕込み（順号）と横の位置を覚え、表を作り直したあと同じ順号が同じ位置に来るように戻す
+   ・上槽済を消したときに、見ていた順号が消える場合は、その次に見えていた順号を一番上に
+   ・スマホの🍶仕込み・PCのProホーム（見出しの右のスイッチ）どちらも
+   ・作り直し直後に別の位置戻しが動くことがあるので、1秒ほどは位置を保つ（その間に手で動かしたらやめる） */
+(function(){
+  let A=null;
+  function twOf(pro){
+    if(pro){ return [...document.querySelectorAll('#proMor .kg-tw')].find(t=>t.querySelector('tr.top[data-kg]'))||null; }
+    for(const s of document.querySelectorAll('.yd-dtog')){ const t=s.nextElementSibling; if(t&&t.classList&&t.classList.contains('kg-tw')) return t; }
+    return null;
+  }
+  function hh(tw){ const th=tw.querySelector('thead'); return th?th.getBoundingClientRect().height:0; }
+  function record(sw){
+    const pro=sw.classList.contains('hd'), tw=twOf(pro); if(!tw){ A=null; return; }
+    const R=tw.getBoundingClientRect(), vt=R.top+hh(tw);
+    const rows=[...tw.querySelectorAll('tr.top[data-kg]')];
+    let i=rows.findIndex(r=>r.getBoundingClientRect().bottom>vt+2); if(i<0) i=0;
+    A={pro, tw, sl:tw.scrollLeft, list:rows.slice(i).map(r=>r.dataset.kg), off:rows[i]?rows[i].getBoundingClientRect().top-R.top:0,
+       row:rows[i]||null, t0:Date.now(), done:false, stop:false};
+    poll();
+  }
+  function apply(){
+    if(!A||A.stop) return false;
+    const tw=twOf(A.pro); if(!tw) return false;
+    let row=null, k=0;
+    for(; k<A.list.length; k++){ row=tw.querySelector(`tr.top[data-kg="${CSS.escape(A.list[k])}"]`); if(row) break; }
+    if(!row) return false;
+    const want=(k===0)?A.off:hh(tw);
+    const d=(row.getBoundingClientRect().top-tw.getBoundingClientRect().top)-want;
+    if(Math.abs(d)>1) tw.scrollTop=Math.max(0, tw.scrollTop+d);
+    if(tw.scrollLeft!==A.sl) tw.scrollLeft=A.sl;
+    return true;
+  }
+  function poll(){
+    const a=A; if(!a) return;
+    const step=()=>{
+      if(A!==a||a.stop) return;
+      const el=Date.now()-a.t0;
+      if(!a.done){ const tw=twOf(a.pro);
+        // 作り直しが済んだ（前の行が画面から外れた）ら位置を戻す
+        if(tw && !(a.row&&a.row.isConnected) && apply()){ a.done=true; a.t1=Date.now(); } }
+      else apply();
+      if((!a.done && el<5000) || (a.done && Date.now()-a.t1<1000)) requestAnimationFrame(step);
+      else if(A===a) A=null;
+    };
+    requestAnimationFrame(step);
+  }
+  const quit=()=>{ if(A&&A.done) A.stop=true; };
+  ['wheel','touchstart','mousedown','keydown'].forEach(ev=>document.addEventListener(ev, quit, true));
+  document.addEventListener('click', e=>{ const sw=e.target&&e.target.closest&&e.target.closest('.yd-dtog'); if(sw) record(sw); }, true);
+})();
+</script>
+<!-- /dtogkeep1202 -->
+<!-- kisetsu1202 -->
+<script>
+/* ================= 🎍 年に1度の作業（季節商品）2026-12-02 泰広さん指示「1.2.3をやる。もうすぐは14日前くらいから」 =================
+   見本：製造ツール_年1回の作業の置き場_見本.html（案1＋案2＋案3）
+   ・案1：🧴濾過・火入の上のアイコンの右に「🎍季節」。作業ごとのカード（工程を押して 予定日・済んだ日。日にちは未定のまま登録して後から入れられる）
+   ・案2：📅各種予定に「🎍年間」タブ（10月〜9月の月の表。押すとカード）。「来年もこの型で」で翌年の分を作る（予定日は1年後、済は消す）
+   ・案3：ホームの本日の予定の札（.dp-chip1）に「あと○日」「日にち未定」（KSN_SOON＝14日前から）。工程の予定日・済んだ日は本日の予定の「濾過・火入」の段に棒で出す
+   ・データ：共有データの表「醪作業」 name＝季節作業（kind＝年、liquid＝名前、plan＝次の予定日、memo＝JSON）。サーバーの変更なし
+   ・部署カレンダー・出勤表には入れていない（今の段階）
+   控え：seishu-workbook_github\_src_kisetsu1202.js（<!-- kisetsu1202 --> ブロック、</body> の直前） */
+const KSN_NAME='季節作業', KSN_SOON=14;
+const KSN_IC={濾過:'🧴',割水:'💧',火入:'🔥',ローリー:'🚚',移し替え:'🔁',調合:'⚗️'};
+function ksnJ(it){ try{ const j=JSON.parse(it.memo||'{}'); j.steps=j.steps||[]; return j; }catch(e){ return {steps:[]}; } }
+function ksnItems(){ return (MW.items||[]).filter(x=>!x.deleted&&x.name===KSN_NAME).map(it=>({it,j:ksnJ(it)})); }
+const ksnDone=j=>j.steps.length&&j.steps.every(s=>s.date);
+const ksnNext=j=>j.steps.find(s=>!s.date)||null;
+const ksnStIc=s=>s.ic||Object.keys(KSN_IC).reduce((a,k)=>a||(String(s.k).indexOf(k)>=0?KSN_IC[k]:''),'')||(/T\d|タンク|移動/.test(s.k)?'🛢':/ml|ℓ|瓶|ビン|取り/.test(s.k)?'🍶':'▪️');
+const ksnN=v=>{ const n=parseFloat(String(v==null?'':v).replace(/[,，]/g,'')); return isNaN(n)?null:n; };
+/* その作業の時期（毎年の月）の1日 */
+function ksnMon1(j){ const m=+j.mon||0, y=+j.y||+dtoday().slice(0,4); return m?`${y}-${String(m).padStart(2,'0')}-01`:''; }
+/* 計算：割水・瓶取り */
+function ksnCalc(j){
+  const out=[], L=ksnN(j.L), to=ksnN(j.wari), now=ksnN(j.alc);
+  if(L&&to&&now&&now>to) out.push(`割水 約${Math.round(L*(now/to-1)).toLocaleString('ja-JP')}ℓ（${now}% → ${to}%、${L.toLocaleString('ja-JP')}ℓ）`);
+  else if(L&&to) out.push(`濾過後の度数を入れると、${to}%にする割水の量を計算します`);
+  const on=ksnN(j.oN), om=ksnN(j.oMl), bn=ksnN(j.bN), bm=ksnN(j.bMl);
+  if(on&&om){ const need=on*om/1000; let t=`受注 ${om}ml × ${on}本 ＝ ${(Math.round(need*10)/10)}ℓ`;
+    if(bn&&bm){ const got=bn*bm/1000, can=Math.floor(bn*bm/om); t+=`／瓶取り ${bm>=1000?bm/1000+'ℓ':bm+'ml'} × ${bn}本 ＝ ${(Math.round(got*10)/10)}ℓ → ${om}ml ${can}本分（余裕 ${can-on}本）`; }
+    out.push(t); }
+  return out;
+}
+/* 知らせ（ホームの札・🎍のバッジ）：次の工程の予定日が14日以内／過ぎた、日にちが決まっていない工程があり時期が14日以内 */
+function ksnAlerts(today){
+  today=today||dtoday(); const out=[];
+  ksnItems().forEach(({it,j})=>{
+    if(ksnDone(j)) return;
+    const nx=ksnNext(j), soon=dadd(today,KSN_SOON);
+    const plans=j.steps.filter(s=>!s.date&&s.plan).map(s=>s.plan).sort();
+    const near=(plans[0]&&plans[0]<=soon)||(ksnMon1(j)&&ksnMon1(j)<=soon);
+    const und=j.steps.some(s=>!s.date&&!s.plan);
+    let t='', cls='';
+    if(nx&&nx.plan&&nx.plan<=soon){ const n=Math.round((dparse(nx.plan)-dparse(today))/86400000);
+      t=`${nx.k} ${n<0?`${-n}日遅れ`:n===0?'きょう':`あと${n}日（${rcMD(nx.plan)}）`}`; cls=n<0?'ng':''; }
+    if(und&&near){ t=t?t+'・日にち未定あり':'日にち未定'; cls='ng'; }
+    if(t) out.push({it,j,t,cls});
+  });
+  return out;
+}
+/* ---- カード ---- */
+function ksnCardHTML(it,j){
+  const done=ksnDone(j), nx=ksnNext(j), today=dtoday();
+  const row=(b,v)=>v?`<div class="ksn-r"><b>${b}</b>${esc(v)}</div>`:'';
+  const qty=[j.L?`${Number(ksnN(j.L)||0).toLocaleString('ja-JP')}ℓ`:'', j.wari?`${j.wari}%台に割水`:''].filter(Boolean).join('・');
+  let h=`<div class="ksn-c ${done?'dn':''}" data-ksn="${esc(it.id)}"><div class="ksn-h"><span class="ic">${esc(j.ic||'🎍')}</span><b>${esc(it.liquid||j.nm||'')}</b>`;
+  const al=ksnAlerts(today).find(a=>a.it.id===it.id);
+  h+=done?`<span class="ksn-tg ok">済</span>`:al?`<span class="ksn-tg ${al.cls}">${esc(al.t)}</span>`:(nx&&!nx.plan?`<span class="ksn-tg g">日にち未定</span>`:'');
+  h+=`<button type="button" class="ksn-ed" data-ksned="${esc(it.id)}">✏️</button></div>`;
+  h+=row('毎年',j.mon?`${j.mon}月ごろ（${j.y||''}年）`:'')+row('元の酒',j.src)+row('量',qty)+row('移動先',j.to)+row('メモ',j.note);
+  if(j.alc!==undefined && j.wari) h+=`<div class="ksn-r"><b>濾過後</b><input class="ksn-alc" data-ksnalc="${esc(it.id)}" inputmode="decimal" value="${esc(j.alc||'')}" placeholder="度数">%</div>`;
+  h+=ksnCalc(j).map(t=>`<div class="ksn-calc">${esc(t)}</div>`).join('');
+  h+=`<div class="ksn-st">${j.steps.map((s,i)=>{ const c=s.date?'dn':(nx===s?'nx':''), d=s.date?`済 ${rcMD(s.date)}`:s.plan?rcMD(s.plan):'📅未定';
+    return `<button type="button" class="${c}" data-ksnst="${esc(it.id)}" data-i="${i}"><i>${ksnStIc(s)}</i>${esc(s.k)}<u class="${s.date||s.plan?'ok':''}">${d}</u></button>`; }).join('')}</div>`;
+  h+=`<div class="ksn-ft"><span>工程を押して日にちを入れる（未定のままでよい・あとで直せる）</span><button type="button" class="rc-ghost" data-ksnnext="${esc(it.id)}">来年もこの型で</button></div></div>`;
+  return h;
+}
+function ksnBind(root, redraw){
+  root.querySelectorAll('[data-ksnst]').forEach(b=>b.onclick=()=>ksnStepDlg(b.dataset.ksnst,+b.dataset.i,redraw));
+  root.querySelectorAll('[data-ksned]').forEach(b=>b.onclick=()=>ksnEditDlg(b.dataset.ksned,redraw));
+  root.querySelectorAll('[data-ksnnext]').forEach(b=>b.onclick=()=>ksnNextYear(b.dataset.ksnnext,redraw));
+  root.querySelectorAll('[data-ksnalc]').forEach(inp=>inp.onchange=()=>{ const o=ksnItems().find(x=>x.it.id===inp.dataset.ksnalc); if(!o) return; o.j.alc=inp.value.trim(); ksnSave(o.it,o.j,redraw,true); });
+}
+async function ksnSave(it,j,redraw,quiet){
+  const nx=ksnNext(j); const item={ id:it.id||'', name:KSN_NAME, kind:String(j.y||''), liquid:j.nm||it.liquid||'', plan:(nx&&nx.plan)||'', date:ksnDone(j)?(j.steps[j.steps.length-1].date||''):'', no:'', tank:'', memo:JSON.stringify(Object.assign({v:1},j)) };
+  try{ mwKeep(await mwApi({action:'save', item})); if(!quiet) rcToast('保存しました'); }catch(e){ rcToast(String(e.message||e),true,8000); }
+  try{ redraw&&redraw(); }catch(e){}
+}
+function ksnPopShell(html){ const d=document.createElement('div'); d.className='ksn-pop'; d.innerHTML=`<div class="in">${html}</div>`; document.body.appendChild(d);
+  d.addEventListener('click',e=>{ if(e.target===d||e.target.dataset.x!==undefined) d.remove(); }); return d; }
+/* 工程の日にち */
+function ksnStepDlg(id,i,redraw){
+  const o=ksnItems().find(x=>x.it.id===id); if(!o) return; const s=o.j.steps[i]; if(!s) return;
+  const d=ksnPopShell(`<b class="t1">${ksnStIc(s)} ${esc(s.k)}　<small>${esc(o.it.liquid||'')}</small></b>
+    <label class="ksn-l">予定日<span><input type="date" id="ksP" value="${esc(s.plan||'')}"><button type="button" class="rc-ghost" data-clr="ksP">未定</button></span></label>
+    <label class="ksn-l">済んだ日<span><input type="date" id="ksD" value="${esc(s.date||'')}"><button type="button" class="rc-ghost" data-today>きょう</button><button type="button" class="rc-ghost" data-clr="ksD">消す</button></span></label>
+    <label class="ksn-l">メモ<input id="ksM" value="${esc(s.memo||'')}" placeholder="（任意）"></label>
+    <div class="rc-actions"><button class="rc-ghost" data-x>閉じる</button><button class="rc-btn" data-ok>保存</button></div>`);
+  d.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{ d.querySelector('#'+b.dataset.clr).value=''; });
+  d.querySelector('[data-today]').onclick=()=>{ d.querySelector('#ksD').value=dtoday(); };
+  d.querySelector('[data-ok]').onclick=()=>{ s.plan=d.querySelector('#ksP').value; s.date=d.querySelector('#ksD').value; s.memo=d.querySelector('#ksM').value.trim(); d.remove(); ksnSave(o.it,o.j,redraw); };
+}
+/* 作業の登録・直す */
+function ksnEditDlg(id,redraw){
+  const o=id?ksnItems().find(x=>x.it.id===id):null, j=o?o.j:{y:+dtoday().slice(0,4),mon:+dtoday().slice(5,7),steps:[]};
+  const v=k=>esc(j[k]==null?'':j[k]);
+  const d=ksnPopShell(`<b class="t1">🎍 ${o?'年に1度の作業を直す':'年に1度の作業を足す'}</b>
+    <div class="ksn-g"><label>名前<input id="kN" value="${esc(o?o.it.liquid:'')}" placeholder="例：初日の出"></label><label class="s">絵<input id="kI" value="${v('ic')}" placeholder="🎍"></label></div>
+    <div class="ksn-g"><label>年<input id="kY" inputmode="numeric" value="${v('y')}"></label><label>毎年の時期（月）<select id="kMo">${Array.from({length:12},(_,k)=>`<option ${+j.mon===k+1?'selected':''}>${k+1}</option>`).join('')}</select></label></div>
+    <label class="ksn-l">元の酒<input id="kS" value="${v('src')}" placeholder="例：超辛"></label>
+    <div class="ksn-g"><label>量（ℓ）<input id="kL" inputmode="decimal" value="${v('L')}"></label><label>割水の目標（%）<input id="kW" inputmode="decimal" value="${v('wari')}" placeholder="例：16.5"></label></div>
+    <div class="ksn-g"><label>受注 容量ml<input id="kOm" inputmode="numeric" value="${v('oMl')}" placeholder="720"></label><label>受注 本数<input id="kOn" inputmode="numeric" value="${v('oN')}"></label></div>
+    <div class="ksn-g"><label>瓶取り 容量ml<input id="kBm" inputmode="numeric" value="${v('bMl')}" placeholder="1800"></label><label>瓶取り 本数<input id="kBn" inputmode="numeric" value="${v('bN')}"></label></div>
+    <label class="ksn-l">移動先<input id="kT" value="${v('to')}" placeholder="例：T283あたり → ローリー移送"></label>
+    <label class="ksn-l">工程（「・」で区切る。順番どおり）<input id="kSt" value="${esc(j.steps.map(s=>s.k).join('・'))}" placeholder="例：濾過・割水・T283へ・ローリー"></label>
+    <label class="ksn-l">メモ<input id="kNo" value="${v('note')}"></label>
+    <div class="rc-actions">${o?'<button class="rc-ghost" data-del style="margin-right:auto;color:var(--ng)">消す</button>':''}<button class="rc-ghost" data-x>閉じる</button><button class="rc-btn" data-ok>保存</button></div>`);
+  d.querySelector('[data-ok]').onclick=()=>{
+    const g=k=>d.querySelector('#'+k).value.trim(); const nm=g('kN'); if(!nm){ alert('名前を入れてください'); return; }
+    const names=g('kSt').split(/[・,、\/]/).map(x=>x.trim()).filter(Boolean);
+    const old=j.steps||[], steps=names.map(k=>old.find(s=>s.k===k)||{k,plan:'',date:''});
+    const nj=Object.assign({},j,{nm,ic:g('kI'),y:+g('kY')||+dtoday().slice(0,4),mon:+g('kMo'),src:g('kS'),L:g('kL'),wari:g('kW'),oMl:g('kOm'),oN:g('kOn'),bMl:g('kBm'),bN:g('kBn'),to:g('kT'),note:g('kNo'),steps});
+    if(nj.wari && nj.alc===undefined) nj.alc='';
+    d.remove(); ksnSave(o?o.it:{}, nj, redraw);
+  };
+  const del=d.querySelector('[data-del]'); if(del) del.onclick=async()=>{ if(!confirm(`「${o.it.liquid}」を消しますか？`)) return; d.remove();
+    try{ mwKeep(await mwApi({action:'delete', id:o.it.id})); rcToast('消しました'); }catch(e){ rcToast(String(e.message||e),true,8000); } try{ redraw&&redraw(); }catch(e){} };
+}
+/* 来年もこの型で：同じ名前・手順・量で翌年の分を作る（予定日は1年後、済んだ日・濾過後の度数は消す） */
+function ksnNextYear(id,redraw){
+  const o=ksnItems().find(x=>x.it.id===id); if(!o) return; const y=(+o.j.y||+dtoday().slice(0,4))+1;
+  if(ksnItems().some(x=>x.it.liquid===o.it.liquid&&+x.j.y===y)){ alert(`${y}年の「${o.it.liquid}」はもうあります`); return; }
+  if(!confirm(`${y}年の「${o.it.liquid}」を同じ型で作りますか？（予定日は1年後、済は空）`)) return;
+  const sh=s=>s?`${+s.slice(0,4)+1}${s.slice(4)}`:'';
+  const nj=JSON.parse(JSON.stringify(o.j)); nj.y=y; if(nj.alc!==undefined) nj.alc=''; nj.steps=nj.steps.map(s=>({k:s.k,ic:s.ic,plan:sh(s.plan||s.date),date:''}));
+  ksnSave({}, nj, redraw);
+}
+/* ---- 案1：濾過・火入の 🎍季節 ---- */
+const _ksnIcBar0=rkIcBar;
+rkIcBar=function(){ let h=_ksnIcBar0(); const n=ksnAlerts().length;
+  const b=`<button data-rk="季節" class="yt ksn-b ${RK_TAB==='季節'?'on':''}"><i>🎍</i>季節${n?`<b>${n}</b>`:''}</button>`;
+  return h.replace(/<\/div>\s*$/,b+'</div>'); };
+const _ksnDraw0=rkDraw;
+rkDraw=function(){ if(RK_TAB!=='季節') return _ksnDraw0(); ksnDraw(); };
+function ksnDraw(){
+  const L=ksnItems().sort((a,b)=>String(a.j.y*100+(+a.j.mon||0)).localeCompare(String(b.j.y*100+(+b.j.mon||0))));
+  const act=L.filter(x=>!ksnDone(x.j)), dn=L.filter(x=>ksnDone(x.j)).reverse().slice(0,10);
+  let h=rkIcBar()+`<div id="ksnBox">`;
+  h+=act.length?act.map(x=>ksnCardHTML(x.it,x.j)).join(''):`<div class="card" style="color:var(--sub)">これからの年に1度の作業はありません</div>`;
+  h+=`<button type="button" class="ksn-add" data-ksnadd>＋ 年に1度の作業を足す</button>`;
+  if(dn.length) h+=`<div class="ksn-sub">済んだもの</div>`+dn.map(x=>ksnCardHTML(x.it,x.j)).join('');
+  if(MW.err) h+=`<div class="tl-warn">${esc(MW.err)}</div>`;
+  app.innerHTML=h+`</div>`; rkIcBind(); ksnBind(app,ksnDraw);
+  const a=app.querySelector('[data-ksnadd]'); if(a) a.onclick=()=>ksnEditDlg('',ksnDraw);
+  if(!MW.at || Date.now()-MW.at>60000){ const at0=MW.at; mwLoad(true).then(()=>{ if(MW.at!==at0 && RK_TAB==='季節' && document.getElementById('ksnBox')) ksnDraw(); }); }
+}
+/* ---- 案2：各種予定の 🎍年間 ---- */
+const _ksnCalTabs0=calTabs;
+calTabs=function(on){ return _ksnCalTabs0(on).replace(/<\/div>\s*$/,`<button type="button" data-t="nenkan" class="${on==='nenkan'?'on':''}"><i>🎍</i>年間</button></div>`); };
+const _ksnCalScr0=calendarScreen;
+calendarScreen=function(tab){ if(tab==='nenkan'){ ksnNenkan(); return; } return _ksnCalScr0(tab); };
+let KSN_Y=null;
+function ksnNenkan(){
+  app.dataset.mfg='nenkan';
+  head('各種予定','年に1度の作業（季節商品）');
+  const t=dtoday(), by0=+t.slice(5,7)>=10?+t.slice(0,4):+t.slice(0,4)-1; if(KSN_Y===null) KSN_Y=by0;
+  const MS=[10,11,12,1,2,3,4,5,6,7,8,9], yOf=m=>m>=10?KSN_Y:KSN_Y+1;
+  const L=ksnItems();
+  const monOf=x=>{ const p=(x.j.steps.find(s=>s.plan||s.date)||{}); const d=p.plan||p.date; return d?[+d.slice(0,4),+d.slice(5,7)]:[+x.j.y,+x.j.mon]; };
+  let h=calTabs('nenkan');
+  h+=`<div class="ts1-mon"><button type="button" data-ky="${KSN_Y-1}">◀ ${KSN_Y-1}年度</button><b>${KSN_Y}年10月〜${KSN_Y+1}年9月</b><button type="button" data-ky="${KSN_Y+1}">${KSN_Y+1}年度 ▶</button></div>`;
+  h+=`<div class="ksn-yr">`+MS.map(m=>{ const y=yOf(m), cur=(y===+t.slice(0,4)&&m===+t.slice(5,7));
+    const xs=L.filter(x=>{ const [yy,mm]=monOf(x); return yy===y&&mm===m; });
+    return `<div class="m ${cur?'cur':''}">${m}月</div><div class="v">${xs.length?xs.map(x=>{ const nx=ksnNext(x.j), dn=ksnDone(x.j), p=nx&&nx.plan;
+      return `<button type="button" class="ksn-ch ${dn?'dn':(!p?'un':'')}" data-ksnopen="${esc(x.it.id)}">${esc(x.j.ic||'🎍')} ${esc(x.it.liquid)}　${dn?'済':p?`${esc(nx.k)} ${rcMD(p)}`:'日にち未定'}</button>`; }).join(''):'<span class="no">―</span>'}</div>`; }).join('')+`</div>`;
+  h+=`<button type="button" class="ksn-add" data-ksnadd>＋ 年に1度の作業を足す</button><div class="ksn-sub" style="font-weight:400">押すと工程と日にちのカード。濾過・火入の「🎍季節」と同じものです。</div>`;
+  app.innerHTML=h; bindCalTabs();
+  app.querySelectorAll('[data-ky]').forEach(b=>b.onclick=()=>{ KSN_Y=+b.dataset.ky; ksnNenkan(); });
+  app.querySelectorAll('[data-ksnopen]').forEach(b=>b.onclick=()=>ksnCardPop(b.dataset.ksnopen,ksnNenkan));
+  const a=app.querySelector('[data-ksnadd]'); if(a) a.onclick=()=>ksnEditDlg('',ksnNenkan);
+  if(!MW.at || Date.now()-MW.at>60000){ const at0=MW.at; mwLoad(true).then(()=>{ if(MW.at!==at0 && app.dataset.mfg==='nenkan') ksnNenkan(); }); }   /* 読み直したら1回だけ描き直す */
+}
+/* カードを窓で（年間・ホームの札から） */
+function ksnCardPop(id,after){
+  const o=ksnItems().find(x=>x.it.id===id); if(!o) return;
+  const d=ksnPopShell(`<div class="ksn-pc"></div><div class="rc-actions"><button class="rc-ghost" data-x>閉じる</button></div>`);
+  const draw=()=>{ const x=ksnItems().find(y=>y.it.id===id); const c=d.querySelector('.ksn-pc'); if(!x){ d.remove(); try{ after&&after(); }catch(e){} return; }
+    c.innerHTML=ksnCardHTML(x.it,x.j); ksnBind(c,()=>{ draw(); try{ after&&after(); }catch(e){} }); };
+  draw();
+}
+/* ---- 案3：ホームの札（14日前から）＋本日の予定の段 ---- */
+(function(){
+  const o=window.dpPlanHTML; if(typeof o!=='function') return;
+  window.dpPlanHTML=function(){
+    let h=o.apply(this, arguments);
+    try{
+      const A=ksnAlerts(dpDate()); if(!A.length) return h;
+      const chips=A.map(a=>`<span class="c ksn-hc ${a.cls}" data-ksnhc="${esc(a.it.id)}">${esc(a.j.ic||'🎍')}${esc(a.it.liquid)} ${esc(a.t)}</span>`).join('');
+      const t=document.createElement('template'); t.innerHTML=h; const R=t.content;
+      let c=R.querySelector('.dp-chip1');
+      if(!c){ c=document.createElement('div'); c.className='dp-chip1';
+        const b=Array.from(R.children).find(e=>e.classList.contains('dp-dsel')), dl=Array.from(R.children).find(e=>e.classList.contains('dp-dl'));
+        const ref=(dl||b); if(ref) R.insertBefore(c,ref.nextSibling); else R.insertBefore(c,R.firstChild); }
+      c.insertAdjacentHTML('afterbegin',chips);
+      const dv=document.createElement('div'); dv.appendChild(R.cloneNode(true)); h=dv.innerHTML;
+    }catch(e){ console.log('kisetsu1202 chips',e); }
+    return h; };
+  document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('[data-ksnhc]'); if(!c) return; e.stopPropagation(); ksnCardPop(c.dataset.ksnhc,()=>{ try{ if(typeof home==='function'&&nav[nav.length-1]===home) home(); }catch(_){} }); },true);
+})();
+(function(){
+  try{
+    if(typeof dpItems!=='function') return;
+    const _dp=dpItems;
+    dpItems=function(date){
+      const out=_dp(date);
+      try{
+        ksnItems().forEach(({it,j})=>{
+          const ss=j.steps.filter(s=>(s.date||s.plan)===date); if(!ss.length) return;
+          const r=ss.some(s=>/濾過/.test(s.k))?RK_T.濾過:RK_T.火入, a=dpMin(r[0]), b=dpMin(r[1]);
+          out.push({lane:'roka', s:a, e:b, label:`${j.ic||'🎍'}${it.liquid}`, cls:'dp-j',
+            d:{title:`${j.ic||'🎍'} ${it.liquid}（年に1度）`, time:'時刻は目安', lines:[...ss.map(s=>`${s.k}${s.date?'（済）':''}${s.memo?'　'+s.memo:''}`),...ksnCalc(j),...(j.to?['移動先 '+j.to]:[])],
+              open:()=>{ RK_TAB='季節'; lsSet('rk.tab',RK_TAB); go(rokaScreen); }, openL:'濾過・火入の🎍季節を開く'}});
+        });
+      }catch(e){}
+      return out;
+    };
+  }catch(e){}
+})();
+/* ホームを開いたら裏で 醪作業 を読み、札を付け直す */
+setTimeout(()=>{ try{ if(ST&&ST.token) mwLoad(false).then(()=>{ try{ if(ksnAlerts().length && typeof home==='function' && nav[nav.length-1]===home) home(); }catch(e){} }); }catch(e){} }, 3500);
+(function(){ const s=document.createElement('style'); s.textContent=`
+.rk-ic .ksn-b b{background:var(--ng)}
+.ksn-c{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px}
+.ksn-c.dn{opacity:.75}
+.ksn-h{display:flex;align-items:center;gap:6px;margin:0 0 6px}.ksn-h .ic{font-size:20px}.ksn-h b{font-size:16px}
+.ksn-tg{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fcebd6;color:#9a5410}.ksn-tg.ng{background:#fbe3e0;color:var(--ng)}.ksn-tg.ok{background:#e6f4ea;color:var(--ok)}.ksn-tg.g{background:#ecebe6;color:#666}
+.ksn-ed{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 8px;font-size:14px}
+.ksn-r{display:flex;gap:6px;font-size:13px;margin:2px 0;align-items:center}.ksn-r b{min-width:58px;color:var(--sub);font-weight:400;font-size:12px}
+.ksn-r input{width:70px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.ksn-calc{font-size:12px;background:#f3f0e6;border-radius:8px;padding:5px 8px;margin:4px 0}
+.ksn-st{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.ksn-st button{flex:1;min-width:64px;border:1px solid var(--line);border-radius:9px;padding:6px 4px;font-size:12px;text-align:center;background:#faf8f2;font-family:inherit;color:inherit}
+.ksn-st i{display:block;font-style:normal;font-size:17px}
+.ksn-st u{display:block;text-decoration:none;margin-top:3px;border-top:1px dashed #ccc;padding-top:3px;color:var(--ng);font-weight:700;font-size:11.5px}.ksn-st u.ok{color:var(--navy)}
+.ksn-st button.dn{background:#e6f4ea;border-color:#b5dcc0}.ksn-st button.dn u{color:var(--ok)}
+.ksn-st button.nx{border-color:#d08a2a;background:#fff6ea}
+.ksn-ft{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--sub)}.ksn-ft span{flex:1}
+.ksn-add{width:100%;padding:11px;border:1px dashed #b9b2a0;border-radius:10px;background:#fff;font-size:14px;font-family:inherit;color:var(--navy);margin:2px 0 10px}
+.ksn-sub{font-size:12px;color:var(--sub);margin:6px 2px;font-weight:700}
+.ksn-pop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:960;display:flex;align-items:flex-end;justify-content:center}
+.ksn-pop .in{background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));font-size:14px}
+.ksn-pop .t1{display:block;font-size:16px;margin:0 0 8px}.ksn-pop .t1 small{color:var(--sub);font-weight:400}
+.ksn-l{display:block;font-size:12px;color:var(--sub);margin:6px 0}.ksn-l input,.ksn-g input,.ksn-g select{display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:15px;color:var(--ink,#222);margin-top:2px;font-family:inherit}
+.ksn-l span{display:flex;gap:6px;align-items:center}.ksn-l span input{flex:1}
+.ksn-g{display:flex;gap:8px}.ksn-g label{flex:1;font-size:12px;color:var(--sub);margin:6px 0}.ksn-g label.s{flex:0 0 70px}
+.ksn-pop .ksn-c{border:0;padding:0;margin:0}
+.ksn-yr{display:grid;grid-template-columns:48px 1fr;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 10px}
+.ksn-yr>div{padding:7px 6px;border-bottom:1px solid var(--line);font-size:13px}.ksn-yr .m{font-weight:700;color:var(--sub);background:#faf8f2}.ksn-yr .m.cur{background:#fff3c4;color:#7a5a00}
+.ksn-yr .no{color:#bbb}
+.ksn-ch{display:inline-block;margin:2px 4px 2px 0;border:1px solid #e0a23a;background:#fff8e6;color:#8a5300;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;font-family:inherit}
+.ksn-ch.un{border-color:var(--ng);color:var(--ng);background:#fdeeee}.ksn-ch.dn{border-color:#b5dcc0;color:var(--ok);background:#eef8f0;font-weight:400}
+.dp-chip1 .c.ksn-hc{cursor:pointer}.dp-chip1 .c.ksn-hc.ng{border-color:var(--ng);color:var(--ng);background:#fdeeee}`; document.head.appendChild(s); })();
+</script>
+<!-- /kisetsu1202 -->
 </body>
 </html>
