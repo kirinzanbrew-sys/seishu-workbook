@@ -595,6 +595,7 @@ function home(){
   const hexes = [
     {id:'bCal',  e:'📅', lb:'各種<br>予定', c:['#eed469','#d8bd4b'], t:'ho',   n:homeBadge('cal')},
     {id:'bRice', e:'🌾', lb:'米管理',             c:['#f4de7b','#dfc75c'], t:'ho',   n:homeBadge('rice'), tag:riceAlert()?'在庫未確認':''},
+    {id:'bGenryo', e:(typeof GR_ICON!=='undefined'?GR_ICON:'🍚'), lb:'原料処理', c:['#f0d56f','#d9be52'], t:'ho', tag:(typeof grHomeTag==='function'?grHomeTag():'')},   /* 2026-12-03 原料処理（機械洗米｜手洗い） */
     {id:'bKoji', e:'<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmJkNjRjNTgyLTEzOGMtNDk1OC1hY2QwLWJlNzA4ZWNlNmY3NAAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNo+H4oHMm5lcBNd2VkAhSYMQAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6YTdjMjMxNjEtNWJlZS00MjZmLTkxMmQtYTAyMjgzNDBmZTE1bHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaJB7PcCxfY+9TrFRAPT/9lsAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIJehc8QP86Nl1n0wVJFZkWF1nt4v00hy2CHpu4/47W9/pGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2gTOucxfFq0NNM0vjGmbRgDAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFgg6djiwJmqJaOkzkhnjN4i7VDZYnQ2lxTfsSRS/ujGiUNkbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTpiZDY0YzU4Mi0xMzhjLTQ5NTgtYWNkMC1iZTcwOGVjZTZmNzQvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDo0MWU0N2VjOC1iYWEyLTRiNjgtOWJiZC0zZGIyZGEwMzA2NGJyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggl6FzxA/zo2XWfTBUkVmRYXWe3i/TSHLYIem7j/jtb3+iY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIILkLVuog0/7lv+beGwDYk4RCmFJWwFdkIeETHpiMqUuomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIKXnH5O7S1OtJWFlNXZdF5EMs5QQ+o1b/Wusbi0vgTNRdGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2WEDJb8jzG2nAUxewfTPgbv+xKsr5T2xIv2dgCYz1TndNdkYXI0Jf3IYnPIG/bQjqvV9679q/YWvK/eBaVB2a95v5XMddIwAAAMBQTFRFXF5jHCIr0N7umJukW1tbWltbY2Njm5uaoqOj3t3gKjZJNjU3qbbJtcvmNUlhJSUka3iJd4aZk5KTKiorN1uJ29rcQkA+3d7lMTFPQT5AYWElnJx7PUJCpnh4gH+Gt8DCwL/JPj5BPkA+Ok5OQDc8Qz46QEA+Q0M+fX2BfX+DVapVfYGEVYfIgH19u7vMvb/BvcG9vcG9vcPD/wAAzL+/wr+/AAAA7ez8BAUH9/f+FRYX/v7+Jygqfn5+NTU2RkdLqZmcfgAAAEB0Uk5T7fL++p8RZl0aHvwL/f78oP3+lGb6TeyVF/EXC1EG+lT/UsMNN8V+pzt6A0v7pw91PkIvARRtAP79/vwH+wP39xRKrJUAAAvASURBVHja7VuJduo4EpVsWZJtdsLr19t0z77vM0KWZPn//6pvyWZJAi8QEzhzpvXOIyQh1NWtqlulBWYePNjPAP5nAbTGfPsAAO3w/2gUxV0ZKOsSj954weebuzPQGt1Zrk3bGuGsZYmL4rv7APAtTZzZyjKPZ8wuePzBaCMCF63/eABwNJkhAAJPW+G45fhhERwPCr+mfx/LAHxfGxks2S3IBU7ia/kJAL56GZg3B9AaFYMogUA4Z1lhfGdn9rcAsGHWCo8XSLH+SAaKaLkT7eB7TV9nFAyaW4tvNVHjxIcBqM0vHX+yeWKA21i0fgWDq9J8tlVlZQqOJ8sTWW17YwAF+G19SrsffIGpg3NNMYDYI1fYoE0pwJBlR2p1SwbqXnhgGFM3czvjThccjHzaxaImVI5rpGoppb4KwdsABBc15PaP9ukJGejn9qni+s+8WthYf7a8AoBN5DOihV7tbCyvQcDemr10FF11Kx28jXhXSERGipTSkHPupBfB8iBNiaC0BOWGLqhBOaLrX/ACRYGbGyQkWVg5goGI4MKTODhR6k0JJI67qzTpEgYQZ0yTvyvMs9WUcD664JQRiQ2BlOxIjaXj3Ia1v2UQIv6ZIw2gt684X5nasmhXdjG1TCIJXQ0aHCAZv8kRoJDFW+tASSHGxOc6goyoCrvMbbR5FiKzU+Yk+QYq6ZGKcAXbGN1S5owH4E3xGU4oNFkg9xdzGA7CsgxemGSIwy6bBWbZDFJgVoGjUq5Kr2/GwNpZQeH0WXH7RDXvN3Y5Ad0xW1g+xQNoqKydZVUAASs7e+oTwKv5/GIxYOfn75P+S03sQoBt4Kswy3KQMZ30APh0yunBzb3kSAVIE8qER54gYccDKDsU/+i+/gqlmAXn8E2wifk843iysBXBWeJJzpwLluUQ54IhRhGL/gYukLBKHdB3hfkeXpjAGvw/DSC9S0gY/kewEFCcp7ldwfx/oQx4mf3VaAZoaEVVF5yj1EuYm3AKvqW1E4aJR/zEJQKsXWRZcFSiHJVNxkQ5Ogb+/T29BbmTHCHkhoN5IJhlU2c7AAMfjKV4IDcABtv8PSIRECzyVjqA0q5W1AYmMXSY/QQKDP4Po0MY0vxz62KIVJuYkJABbS7U49MAPEJQ0RugvpQMAc6WhIJT5CHt4ZSOYSDwA9Um2IdU8A4eSj2z3sXxCAYKHoLUit6qLBRH1k3ILvSP+oI8a2hsKSUoIxEWVZ5NeSfXuxwW/P0MYNYo+ygrKAJyJfsqM8myJXVFHVCQ7TSaBqHYTVmKAjhDUPesvfz0+/mlfcF5AOAcIQVWRbFCIKD6UAwSC4P1HsIWgUi+mS6dY7os8y7ANamEKqPf7wIdXXQoQtBgF/t4C4spyeDk2D4hIE6mFCMuQhGoIgO8C4HVfkwQarmhhg8ArFsuF6yifgQBkD+3DwSQxZjEh8cOiNE4oUGShfLGjwhC8p6Xa+gACECawcXLFH/bV6MhhbRxgShBNAYq2XM5WgfQh5aJiJVSWBEvJtMsReErAogCiPNkgBiV6LvT9sJ6+FZDUm5M6vpdxRZLxFnWnKAAwjxZshkqIyQ47Vj4JCHtCAByroxCjy/mhZdzthO+2XZ7zgc0HDSbuSAFE4qx4t0M0KrfUjYFBBcab2RAVaVAY80ZALwiacSaheondcmRlkwXLNPOMNChGbdUCaukf9MUhdDC0wB+hBhlaUyQjX+p0l8CuHovA7TuIF1HOuNtoAdhxlhXQRlPA0CfNiMCOjQQERyALNdBnv5Tvp2K7HQOohRwEdCEYRWCuCYvpHHWBYNWCbwa5RD/y7+inyz9+3XgH1jf/PNb82s0xkbRQiwiDXjYnsqChe0WmD4UQL5g8t1Z0Jqhnn+7btGN2dmSnJyf1IHtllYJFCNYwsxLpcpeR4pROpCsy6Jkrussg/VpTuX/lA+SB1hSKtTFLgQhUy8xSohalFV0IjG1Q46hFCS1R4BNXiFoUofkusVkMkXHRMtD90kpNVKKOe8L24zaApfqa5WjHseXUQACXJ5XvRDZBICkwAWsl9+fhl5Qdz0jTYmqVmqFaaHlCa6z3XMEsA9j04wgdIxL5E4k2rCS3lzSFp5Jw5IlQXNMrVFWjfqaGr8lmhPNsRxpntlH8aPunCohJQHI76CDFXd/eDcAdLVrTFaKVdqZrrFGymmKAYvwAr1/vicBdSgqWsLYsES78rWUtC7eKMUcF2NiAIakHtozgfkERr1Z6rVph25HAubPtPkG1YP2RqphD4X2dL2UhRlbjmvaC1ZpYQqRoyajX/aXwnZN347R1lCbklYLiCd5XoKRthjdkOA9aHscOuBoqZnLcp/YeBR9NjYZlgHtLuX/VqoAzXZ8nv68MKMZaBWa8MSrgKjXxSFGpftF03tA7DZDWtpOFFg/o3zlEMPxq+PCfBOGhaFon8kaksR1A4DVUaTjJZp2zKBX7NLF8RcZoE1RFCGSNP1iQn1VQhVavUw1ySM1xrW5AQDaAedg83Vf47vUHCIJ16+LmOYYxQ0AwNWfmD5HzgDg1O9FjOImLtgt0U+Ex+9SXW4qdzLayis2ytgbp4TtGW7SCrEJ4UzP5W8D4AsnOP0SNXQnAejb7RWfBwAhICEszYgju3cD0ACA1oiWpePObUcDoNLzM4BHAVg8EsCQhv/XAORjARRG2gTgiqp3UwBUDSekhC4+RgnprDojAGdqwT0A9A3J2Wr44QDQkqVlqXuQC3S/MEBHVD8iCNteiRMAYepHAJD9TsmLtvyOLljvAcwfwcCQhcPSbGQUvq8a7nfLePT3D8LC6H5llvJQmeL+AORus6zJ3UXnMrd2gdhtFzYTK/z9Y0Dz3bEBGvNP5b1jQBsdqsMekZPjEvF6ALVZHTZs0xZFe28X7FSg6XeJxinB1QBaeCDszDdUDtQoCtj1HkhJ2OSdcyFvIIbcF/6uDNAWGfpRW1UcwZAqYns/ALRBFVMVsLMnArDNXLpTalpd1Gfzoa6LOh3IjgZQDCrU5HQsthh2i4/U2J8Yx0ja+vkd3KtdoIfDS3ghS5FICLgsC6WkXM9518VAl1/67XsXQuy6+XotlazLGzBQH+rAtjkSAzpPGIzyAKNV1WFUFcAATbqJRWff3VysZPHsrhW7MgJ8lxrywXjTX6RoJoyxRZ7nWW7zw8+HV9F5In63YF1Mp28uiqMKeg2Agu70gYCG3jPpQJYzRnv3e4P5q1Ot5mgAzAR/Edl7GOgzTQXXx59lgJAulNhwOMA4AeAUGnWknRcBGPYKCyUiDJAEzCpiAtH31OfihQCGV5VXAeitayVo5z7tznXpYIqepVN1djS7nETq/LgeQG+9VIyOzipG13fI813Hkhhsf8yHGz0pMOBgy/J0ikwZUFEu0HcspwDN9i7YXAhgsC7ThSXWWzqK/d3bwe4CkRXccLLYf3F07u123/aPAXDySdYcC8L563yUKV4Lmntkk33mHfG9RXbtTjTTu8/XEoKzLrQuy7IXwVJDoWXSqK4LPb5wQRqmQ59yRTeCgs2fGd+bjnRPITjOmFSqeCG5p6bkPcklyHoTQJq8pEuqVdKW5plxeJqut4bAmVCqeFFz9ImCVD+vU+WXpTgJpZadQ63JjrUlGV90nAhnQm4Opyh1e+n2dNvWb9UCeieV7tL3zPcAeto7mjhP10z78U3bjt0kYi+LDaIeih1Swu21hTSXPtwRYdwfdPkW4xiAr+n8EdPs8melLqepu8jErvX6kzc3G+z57EXoVX5fcZus/+yAUCnI67q9ofFXDMjB/D7mtzl9goIPvBdta24+DgBqGa07mCfrjPS3t97eeuYvAaQP8BybzxYQoW6lEvGt+bBx+GCK2JsfJh/Eh1s/AuDN5sg8pVy60GoK88GD7eXxq6HSZTnH5GVqArwx9wLgEwDKOuJep5g39xjHDPRJH3vz5k7jGEAyT4F3p8m/cIHK0XnQx8bqO5o/AKBP8dAH+kztjXkEALpHX9zf/ItyXNzd/DMAbWvMQwE8ZjwcwE++fE1sU2Fh4gAAAABJRU5ErkJggg==" alt="" style="width:46px;height:46px;display:block">', lb:'麹',                 c:['#f1dc86','#e2c868'], t:'ho', tag:(typeof o2KojiAlert==='function'&&o2KojiAlert())?'O₂未測定':''},
     /* 2026-11-02 泰広さん指示：🧪分析アイコンは削除（酒母・仕込みの表に直接入力するため） */
     {id:'bShubo',e:'🧫', lb:'酒母',               c:['#dac862','#c4b048'], t:'ho', tag:(typeof o2AreaAlert==='function'&&o2AreaAlert('shubo'))?'O₂未測定':''},
@@ -607,7 +608,7 @@ function home(){
     {id:'bCalc', e:'🧮', lb:'各種<br>計算ツール', c:['#c5da68','#abc351'], t:'momi'},
     {id:'bTodo', e:'📝', lb:'やること<br>リスト',   c:['#bfd45e','#a5bc48'], t:'momi', n:(typeof todoBadge==='function'?todoBadge():0)},
     {id:'bMan',  e:'📘', lb:'マニュアル',         c:['#a9c95f','#8fb247'], t:'ha', tag:(typeof manxAlert==='function'?manxAlert():'')},
-    {id:'bCt',   e:'📇', lb:'連絡先',             c:['#a3cd73','#89b55a'], t:'ha'},
+    /* 2026-12-03 泰広さん指示：連絡先は ℹ 情報の中へ（sziInfo） */
     {id:'bInfo', e:'<span class="szi-ifold">i</span>', lb:'情報', c:['#9fd286','#7bb15f'], t:'ha'},
     {id:'bUpd', e:'🆕', lb:'アップデート<br>情報', c:['#7fb465','#669b4d'], t:'ha', n:(typeof updBadge==='function'?updBadge():0)}
   ];
@@ -635,7 +636,8 @@ function home(){
   $('#bTodo').onclick=()=>go(todoScreen);
   $('#bMan').onclick=()=>go(manxHome);
   { const u=$('#bUpd'); if(u) u.onclick=()=>go(updScreen); }
-  $('#bCt').onclick=()=>go(ctScreen);
+  { const b=$('#bCt'); if(b) b.onclick=()=>go(ctScreen); }
+  { const b=$('#bGenryo'); if(b) b.onclick=()=>go(()=>grScreen()); if(typeof grPrefetch==='function') setTimeout(grPrefetch,1200); }
   void done;
   setTimeout(()=>{ if(typeof wsPrefetch==='function') wsPrefetch(); }, 1500);
 }
@@ -9803,6 +9805,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-03-3','🍚','原料処理（新しいアイコン）','ホームの米管理の右に「原料処理」を作りました。⚙機械洗米は、紙の機械洗米記録表と同じ並び（月日〜数量は洗米予定表から自動）で、吸水時間・吸水歩合・水温だけ入れます（スマホは行を押してリール、PCはマスに直接）。1,670kgの留は①②の2行。吸水歩合は目標との差で色が付き、小さい数字は昨年の同じ頃です。日付を押すと洗米日を変えられ、四段は🍶仕込みの四洗も一緒に変わります。✋手洗いのタブは今までの「米管理 › 洗米記録」を移したものです。機械洗米の行も「✋ 手洗いにする」で手洗いの記録に切り替えられます。入れた吸水は麹・仕込カルテ・解析に出ます。ホームの連絡先は ℹ 情報の中に移しました。紙の記入表はやめました。'],
   ['2026-12-03-2','🌾','米管理（洗米記録）','米管理に「💧洗米記録」を追加しました。kagayakiや少量の手洗いの洗米を、1回ごと（10kgなど）に浸漬時間・吸水%・調整後%で記録します。昨年の同じ時期・同じ段の記録を横に並べて見比べられます（比べる仕込はチップで変更）。目標は麹米34〜35%、掛米 酛30・添29・仲28・留27%で、目標内は緑・低いと青・高いと赤。保存するとその段の平均が麹管理の洗米吸水にも入ります。「仕○の履歴」タブで、その仕込の記録を紙の洗米記録表と同じ形で見られ、右（スマホは下）に前の年の仕込を並べます。'],
   ['2026-12-03-1','📱','Pad','Padで上の時計・電池の表示に隠れて「‹ 戻る」が押せなかったのを直しました。'],
   ['2026-12-02-5','🎍','濾過・火入（季節）・各種予定（年間）','年に1度の作業（初日の出・米づくり体験限定酒など）を入れられるようにしました。濾過・火入の上のアイコンの右に「🎍季節」（工程を押して予定日・済んだ日。日にちは未定のままでよく、あとから入れられます）。各種予定に「🎍年間」（10月〜9月の月の表）。14日前からホームの本日の予定の下に「あと○日」「日にち未定」の札が出ます。「来年もこの型で」で翌年の分を作れます。'],
@@ -10856,9 +10859,9 @@ function sziHomeTag(){
 .szi-none{color:var(--sub);text-align:center;padding:18px 0;font-size:13px}
 /* ℹ 情報フォルダ */
 .szi-fmask{position:fixed;inset:0;z-index:80;background:rgba(20,24,30,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;animation:sziFade .15s ease-out}
-.szi-fold{background:rgba(247,244,236,.97);border-radius:26px;padding:18px 18px 14px;width:min(80vw,320px);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:sziPop .18s ease-out}
+.szi-fold{background:rgba(247,244,236,.97);border-radius:26px;padding:18px 18px 14px;width:min(88vw,340px);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:sziPop .18s ease-out}
 .szi-fold .t{text-align:center;font-weight:700;font-size:15px;margin:0 0 14px;color:var(--navy)}
-.szi-fold .g{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 8px}
+.szi-fold .g{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px}
 .szi-fold .x{display:block;margin:14px auto 0;border:0;background:none;color:var(--sub);font-size:12px;font-family:inherit}
 @keyframes sziFade{from{opacity:0}} @keyframes sziPop{from{transform:scale(.85);opacity:0}}
 @media (prefers-reduced-motion:reduce){.szi-fmask,.szi-fold{animation:none}}
@@ -10884,8 +10887,9 @@ function sziInfo(){
     return o.href?`<a class="dp-ic" href="${o.href}" data-k="${o.k}">${inner}</a>`:`<button type="button" class="dp-ic" data-k="${o.k}">${inner}</button>`; };
   let pct=''; try{ pct=mastery(QUESTIONS)+'%'; }catch(e){}
   const L=[
-    {k:'lib',  e:'📈', lb:'最新TREND', c:['#b8cd54','#9eb440'], fn:()=>go(()=>libScreen())},
+    {k:'ct',   e:'📇', lb:'連絡先', c:['#a3cd73','#89b55a'], fn:()=>go(ctScreen)},   /* 2026-12-03 ホームから移した */
     {k:'jiten',e:'📖', lb:'逆引き検索', c:['#9fd286','#85ba6b'], href:'seishu-jiten.html'},
+    {k:'lib',  e:'📈', lb:'最新TREND', c:['#b8cd54','#9eb440'], fn:()=>go(()=>libScreen())},
     {k:'quiz', e:'✅', lb:`問題集${pct?`<small>${pct}</small>`:''}`, c:['#95c97a','#7bb15f'], fn:()=>go(quizHome)},
     {k:'voice',e:'🎙', lb:'Sake Tour Guide', c:['#8abd6c','#70a453'], href:'voice.html'}
   ];
@@ -21484,10 +21488,10 @@ function wrToast(t,warn){ if(typeof rcToast==='function') rcToast(t,warn,warn?80
 
 /* ---------- 画面 ---------- */
 async function wrScreen(){
-  head('洗米記録','手洗い（kagayaki・少量）の吸水歩合');
+  head('原料処理','手洗い（kagayaki・少量）の吸水歩合');   /* 2026-12-03 原料処理の ✋手洗いタブへ移した */
   app.dataset.mfg='wrScreen';
   const first=!WR.at;
-  if(first && !WR.items.length) app.innerHTML='<div class="card" style="margin-top:14px;text-align:center;color:var(--sub)">読み込んでいます…</div>';
+  if(first && !WR.items.length) app.innerHTML=((typeof grTabsHTML==='function')?grTabsHTML('hand'):'')+'<div class="card" style="margin-top:14px;text-align:center;color:var(--sub)">読み込んでいます…</div>';
   else wrRender();
   await Promise.all([wrLoad(), recState()]);
   if(app.dataset.mfg!=='wrScreen') return;
@@ -21516,7 +21520,7 @@ function wrRender(){
   const key=no+'_'+dan; if(!WR.cmp[key]) WR.cmp[key]=all.slice(0,2).map(x=>x.id);
   const C=all.filter(x=>WR.cmp[key].includes(x.id));   // 2026-12-03 並びは日付が近い順（左＝今年、真ん中＝いちばん近い、右＝その次）。チップを押した順ではない
   const tg=WR_TGT_TXT[dan];
-  let h='';
+  let h=(typeof grTabsHTML==='function')?grTabsHTML('hand'):'';   /* 2026-12-03 原料処理のタブ */
   if(WR.err) h+=`<div class="tl-warn" style="margin:8px 0">${esc(WR.err)}</div>`;
   /* 仕込 */
   h+=`<div class="wr-chips">${cs.map(n=>{ const mm=mOf(n); return `<button class="wr-chip ${n===no?'on':''}" data-no="${esc(n)}">仕${esc(n)}<small>${esc(mm?String(mm.liquid||''):'')}</small></button>`; }).join('')}
@@ -21682,8 +21686,10 @@ function wrEdit(i){
   };
   const d=$('#wrDel'); if(d) d.onclick=async()=>{ if(!confirm(`${i+1}回目を消しますか？`)) return; const b=wrRows(it); b.splice(i,1); it.rows=JSON.stringify(b); WR.edit=null; box.innerHTML=''; await wrSave(it, `${i+1}回目を消しました`); };
 }
-/* ---------- 米管理の入口にカードを足す ---------- */
-const rs=window.riceScreen;
+/* ---------- 2026-12-03 米管理のカードはやめて、原料処理の ✋手洗いタブへ。原料処理から仕込・段を選んで開けるように ---------- */
+window.wrSel=(no,dan)=>{ WR.sel={no:String(no||''),dan:String(dan||'')}; lsSet('wr.sel',WR.sel); WR.tab='rec'; };
+window.wrLoadItems=async()=>{ await wrLoad(); return WR.items; };
+const rs=null;
 if(typeof rs==='function'){
   window.riceScreen=function(...a){ const r=rs.apply(this,a);
     try{ const z=$('#bPdf'); if(z && !$('#bWr')){ z.insertAdjacentHTML('afterend', z.outerHTML.replace('id="bPdf"','id="bWr"').replace(/>📄</,'>💧<').replace(/<div class="nm">[^<]*<\/div>/,'<div class="nm">洗米記録</div>').replace(/<div class="ds">[^<]*<\/div>/,'<div class="ds">手洗い（kagayaki・少量）の吸水歩合を、昨年の同じ時期と並べて記録</div>')); $('#bWr').onclick=()=>go(()=>wrScreen()); } }catch(e){}
@@ -21754,5 +21760,431 @@ document.head.appendChild(s);
 })();
 </script>
 <!-- /wr1203 -->
+<!-- genryo1203 -->
+<script>
+window.GR_ICON="<svg class=\"gr-ic\" viewBox=\"0 0 48 48\"><g fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\"><path d=\"M16 14c-3-3 3-5 0-9\"/><path d=\"M24 12c-3-3 3-5 0-9\"/><path d=\"M32 14c-3-3 3-5 0-9\"/></g><path d=\"M9 22h30l-2 18H11z\" fill=\"#9c6b3a\" stroke=\"#6e4a26\" stroke-width=\"1.4\"/><path d=\"M8 20h32v4H8z\" fill=\"#b5834e\" stroke=\"#6e4a26\" stroke-width=\"1.2\"/><path d=\"M11 30h26M11.6 35h24.8\" stroke=\"#6e4a26\" stroke-width=\"1\"/><g fill=\"#fffdf6\" stroke=\"#b9a052\" stroke-width=\".8\"><ellipse cx=\"16\" cy=\"19.5\" rx=\"2.6\" ry=\"1.6\"/><ellipse cx=\"21.5\" cy=\"18.6\" rx=\"2.6\" ry=\"1.6\"/><ellipse cx=\"27\" cy=\"18.8\" rx=\"2.6\" ry=\"1.6\"/><ellipse cx=\"32.4\" cy=\"19.6\" rx=\"2.6\" ry=\"1.6\"/><ellipse cx=\"24\" cy=\"16.8\" rx=\"2.6\" ry=\"1.6\"/></g></svg>";
+/* ================= 原料処理（機械洗米の吸水歩合・吸水時間・水温）2026-12-03 泰広さん指示 =================
+   見本2で決定：ホームの米管理の次に「原料処理」（アイコン＝候補4 湯気の立つ甑）。中は ⚙機械洗米｜✋手洗い（洗米記録）のタブ。
+   ・機械洗米の表は、以前の紙「機械洗米 記録表（予定印字版）」と同じ並び（月日・順号・区分・段・銘柄（記号）・品種・精白・吸水時間・吸水歩合・水温・数量・備考）
+     月日〜数量は「麹管理R8BY › 洗米吸水」（洗米予定表から自動で作られる行）。担当者は 吸水時間・吸水歩合・水温（・備考）だけ入れる
+   ・スマホ：行を押すと下から入力窓（分・秒(5秒きざみ)・吸水%・水温のリール）。PC：表のマスに直接入力（マスを離れたら保存）
+   ・1,500kg以上（伝辛の留 1,670kg）は2回に分けて洗うので①②の2行。回ごとの値は洗米吸水の列「回ごと」、平均を 浸漬分・吸水%・水温 に
+   ・吸水歩合は目標（麹 34〜35、掛 酛30・添29・仲28・留27 ±0.5）との差で色。下の小さい数字＝昨年（R7BY 手書きの洗米浸漬管理表）の同じ頃・同じ品種・同じ段
+   ・日付は押すと変えられる（2026-12-03 泰広さん「特に四段は日付が変更するので」）。洗米吸水の洗米日と仕込マスタの「◯◯ 洗米」も同じ日に。
+     四段は 🍶仕込みの四段日程（四洗）があればそれを表示し、変えると四洗も変える（「四仕・四ア上も一緒にずらす」を選べる）
+   ・kagayaki・手洗いの記録がある段は紫＋✋。押すと ✋手洗い（今までの 米管理 › 洗米記録 をそのまま移した）を開く
+   ・機械洗米の行を手洗いに変える：入力窓の「✋ 手洗いにする」（PCは段の横の ✋）→ 手洗いタブのその仕込・段を開く。手洗いで記録すると ✋ の行になる（2026-12-03）
+   ・紙の記入表はやめた（2026-12-03）。印刷・スキャン取込は付けない。過去の取込（機械洗米シート）は洗米吸水が空のときだけ表示
+   ・ホームの札「吸水 未入力N」：きょうの機械洗米で吸水歩合が空の行（洗米の時刻＝13時、日曜は10時 を過ぎてから）
+   記録先：醸造記録 R8BY の genryo_list／genryo_save（原料処理_追加.gs）。保存は今までの送信待ち（rec.q）で裏で送る
+   場所：<!-- genryo1203 --> ブロック。控え seishu-workbook_github\_src_genryo1203.js　記録 杜氏\生産本部製造ツール_米管理と出勤表.md */
+(function(){
+const GR_R7=[["2025-09-29",3,"五百万石",55,"酛麹",16,35.2,21.1],["2025-09-29",1,"たかね錦",60,"酛麹",60,36,21.1],["2025-09-29",2,"たかね錦",60,"酛麹",60,36,21.1],["2025-10-02",1,"こしいぶき",65,"酛掛",60,33.8,20.8],["2025-10-03",4,"五百万石",55,"酛麹",60,33.2,""],["2025-10-04",6,"五百万石",55,"酛麹",60,39.2,""],["2025-10-04",7,"五百万石",55,"酛麹",60,34.3,""],["2025-10-04",8,"五百万石",55,"酛麹",60,34.3,""],["2025-10-04",9,"五百万石",55,"酛麹",60,34.3,""],["2025-10-06",5,"五百万石",55,"酛掛",25,34.9,20.8],["2025-10-06",4,"五百万石",55,"酛掛",25,34.4,20.8],["2025-10-08",9,"五百万石",55,"酛掛",23,35.7,19.8],["2025-10-08",7,"五百万石",55,"酛掛",25,34.7,""],["2025-10-08",8,"五百万石",55,"酛掛",25,33.1,""],["2025-10-09",10,"五百万石",55,"酛麹",25,36,19.8],["2025-10-09",1,"たかね錦",60,"添麹",90,35.7,19.8],["2025-10-09",2,"たかね錦",60,"添麹",90,35.7,19.8],["2025-10-09",9,"五百万石",55,"酛掛",25,35.9,""],["2025-10-10",3,"五百万石",55,"添麹",25,34.2,""],["2025-10-10",1,"たかね錦",60,"仲麹",90,34,""],["2025-10-12",11,"五百万石",65,"酛麹",120,32.3,18],["2025-10-12",1,"五百万石",55,"留麹",25,34.9,18],["2025-10-12",10,"五百万石",55,"酛掛",60,34.9,18],["2025-10-12",1,"たかね錦",60,"添掛",60,34.4,18],["2025-10-13",12,"五百万石",65,"酛麹",120,34.5,18],["2025-10-13",3,"五百万石",55,"仲麹",25,35.6,18],["2025-10-13",2,"こしいぶき",65,"添掛",60,36.7,18],["2025-10-14",3,"五百万石",55,"留麹",25,33.5,18],["2025-10-14",3,"五百万石",55,"添掛",50,33.8,18],["2025-10-14",1,"こしいぶき",65,"仲掛",60,34.8,18],["2025-10-15",13,"五百万石",65,"酛麹",120,34.8,18],["2025-10-15",5,"五百万石",55,"仲麹",45,36,18],["2025-10-15",11,"こしいぶき",65,"酛掛",90,36,18],["2025-10-15",2,"こしいぶき",65,"仲掛",120,35.1,18],["2025-10-15",1,"こしいぶき",65,"留掛",120,35.4,18],["2025-10-16",7,"五百万石",55,"添麹",45,35.4,18],["2025-10-16",6,"五百万石",55,"仲麹",45,35.4,18],["2025-10-16",12,"こしいぶき",65,"酛掛",90,34.9,18],["2025-10-16",3,"五百万石",55,"仲掛",40,35.3,18],["2025-10-16",2,"こしいぶき",65,"留掛",90,34.4,18],["2025-10-17",9,"五百万石",55,"添麹",45,36.5,18],["2025-10-17",14,"五百万石",65,"酛麹",120,34.5,18],["2025-10-17",4,"五百万石",55,"添掛",40,31.4,18],["2025-10-17",3,"五百万石",55,"留掛",40,35,18],["2025-10-18",8,"五百万石",55,"仲麹",20,36,17],["2025-10-18",6,"五百万石",55,"添掛",40,36.2,17],["2025-10-18",7,"五百万石",55,"添掛",40,34.6,17],["2025-10-18",4,"五百万石",55,"仲掛",40,33.9,17],["2025-10-18",5,"五百万石",55,"仲掛",40,33.2,17],["2025-10-18",13,"こしいぶき",65,"酛掛",90,36,17],["2025-10-20",9,"五百万石",55,"仲麹",20,34.7,16],["2025-10-20",8,"五百万石",55,"留麹",20,34.6,16],["2025-10-20",8,"五百万石",55,"添掛",40,36.2,16],["2025-10-20",4,"五百万石",55,"留掛",40,33.9,16],["2025-10-20",5,"五百万石",55,"留掛",40,34.8,16],["2025-10-20",15,"五百万石",65,"酛麹",120,33.3,16],["2025-10-21",10,"五百万石",65,"添麹",9,34.7,16],["2025-10-21",9,"五百万石",65,"留麹",9,36.5,16],["2025-10-21",9,"五百万石",65,"添掛",15,33.8,16],["2025-10-21",6,"五百万石",65,"仲掛",15,35.1,16],["2025-10-21",7,"五百万石",65,"仲掛",15,34.7,16],["2025-10-21",14,"こしいぶき",65,"酛掛",90,34.5,16],["2025-10-22",11,"五百万石",65,"添麹",120,33.4,16],["2025-10-22",10,"五百万石",55,"仲麹",5,32.7,16],["2025-10-22",8,"五百万石",55,"仲掛",9,34.3,16],["2025-10-22",6,"五百万石",55,"留掛",9,33.1,16],["2025-10-22",7,"五百万石",55,"留掛",9,35.5,16],["2025-10-23",15,"こしいぶき",65,"酛掛",90,36.3,16],["2025-10-23",9,"五百万石",55,"仲掛",9,35.4,""],["2025-10-23",8,"五百万石",55,"留掛",7,35.5,""],["2025-10-23",16,"五百万石",65,"酛麹",120,33.3,""],["2025-10-23",11,"五百万石",65,"仲麹",120,33.2,""],["2025-10-24",17,"五百万石",65,"酛麹",120,34.8,15],["2025-10-24",12,"五百万石",65,"添麹",120,32.6,15],["2025-10-24",10,"五百万石",55,"留麹",5,32.6,15],["2025-10-24",10,"五百万石",55,"添掛",10,34.9,15],["2025-10-24",9,"五百万石",55,"留掛","",34.2,""],["2025-10-27",10,"五百万石",55,"留掛",5,33.3,14],["2025-10-27",12,"五百万石",65,"仲麹",120,32.9,14],["2025-10-28",12,"五百万石",65,"留麹",180,32.9,14],["2025-10-28",17,"こしいぶき",65,"酛掛",90,36.7,14],["2025-10-28",12,"こしいぶき",65,"添掛",90,34.3,14],["2025-10-28",11,"こしいぶき",65,"仲掛",60,34.7,14],["2025-10-29",19,"五百万石",65,"酛麹",180,33.3,""],["2025-10-29",13,"五百万石",65,"仲麹",180,32.8,""],["2025-10-29",11,"こしいぶき",65,"留掛",35,36.5,""],["2025-10-30",14,"五百万石",65,"添麹",180,33.3,""],["2025-10-30",13,"五百万石",65,"留麹",180,34,""],["2025-10-30",18,"こしいぶき",65,"酛掛",40,36.5,""],["2025-10-30",12,"こしいぶき",65,"仲掛",35,36.7,""],["2025-10-31",15,"五百万石",65,"添麹",180,33.1,""],["2025-10-31",14,"五百万石",65,"仲麹",180,34.1,""],["2025-10-31",13,"こしいぶき",65,"添掛",35,36,""],["2025-10-31",12,"こしいぶき",65,"留掛",35,36.7,""],["2025-11-03",14,"五百万石","","留麹",240,33.3,""],["2025-11-03",13,"こしいぶき","","仲掛",36,36.8,""],["2025-11-03",13,"こしいぶき","","留掛",35,36,""],["2025-11-03",15,"五百万石",65,"仲麹",240,33.1,""],["2025-11-04",20,"こしいぶき",65,"酛掛",35,37.1,""],["2025-11-04",15,"こしいぶき",65,"添掛",35,37,""],["2025-11-04",16,"五百万石",65,"添麹",240,33.1,""],["2025-11-05",null,"こしいぶき",65,"留掛",35,35,""],["2025-11-06",22,"たかね錦",60,"酛麹",90,36.5,15],["2025-11-06",21,"五百万石",50,"酛掛",10,34.3,""],["2025-11-06",15,"こしいぶき",65,"仲掛",25,35.3,""],["2025-11-06",17,"五百万石",65,"添麹",240,33.6,""],["2025-11-07",23,"たかね錦",60,"酛麹",14,36.4,14.3],["2025-11-07",16,"こしいぶき",65,"添掛",40,36.8,14.3],["2025-11-07",15,"こしいぶき",65,"留掛",25,35.1,""],["2025-11-09",22,"こしいぶき",65,"酛掛",35,35,""],["2025-11-09",17,"こしいぶき",65,"添掛",35,34.5,""],["2025-11-09",16,"こしいぶき",65,"仲掛",25,34.5,""],["2025-11-09",17,"五百万石",65,"留麹",240,33.2,""],["2025-11-10",24,"たかね錦",60,"酛麹",8,35.6,""],["2025-11-10",18,"五百万石",65,"仲麹",240,33.5,""],["2025-11-10",16,"こしいぶき",65,"留掛",25,36.2,""],["2025-11-11",23,"こしいぶき",65,"酛掛",35,36.3,""],["2025-11-11",18,"こしいぶき",65,"添掛",35,36.4,""],["2025-11-11",17,"こしいぶき",65,"仲掛",25,34.6,""],["2025-11-11",19,"五百万石",65,"添麹",240,33.8,""],["2025-11-12",17,"こしいぶき",65,"留掛",25,34.5,""],["2025-11-13",19,"五百万石",65,"仲麹",240,33.1,""],["2025-11-13",24,"こしいぶき",65,"酛掛",35,35.5,""],["2025-11-13",18,"こしいぶき",65,"仲掛",25,34.6,""],["2025-11-13",null,"五百万石",65,"添麹",240,33.7,""],["2025-11-14",19,"こしいぶき",65,"添掛",35,36.3,""],["2025-11-14",18,"こしいぶき",65,"留掛",25,34.9,""],["2025-11-14",21,"五百万石",50,"添麹",3,27.1,""],["2025-11-14",26,"五百万石",65,"酛麹",240,34.4,""],["2025-11-16",20,"五百万石",65,"留麹",240,33.5,""],["2025-11-16",25,"こしいぶき",65,"酛掛",35,35.3,""],["2025-11-16",20,"こしいぶき",65,"添掛",35,35.1,""],["2025-11-16",19,"こしいぶき",65,"仲掛",25,33.8,""],["2025-11-17",21,"五百万石",50,"仲麹",4,29.6,""],["2025-11-17",17,"こしいぶき",65,"留掛",20,33.2,""],["2025-11-18",21,"五百万石",50,"留麹",6,32.5,12.6],["2025-11-18",22,"たかね錦",60,"添麹",6,33.2,""],["2025-11-18",26,"こしいぶき",65,"酛掛",35,35.5,""],["2025-11-18",21,"五百万石",50,"添掛",10,34,""],["2025-11-18",20,"こしいぶき",65,"仲掛",20,35,""],["2025-11-19",20,"こしいぶき",65,"留掛","",34.1,""],["2025-11-20",23,"たかね錦",60,"添麹",4,32.5,13],["2025-11-20",22,"たかね錦",60,"仲麹",4,31.8,13],["2025-11-20",21,"五百万石",50,"仲掛",5,35.8,13],["2025-11-21",22,"たかね錦",60,"留麹",4,31,12.5],["2025-11-21",24,"たかね錦",60,"添麹",4,32.5,""],["2025-11-21",23,"たかね錦",60,"仲麹",4,32,""],["2025-11-21",22,"こしいぶき",65,"添掛",35,35.4,""],["2025-11-21",21,"五百万石",50,"留掛",5,36.1,""],["2025-11-23",23,"たかね錦",60,"留麹",4,31.6,12],["2025-11-23",23,"こしいぶき",65,"添掛",35,35.8,""],["2025-11-23",22,"こしいぶき",65,"仲掛",25,34.1,""],["2025-11-24",24,"たかね錦",60,"仲麹",4,34.8,""],["2025-11-24",22,"こしいぶき",65,"留掛",20,35.3,""],["2025-11-25",25,"五百万石",65,"添麹",60,35,12.6],["2025-11-25",24,"たかね錦",60,"留麹",4,32.4,""],["2025-11-25",24,"こしいぶき",65,"添掛",25,34,""],["2025-11-26",25,"五百万石",65,"仲麹",60,34.5,""],["2025-11-26",23,"こしいぶき",65,"留掛",20,35.2,""],["2025-11-27",26,"五百万石",65,"添麹",60,34.5,12.5],["2025-11-27",24,"こしいぶき",65,"仲掛",20,33.8,""],["2025-11-29",29,"五百万石",65,"酛麹",60,34.5,""],["2025-11-29",26,"五百万石",65,"仲麹",60,35.4,""],["2025-11-29",25,"こしいぶき",65,"添掛",35,34.7,""],["2025-11-29",24,"こしいぶき",65,"留掛",20,34,""],["2025-11-30",26,"五百万石",65,"留麹",60,34.3,11.5],["2025-11-30",26,"こしいぶき",65,"添掛",35,36.2,12.3],["2025-11-30",25,"こしいぶき",65,"仲掛",20,34.8,""],["2025-12-01",25,"こしいぶき",65,"留掛",20,33.9,""],["2025-12-02",29,"こしいぶき",65,"酛掛",35,35.9,""],["2025-12-02",26,"こしいぶき",65,"仲掛",20,34,""],["2025-12-03",30,"越淡麗",55,"酛掛",7,34.2,""],["2025-12-03",26,"こしいぶき",65,"留掛",20,33.9,""],["2025-12-04",31,"越淡麗",55,"酛掛",6,30.9,11.5],["2025-12-05",32,"越淡麗",55,"酛麹",7,34.5,11],["2025-12-05",33,"越淡麗",55,"酛麹",7,33.4,""],["2025-12-07",34,"越淡麗",55,"酛麹",7,32,9.8],["2025-12-08",32,"越淡麗",55,"酛掛",8,32.9,10.8],["2025-12-09",33,"越淡麗",55,"酛掛",9,34.3,11.8],["2025-12-11",29,"五百万石",65,"添麹",60,35.5,11],["2025-12-12",30,"越淡麗",55,"添麹",7,31.6,10.7],["2025-12-12",31,"越淡麗",55,"添麹",7,33.2,""],["2025-12-12",29,"五百万石",65,"仲麹",60,33.8,""],["2025-12-14",30,"越淡麗",55,"仲麹",10,34.4,9.8],["2025-12-14",29,"五百万石","","留麹",60,34.7,9.8],["2025-12-14",29,"こしいぶき",65,"添掛",35,34.5,9.8],["2025-12-15",30,"越淡麗",55,"留麹",8,32.5,10.6],["2025-12-15",31,"越淡麗",55,"仲麹",8,33.5,""],["2025-12-15",30,"越淡麗",55,"添掛",10,34.3,""],["2025-12-16",31,"越淡麗",55,"留麹",7,33,11.4],["2025-12-16",32,"越淡麗",55,"添麹",7,32.9,""],["2025-12-16",31,"越淡麗",55,"添掛",7,34.4,""],["2025-12-16",29,"こしいぶき",65,"仲掛",20,33.1,""],["2025-12-17",32,"越淡麗",55,"仲麹",7,34.2,11.1],["2025-12-17",null,"越淡麗",55,"仲掛",5,32.8,""],["2025-12-17",null,"こしいぶき",65,"留掛",25,33.5,""],["2025-12-18",33,"越淡麗",55,"添麹",6,32.1,""],["2025-12-18",32,"越淡麗",55,"留麹",6,33.4,""],["2025-12-18",31,"越淡麗",55,"仲掛",4,31.9,""],["2025-12-18",30,"越淡麗",55,"留掛",3,32.9,""],["2025-12-19",34,"越淡麗",55,"添麹",6,31.3,11.3],["2025-12-19",33,"越淡麗",55,"仲麹",5,31.7,11.3],["2025-12-19",32,"越淡麗",55,"添掛",7,34.2,11.3],["2025-12-19",31,"越淡麗",55,"留掛",4,33.7,11.3],["2025-12-21",34,"越淡麗",55,"仲麹",6,32,10.4],["2025-12-21",33,"越淡麗",55,"留麹",6,32.7,""],["2025-12-21",33,"越淡麗",55,"添掛",7,35,""],["2025-12-21",32,"越淡麗",55,"仲掛",5,33.8,""],["2025-12-22",34,"越淡麗",55,"留麹",6,32.7,11],["2025-12-22",34,"越淡麗",55,"添掛",7,34.5,""],["2025-12-22",32,"越淡麗",55,"留掛",6,36,""],["2025-12-23",33,"越淡麗",55,"仲掛",4,34.5,13.3],["2025-12-24",34,"越淡麗",55,"仲掛",4,33.9,""],["2025-12-24",33,"越淡麗",55,"留掛",3,34,""],["2025-12-25",34,"越淡麗",55,"留掛",3,34,14.5],["2026-01-04",36,"越淡麗",60,"酛麹",19,34.4,5.3],["2026-01-04",38,"越淡麗",60,"酛麹",19,34.4,5.3],["2026-01-04",37,"越淡麗",60,"酛麹",18,35.3,5.3],["2026-01-04",35,"五百万石",65,"酛麹",90,33.9,5.3],["2026-01-07",35,"こしいぶき",60,"酛掛",27,34.7,7.9],["2026-01-07",36,"こしいぶき",60,"酛掛",25,35,7.9],["2026-01-07",37,"こしいぶき","","酛掛",30,33.3,7.9],["2026-01-08",38,"こしいぶき",60,"酛掛",27,35.3,9.1],["2026-01-13",35,"五百万石",65,"添麹",90,33.9,8.5],["2026-01-14",36,"越淡麗",60,"添麹",13,35.3,8.2],["2026-01-14",35,"五百万石",65,"仲麹",90,34.5,""],["2026-01-15",42,"たかね錦",55,"酛麹",9,33.3,9],["2026-01-15",35,"五百万石",65,"添麹",90,34.1,9],["2026-01-16",43,"たかね錦",55,"酛麹",9,33.4,9.3],["2026-01-16",38,"越淡麗",60,"添麹",11,34,9.3],["2026-01-16",37,"越淡麗",60,"添麹",10,34.2,9.3],["2026-01-16",36,"越淡麗",60,"仲麹",10,33.2,9.3],["2026-01-16",35,"こしいぶき",65,"添掛",30,34.7,9.3],["2026-01-18",44,"五百万石",65,"酛麹",60,33.6,8.3],["2026-01-18",37,"越淡麗",60,"仲麹",9,33.7,8.3],["2026-01-18",36,"越淡麗",60,"留麹",9,32.5,""],["2026-01-18",42,"五百万石",55,"酛掛",12,33.8,""],["2026-01-18",36,"こしいぶき",60,"添掛",25,34.2,""],["2026-01-18",35,"こしいぶき",65,"仲掛",25,34.5,""],["2026-01-19",45,"五百万石",65,"酛麹",60,33.7,8.9],["2026-01-19",38,"越淡麗",60,"仲麹",9,33.3,""],["2026-01-19",37,"越淡麗",60,"留麹",8,32.4,""],["2026-01-19",37,"こしいぶき",60,"添掛",20,33.6,""],["2026-01-19",35,"こしいぶき",65,"留掛",25,33.5,""],["2026-01-19",38,"越淡麗",60,"留麹",9,33,8.8],["2026-01-19",43,"たかね錦",55,"酛掛",12,34.3,""],["2026-01-19",38,"こしいぶき",60,"添掛",28,35,""],["2026-01-19",36,"こしいぶき",60,"仲掛",30,35.8,""],["2026-01-20",44,"こしいぶき",65,"酛掛",30,33.6,8.6],["2026-01-20",37,"こしいぶき",60,"仲掛",28,34.2,""],["2026-01-20",36,"こしいぶき",60,"留掛",25,34.6,""],["2026-01-22",45,"こしいぶき",65,"酛掛",30,34.7,8.3],["2026-01-22",38,"こしいぶき",60,"仲掛",28,34.8,""],["2026-01-22",37,"こしいぶき",60,"留掛",25,36.1,""],["2026-01-22",37,"こしいぶき",60,"留掛",30,34.3,""],["2026-01-23",38,"こしいぶき",60,"留掛",30,36.1,9.3],["2026-01-25",48,"五百万石",45,"酛麹",9,32.6,7.6],["2026-01-25",46,"越淡麗",50,"酛掛",10,34.6,""],["2026-01-27",42,"たかね錦",55,"添麹",9,33.4,8.1],["2026-01-27",47,"越淡麗",50,"酛掛",9,33.8,""],["2026-01-28",43,"たかね錦",55,"添麹",8,32.9,8.8],["2026-01-28",42,"たかね錦",55,"仲麹",8,33.3,8.8],["2026-01-28",48,"五百万石",45,"酛掛",9,34.2,8.8],["2026-01-29",49,"五百万石",45,"酛掛",9,34.2,8.9],["2026-01-29",50,"越淡麗",60,"酛麹",9,32.6,""],["2026-01-29",44,"五百万石",65,"添麹",68,34.2,""],["2026-01-29",43,"たかね錦",55,"仲麹",68,33.2,""],["2026-01-30",51,"越淡麗",60,"酛麹",9,32.9,8.7],["2026-01-30",45,"五百万石",65,"添麹",60,33.5,""],["2026-01-30",42,"たかね錦",55,"留麹",68,33.5,""],["2026-01-30",42,"たかね錦",55,"添掛",10,34.4,""],["2026-02-01",52,"越淡麗",60,"酛麹",9,31.6,""],["2026-02-01",44,"五百万石",65,"仲麹",66,32.6,""],["2026-02-01",43,"たかね錦",55,"留麹",8,33.4,""],["2026-02-01",50,"こしいぶき",60,"酛掛",28,34.8,""],["2026-02-01",null,"たかね錦",55,"添掛",10,33.8,""],["2026-02-01",42,"たかね錦",55,"仲掛",10,33.6,""],["2026-02-02",53,"越淡麗",60,"酛麹",10,33.8,9],["2026-02-02",45,"五百万石",65,"仲麹",90,33,""],["2026-02-02",44,"五百万石",65,"留麹",90,32.8,""],["2026-02-02",44,"こしいぶき",65,"添掛",25,34.1,""],["2026-02-02",42,"たかね錦",55,"留掛",10,34.7,""],["2026-02-03",46,"越淡麗",50,"添麹",8,32.2,8.8],["2026-02-03",45,"五百万石",65,"留麹",90,32.9,""],["2026-02-03",51,"こしいぶき",60,"酛掛",27,35.5,""],["2026-02-03",45,"こしいぶき",65,"添掛",25,33.6,""],["2026-02-03",43,"たかね錦",55,"仲掛",7,35.2,""],["2026-02-04",47,"越淡麗",50,"添麹",8,32.3,9.3],["2026-02-04",46,"越淡麗",50,"仲麹",8,32.7,""],["2026-02-04",52,"こしいぶき",60,"酛掛",27,34.5,""],["2026-02-04",44,"こしいぶき",65,"仲掛",33,34.6,""],["2026-02-04",43,"たかね錦",55,"留掛",5,34.5,""],["2026-02-05",54,"越淡麗",60,"酛麹",9,34,9],["2026-02-05",48,"五百万石",45,"添麹",10,33.1,9],["2026-02-05",46,"越淡麗",50,"留麹",8,32.4,9],["2026-02-05",53,"こしいぶき",60,"酛掛",27,36.1,9],["2026-02-05",45,"こしいぶき",65,"仲掛",33,34.5,9],["2026-02-05",44,"こしいぶき",65,"留掛",33,34.5,9],["2026-02-06",55,"五百万石",55,"酛麹",13,36.2,9.1],["2026-02-06",49,"五百万石",45,"添麹",9,33.8,""],["2026-02-06",47,"越淡麗",50,"仲麹",8,34.1,""],["2026-02-06",46,"越淡麗",50,"添掛",9,34,9.1],["2026-02-06",45,"こしいぶき",65,"留掛",33,34.3,9.1],["2026-02-09",56,"五百万石",45,"酛麹",8,34.1,8.3],["2026-02-09",49,"五百万石",45,"仲麹",8,32.5,""],["2026-02-09",48,"五百万石",45,"留麹",8,32.8,""],["2026-02-09",48,"五百万石",45,"添掛",8,32.5,""],["2026-02-09",46,"越淡麗",50,"留掛",6,34.1,""],["2026-02-10",50,"越淡麗",60,"添麹",9,33.2,""],["2026-02-10",49,"五百万石",45,"留麹",8,33.2,""],["2026-02-10",55,"五百万石",55,"酛掛",13,33.8,""],["2026-02-10",49,"五百万石",45,"添掛",8,32.5,""],["2026-02-10",47,"越淡麗",50,"仲掛",6,34.6,""],["2026-02-11",51,"越淡麗",60,"添麹",9,33.9,9.5],["2026-02-11",50,"越淡麗",60,"仲麹",9,32.9,""],["2026-02-11",48,"五百万石",45,"仲掛",8,33.3,""],["2026-02-11",47,"越淡麗",50,"留掛",5,33.6,""],["2026-02-12",57,"五百万石",45,"酛麹",8,32.1,8.7],["2026-02-12",52,"越淡麗",60,"添麹",9,33.9,""],["2026-02-12",50,"越淡麗",60,"留麹",9,33.1,""],["2026-02-12",56,"五百万石",45,"酛掛",9,33.5,""],["2026-02-12",49,"五百万石",45,"仲掛",9,34.2,8.7],["2026-02-12",48,"五百万石",45,"留掛",9,34.7,8.7],["2026-02-13",58,"五百万石",45,"酛麹",8,34.2,9.1],["2026-02-13",53,"越淡麗",60,"添麹",9,33.8,9.1],["2026-02-13",51,"越淡麗",60,"仲麹",9,33.8,9.1],["2026-02-13",50,"こしいぶき",60,"添掛",27,33.3,9.1],["2026-02-13",49,"五百万石",45,"留掛",7,34.6,9.1],["2026-02-15",52,"越淡麗",60,"仲麹",9,32.7,""],["2026-02-15",51,"越淡麗",60,"留麹",9,32.7,""],["2026-02-15",57,"五百万石",45,"酛掛",9,31.9,""],["2026-02-15",51,"こしいぶき",60,"添掛",25,34.2,""],["2026-02-15",50,"こしいぶき",60,"仲掛",30,34.2,""],["2026-02-16",59,"五百万石",45,"酛麹",8,31.6,9.3],["2026-02-16",53,"越淡麗",60,"仲麹",9,34.2,9.3],["2026-02-16",52,"越淡麗",60,"留麹",9,33.7,9.3],["2026-02-16",52,"こしいぶき",60,"添掛",37,34.2,9.3],["2026-02-16",50,"こしいぶき",60,"留掛",25,34.2,9.3],["2026-02-17",54,"越淡麗",60,"添麹",8,33.3,9.3],["2026-02-17",53,"越淡麗",60,"留麹",8,33.5,9.3],["2026-02-17",58,"五百万石",45,"酛掛",9,32.6,9.3],["2026-02-17",53,"こしいぶき",60,"添掛",30,34.8,9.3],["2026-02-17",51,"こしいぶき",60,"仲掛",25,34.1,9.3],["2026-02-18",54,"越淡麗",60,"仲麹",7,32.6,9.8],["2026-02-18",52,"こしいぶき",60,"仲掛",25,34.6,""],["2026-02-18",51,"こしいぶき",60,"留掛",25,34.8,""],["2026-02-19",60,"五百万石",45,"酛麹",8,31.2,8.8],["2026-02-19",55,"五百万石",55,"添麹",11,33,""],["2026-02-19",54,"越淡麗",60,"留麹",7,32.3,9],["2026-02-19",59,"五百万石",45,"酛掛",9,34.1,""],["2026-02-19",53,"こしいぶき",60,"仲掛",20,32.6,""],["2026-02-19",52,"こしいぶき",60,"留掛",23,33.6,""],["2026-02-20",61,"五百万石",45,"酛麹",8,32.3,9.3],["2026-02-20",56,"五百万石",45,"添麹",8,32.1,""],["2026-02-20",55,"五百万石",55,"仲麹",10,33.2,""],["2026-02-20",54,"こしいぶき",60,"添掛",23,33.5,9.7],["2026-02-20",53,"こしいぶき",60,"留掛",18,32.1,""],["2026-02-22",55,"五百万石",55,"留麹",10,32.5,8.9],["2026-02-22",60,"五百万石",45,"酛掛",9,32.9,""],["2026-02-22",55,"五百万石",55,"添掛",13,34.3,""],["2026-02-22",54,"こしいぶき",60,"仲掛",18,32.8,""],["2026-02-23",56,"五百万石",45,"仲麹",9,33.1,11.3],["2026-02-23",54,"こしいぶき",60,"留掛",18,32.4,11.3],["2026-02-24",57,"五百万石",45,"添麹",8,32.5,9.5],["2026-02-24",56,"五百万石",45,"留麹",8,32.9,""],["2026-02-24",61,"五百万石",45,"酛掛",9,33.4,""],["2026-02-24",56,"五百万石",45,"添掛",9,33.4,""],["2026-02-24",55,"五百万石",55,"仲掛",10,34.3,""],["2026-02-25",64,"五百万石",50,"酛麹",7,31.6,9.6],["2026-02-25",57,"五百万石",45,"仲麹",8,33.6,""],["2026-02-25",62,"五百万石",45,"酛掛",9,34,""],["2026-02-25",55,"五百万石",55,"留掛",6,33.2,9.7],["2026-02-26",58,"五百万石",45,"添麹",7,32.5,9.7],["2026-02-26",57,"五百万石",45,"留麹",7,33.3,9.7],["2026-02-26",56,"五百万石",45,"仲掛",7,33,9.7],["2026-02-27",65,"たかね錦",60,"酛麹",8,32.5,9.8],["2026-02-27",59,"五百万石",45,"添麹",7,32.9,""],["2026-02-27",58,"五百万石",45,"仲麹",7,32,""],["2026-02-27",57,"五百万石",45,"添掛",6,32.8,""],["2026-02-27",56,"五百万石",45,"留掛",4,34,""],["2026-03-01",67,"たかね錦",60,"酛麹",9,32.5,""],["2026-03-01",58,"五百万石",45,"留麹",7,32.9,""],["2026-03-01",64,"五百万石",50,"酛掛",8,32.3,9.5],["2026-03-01",58,"五百万石",45,"添掛",8,33.6,9.5],["2026-03-01",57,"五百万石",45,"仲掛",5,34,9.5],["2026-03-02",67,"たかね錦",60,"酛麹",9,33.1,9.6],["2026-03-02",59,"五百万石",45,"仲麹",7,33.2,9.6],["2026-03-02",57,"五百万石",45,"留掛",3,33,9.6],["2026-03-03",60,"五百万石",45,"添麹",8,33.4,9.9],["2026-03-03",59,"五百万石",45,"留麹",9,34.2,""],["2026-03-03",65,"こしいぶき",65,"酛掛",30,33.4,""],["2026-03-03",59,"五百万石",45,"添掛",5,33.4,""],["2026-03-03",58,"五百万石",45,"仲掛",4,34.2,""],["2026-03-04",61,"五百万石",45,"添麹",7,33.4,9.8],["2026-03-04",60,"五百万石",45,"仲麹",7,33.3,""],["2026-03-04",66,"こしいぶき",65,"酛掛",35,34,""],["2026-03-04",58,"五百万石",45,"留掛",3,33.4,9.8],["2026-03-05",68,"たかね錦",60,"酛麹",8,33.1,9.8],["2026-03-05",62,"五百万石",45,"添麹",5,32.4,10.1],["2026-03-05",60,"五百万石",45,"留麹",6,32.7,""],["2026-03-05",67,"こしいぶき",65,"酛掛",30,34.5,""],["2026-03-05",59,"五百万石",45,"仲掛",3,32.9,""],["2026-03-06",61,"五百万石",45,"仲麹",5,32.5,9.6],["2026-03-06",60,"五百万石",45,"添掛",5,31.5,""],["2026-03-06",59,"五百万石",45,"留掛",3,33.1,""],["2026-03-08",62,"五百万石",45,"仲麹",5,29.6,""],["2026-03-08",61,"五百万石",45,"留麹",5,30.9,""],["2026-03-08",68,"こしいぶき",65,"酛掛",30,34.1,""],["2026-03-08",61,"五百万石",45,"添掛",6,32.5,""],["2026-03-08",60,"五百万石",45,"仲掛",3,31.9,""],["2026-03-09",71,"越淡麗",50,"酛麹",8,31.8,9.6],["2026-03-09",62,"五百万石",45,"留麹",6,32.4,9.6],["2026-03-09",62,"五百万石",45,"添掛",6,32.7,9.6],["2026-03-09",60,"五百万石",45,"留掛",3,33.8,9.6],["2026-03-10",75,"五百万石",50,"添麹",8,33.3,9.5],["2026-03-10",61,"五百万石",45,"仲掛",3,34.7,""],["2026-03-11",65,"たかね錦",60,"添麹",9,32.8,9.4],["2026-03-11",62,"五百万石",45,"仲掛",3,33.3,""],["2026-03-11",61,"五百万石",45,"留掛",2,32.8,""],["2026-03-12",72,"越淡麗",50,"酛麹",9,33.8,9.8],["2026-03-12",73,"越淡麗",50,"酛麹",9,33.8,9.8],["2026-03-12",66,"たかね錦",60,"添麹",8,29.7,""],["2026-03-12",64,"五百万石",50,"仲麹",8,33.6,""],["2026-03-12",71,"越淡麗",50,"酛掛",8,34.2,""],["2026-03-12",62,"五百万石",45,"留掛",2,33.5,""],["2026-03-13",67,"たかね錦",60,"添麹",12,32.7,9.8],["2026-03-13",65,"たかね錦",60,"仲麹",12,32.9,""],["2026-03-13",64,"五百万石",50,"留麹",12,32.8,""],["2026-03-13",64,"五百万石",50,"添掛",5,32.4,""],["2026-03-15",74,"越淡麗",50,"酛麹",8,32.5,""],["2026-03-15",66,"たかね錦",60,"仲麹",12,33.4,""],["2026-03-15",72,"越淡麗",50,"酛掛",7,33.5,""],["2026-03-15",65,"たかね錦",60,"添掛",30,33.9,""],["2026-03-15",64,"五百万石",50,"仲掛",3,32.7,""],["2026-03-16",75,"五百万石",65,"酛麹",90,31.9,9.8],["2026-03-16",67,"たかね錦",60,"仲麹",12,34.6,""],["2026-03-16",66,"たかね錦",60,"留麹",12,34.3,""],["2026-03-16",66,"こしいぶき",65,"添掛",30,34.8,""],["2026-03-16",64,"五百万石",50,"留掛",2,32.5,""],["2026-03-17",68,"たかね錦",60,"添麹",10,34.6,10.4],["2026-03-17",67,"たかね錦",60,"留麹",10,34.4,""],["2026-03-17",73,"越淡麗",50,"酛掛",8,33,""],["2026-03-17",67,"こしいぶき",65,"添掛",25,34,""],["2026-03-17",65,"こしいぶき",65,"仲掛",20,33.6,""],["2026-03-18",68,"たかね錦",60,"仲麹",10,33.9,11.4],["2026-03-18",74,"越淡麗",50,"酛掛",13,35.4,""],["2026-03-18",66,"こしいぶき",65,"仲掛",25,34.5,""],["2026-03-18",65,"こしいぶき",65,"留掛",25,34,""],["2026-03-19",76,"五百万石",65,"酛麹",120,32.6,10.6],["2026-03-19",69,"五百万石",45,"添麹",8,33.5,10.6],["2026-03-19",68,"たかね錦",60,"留麹",10,35.1,""],["2026-03-19",75,"こしいぶき",65,"酛掛",25,34.7,10.5],["2026-03-19",67,"こしいぶき",65,"仲掛",25,34.6,""],["2026-03-19",66,"こしいぶき",65,"留掛",25,33.4,""],["2026-03-20",78,"五百万石",65,"酛麹",120,32.2,""],["2026-03-20",70,"越淡麗",60,"仲麹",12,32.7,9.2],["2026-03-20",69,"五百万石",45,"留麹",7,31.8,""],["2026-03-20",76,"こしいぶき",65,"酛掛",8,34,9.5],["2026-03-20",69,"五百万石",45,"添掛",25,33,""],["2026-03-20",68,"こしいぶき",65,"仲掛",30,34,""],["2026-03-23",71,"越淡麗",50,"仲麹",8,33.9,11],["2026-03-23",70,"越淡麗",60,"添掛",11,34.2,""],["2026-03-23",68,"こしいぶき",65,"留掛",30,35,""],["2026-03-24",72,"越淡麗",50,"添麹",7,31.6,11.4],["2026-03-24",71,"越淡麗",50,"留麹",7,33.2,""],["2026-03-24",77,"こしいぶき",65,"酛掛",25,34.4,""],["2026-03-24",71,"越淡麗",50,"添掛",7,34.3,""],["2026-03-24",69,"五百万石",45,"仲掛",4,32.5,""],["2026-03-22",78,"五百万石",65,"酛麹",120,33.3,""],["2026-03-20",77,"五百万石",65,"酛麹",120,32.4,10.7],["2026-03-20",71,"越淡麗",50,"添麹",8,33.3,""],["2026-03-20",69,"五百万石",45,"仲麹",7,33,""],["2026-03-20",68,"こしいぶき",65,"添掛",25,34.7,""],["2026-03-20",67,"こしいぶき",65,"留掛",25,33.7,""],["2026-03-25",73,"越淡麗",50,"添麹",8,32.5,11.4],["2026-03-25",72,"越淡麗",50,"仲麹",7,33.1,""],["2026-03-25",77,"こしいぶき",65,"酛掛",25,33.9,""],["2026-03-25",70,"越淡麗",60,"仲掛",7,31,""],["2026-03-25",69,"五百万石",45,"留掛",3,33,""],["2026-03-26",74,"五百万石",65,"添麹",120,33,11.4],["2026-03-26",78,"こしいぶき",65,"酛掛",25,34.4,""],["2026-03-26",71,"越淡麗",50,"仲掛",3,34.7,""],["2026-03-26",70,"越淡麗",60,"留掛",4,32.1,""],["2026-03-27",75,"五百万石",65,"添麹",120,34.6,11.8],["2026-03-27",73,"越淡麗",50,"仲麹",8,35,""],["2026-03-27",72,"越淡麗",50,"留麹",7,33.6,""],["2026-03-27",72,"越淡麗",50,"添掛",4,33,""],["2026-03-27",71,"越淡麗",50,"留掛",2,34.5,""],["2026-03-29",79,"越淡麗",50,"酛麹",6,31.8,""],["2026-03-29",74,"五百万石",65,"仲麹",120,32.4,""],["2026-03-29",73,"越淡麗",50,"留麹",6,33.4,""],["2026-03-29",72,"越淡麗",50,"添掛",4,30.1,""],["2026-03-29",72,"越淡麗",50,"仲掛",3,34.6,""],["2026-03-30",80,"越淡麗",50,"酛麹",11,36.4,12.6],["2026-03-30",81,"越淡麗",50,"酛麹",11,36.4,12.6],["2026-03-30",75,"五百万石",65,"仲麹",120,32.8,13.1],["2026-03-30",74,"五百万石",65,"留麹",120,32.3,""],["2026-03-30",74,"こしいぶき",65,"添掛",25,34.4,""],["2026-03-30",72,"越淡麗",50,"留掛",2,32.8,""],["2026-03-31",76,"五百万石",65,"添麹",120,33.5,12.5],["2026-03-31",75,"五百万石",65,"留麹",120,32.1,""],["2026-03-31",75,"こしいぶき",65,"添掛",25,34.7,""],["2026-03-31",73,"越淡麗",50,"仲掛",2,32.5,""],["2026-04-01",76,"五百万石",65,"仲麹",120,32.2,13.3],["2026-04-01",79,"越淡麗",50,"酛掛",7,33.3,""],["2026-04-01",74,"こしいぶき",65,"仲掛",20,34.2,""],["2026-04-01",73,"越淡麗",50,"留掛",2,33.7,""],["2026-04-02",83,"五百万石",65,"酛麹",120,34.2,12],["2026-04-02",77,"五百万石",65,"添麹",120,32.8,""],["2026-04-02",76,"五百万石",65,"留麹",120,32.6,""],["2026-04-02",75,"こしいぶき",65,"仲掛",140,34.5,""],["2026-04-02",74,"こしいぶき",65,"留掛",20,33.7,""],["2026-04-03",84,"五百万石",65,"酛麹",120,34.1,13.2],["2026-04-03",77,"五百万石",65,"仲麹",120,32.8,""],["2026-04-03",76,"こしいぶき",65,"添掛",20,33.3,""],["2026-04-03",75,"こしいぶき",65,"留掛",20,34,""],["2026-04-05",85,"五百万石",65,"酛麹",120,32.7,""],["2026-04-05",78,"五百万石",65,"仲麹",120,31.8,""],["2026-04-05",83,"こしいぶき",65,"酛掛",20,33.9,""],["2026-04-05",77,"こしいぶき",65,"添掛",20,33.1,""],["2026-04-05",76,"こしいぶき",65,"仲掛",15,33.1,""],["2026-04-06",86,"五百万石",65,"酛麹",120,32.6,12.9],["2026-04-06",78,"五百万石",65,"留麹",120,32.8,""],["2026-04-06",78,"こしいぶき",65,"添掛",20,33.8,""],["2026-04-06",76,"こしいぶき",65,"留掛",15,33.1,""],["2026-04-07",84,"こしいぶき",65,"酛掛",15,31.5,11.8],["2026-04-07",77,"こしいぶき",65,"仲掛",15,33,""],["2026-04-08",85,"こしいぶき",65,"酛掛",15,31.2,""],["2026-04-08",78,"こしいぶき",65,"仲掛",15,31.2,""],["2026-04-08",77,"こしいぶき",65,"留掛",15,33,""],["2026-04-09",87,"五百万石",65,"酛麹",120,32.5,12.5],["2026-04-09",79,"越淡麗",50,"添麹",6,33.5,""],["2026-04-09",86,"こしいぶき",65,"酛掛",15,31.6,""],["2026-04-09",78,"こしいぶき",65,"留掛",15,32.9,""],["2026-04-10",88,"五百万石",65,"酛麹",120,33,12.8],["2026-04-10",89,"五百万石",65,"酛麹",120,32.5,""],["2026-04-10",80,"越淡麗",50,"添麹",6,32.3,""],["2026-04-10",81,"越淡麗",50,"添麹",6,32.3,""],["2026-04-12",90,"五百万石",65,"酛麹",120,32.5,13.5],["2026-04-12",79,"越淡麗",50,"仲麹",6,34.5,""],["2026-04-12",87,"こしいぶき",65,"酛掛",20,35.1,""],["2026-04-13",82,"五百万石",65,"添麹",120,33.8,13],["2026-04-13",80,"越淡麗",50,"仲麹",6,32.7,""],["2026-04-13",81,"越淡麗",50,"仲麹",6,32.7,""],["2026-04-13",79,"越淡麗",50,"留麹",6,33.5,""],["2026-04-13",88,"こしいぶき",65,"酛掛",15,32.1,""],["2026-04-13",79,"越淡麗",50,"添掛",3,32.6,""],["2026-04-14",83,"五百万石",65,"添麹",120,32.4,""],["2026-04-14",80,"越淡麗",50,"留麹",6,31.3,""],["2026-04-14",81,"越淡麗",50,"留麹",6,31.3,""],["2026-04-14",89,"こしいぶき",65,"酛掛",15,34.1,""],["2026-04-14",80,"こしいぶき",58,"添掛",10,30.8,""],["2026-04-14",81,"こしいぶき",58,"添掛",10,30.8,""],["2026-04-15",90,"五百万石",65,"酛掛",15,34.1,""],["2026-04-16",84,"五百万石",65,"添麹",120,32.6,13.6],["2026-04-16",82,"五百万石",65,"留麹",120,33.4,""],["2026-04-16",83,"五百万石",65,"留麹",120,32.1,""],["2026-04-16",80,"こしいぶき",58,"仲掛",10,31.2,""],["2026-04-16",81,"こしいぶき",58,"仲掛",10,31.5,""],["2026-04-16",79,"越淡麗",50,"留掛",2,32.7,""],["2026-04-17",85,"五百万石",65,"添麹",120,32.9,13.4],["2026-04-17",86,"五百万石",65,"添麹",120,32.9,""],["2026-04-17",84,"五百万石",65,"仲麹",120,32.2,""],["2026-04-17",82,"こしいぶき",65,"添掛",15,32.1,""],["2026-04-17",83,"こしいぶき",65,"添掛",15,32.5,13.4],["2026-04-17",80,"こしいぶき",58,"留掛",8,30.9,""],["2026-04-17",81,"こしいぶき",58,"留掛",8,31.6,""],["2026-04-19",85,"五百万石",65,"仲麹",120,32.2,""],["2026-04-19",84,"こしいぶき",65,"添掛",15,32,""],["2026-04-19",82,"こしいぶき",65,"仲掛",11,31,""],["2026-04-19",83,"こしいぶき",65,"仲掛",15,33.1,""],["2026-04-20",86,"五百万石",65,"仲麹",120,32.4,14],["2026-04-20",85,"五百万石",65,"留麹",120,33.2,""],["2026-04-20",85,"こしいぶき",65,"添掛",15,32.2,""],["2026-04-20",83,"こしいぶき",65,"留掛",12,31.5,""],["2026-04-20",82,"こしいぶき",65,"留掛",9,29.4,""],["2026-04-21",87,"五百万石",65,"添麹",120,32.6,14.5],["2026-04-21",86,"五百万石",65,"留麹",120,32.7,""],["2026-04-21",86,"こしいぶき",65,"添掛",20,34.3,""],["2026-04-21",84,"こしいぶき",65,"仲掛",10,31.7,14.5],["2026-04-22",89,"五百万石",65,"添麹",120,31.8,""],["2026-04-22",87,"五百万石",65,"仲麹",120,31.9,""],["2026-04-22",85,"こしいぶき",65,"仲掛",20,33.7,""],["2026-04-22",84,"こしいぶき",65,"留掛",9,24.5,""],["2026-04-23",88,"五百万石",65,"仲麹",180,32.4,14],["2026-04-23",87,"五百万石",65,"留麹",180,31.9,""],["2026-04-23",86,"こしいぶき",65,"仲掛",20,34.2,""],["2026-04-23",85,"こしいぶき",65,"留掛",20,34.1,""],["2026-04-24",90,"五百万石",65,"添麹",180,32.4,14.3],["2026-04-24",89,"五百万石",65,"仲麹",120,32.2,""],["2026-04-24",87,"こしいぶき",65,"添掛",20,33.5,""],["2026-04-24",86,"こしいぶき",65,"留掛",20,34.1,""],["2026-04-25",88,"こしいぶき",65,"添掛",25,34.5,14.6],["2026-04-26",90,"五百万石",65,"仲麹",180,32.1,""],["2026-04-26",89,"こしいぶき",65,"添掛",25,33.8,""],["2026-04-26",87,"こしいぶき",65,"仲掛",20,33.6,""],["2026-04-27",90,"こしいぶき",65,"添掛",30,35.2,14.6],["2026-04-27",88,"こしいぶき",65,"仲掛",25,34.8,""],["2026-04-27",87,"こしいぶき",65,"留掛",25,35.2,""],["2026-04-28",89,"こしいぶき",65,"仲掛",25,34.5,""],["2026-04-28",88,"こしいぶき",65,"留掛",25,35.2,""],["2026-04-29",90,"こしいぶき",65,"仲掛",25,34.8,15.5],["2026-04-29",89,"こしいぶき",65,"留掛",25,34.5,12.5],["2026-04-30",90,"こしいぶき",65,"留掛",25,35,15.8]];
+const GR_DAN_ORDER={'酒母':0,'酛':0,'添':1,'仲':2,'留':3,'四段':4};
+const GR_TGT={'麹':[34,35],'酛掛':[29.5,30.5],'添掛':[28.5,29.5],'仲掛':[27.5,28.5],'留掛':[26.5,27.5]};
+const GR_TGT_TXT={'麹':'34〜35%','酛掛':'30%','添掛':'29%','仲掛':'28%','留掛':'27%'};
+const GR={ tab: lsGet('gr.tab','mech'), off:0, rows: lsGet('gr.rows',[]), range:lsGet('gr.range',null), at:0, err:'', edit:null, pending:{} };
+window.GR_STATE=GR;
+const gn=v=>{ if(v===''||v===null||v===undefined) return null; const n=typeof pnum==='function'?pnum(String(v)):Number(v); return (n===null||isNaN(n))?null:n; };
+const f1=v=>{ const n=gn(v); return n===null?'':n.toFixed(1); };
+const tf=s=>{ if(s===null||s===undefined||s===''||isNaN(s)) return ''; s=Math.round(+s); return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0')+'″'; };
+const dsh=st=>String(st||'').replace('酒母','酛');
+function danOf(r){ const s=dsh(r.stage); return s==='四段'?'四段':s+(String(r.rice).indexOf('麹')>=0?'麹':'掛'); }
+function tgtOf(r){ const d=danOf(r); return /麹$/.test(d)?GR_TGT['麹']:(GR_TGT[d]||null); }
+function tgtTxt(r){ const d=danOf(r); return /麹$/.test(d)?GR_TGT_TXT['麹']:(GR_TGT_TXT[d]||''); }
+function cls(r,v){ const t=tgtOf(r), n=gn(v); if(!t||n===null) return ''; const d=n<t[0]?t[0]-n:n>t[1]?n-t[1]:0; return d===0?'c-ok':d<=0.5?'c-warn':'c-ng'; }
+function mOf(no){ return ((RC.state&&RC.state.master)||[]).find(m=>String(m.no)===String(no))||null; }
+function curBY(){ const t=dtoday(), y=+t.slice(0,4), m=+t.slice(5,7); return 'R'+((m>=7?y:y-1)-2018)+'BY'; }
+/* 手洗い（✋）：kagayaki か、洗米記録（手洗い）にこの段の記録がある */
+function isHand(r){
+  if(danOf(r)==='四段') return false;
+  if(/kagayaki|輝/i.test(String(r.liquid||''))) return true;
+  try{ const by=curBY(), d=danOf(r); return (lsGet('wr.items',[])||[]).some(x=>!x.deleted&&x.kind===by&&String(x.no)===String(r.no)&&x.name===d&&String(x.rows||'[]')!=='[]'); }catch(e){ return false; }
+}
+/* 四段は 🍶仕込みの四段日程（四洗）を優先 */
+function effDate(r){
+  if(danOf(r)==='四段'){ try{ const m=mOf(r.no); const s=m&&typeof ydSch==='function'?ydSch(m):null; if(s&&s.sen) return s.sen; }catch(e){} }
+  return r.date;
+}
+/* 回ごとの値 [[秒,吸水%,水温],…] */
+function nLines(r){ const L=linesOf(r); return L.length; }
+function linesOf(r){
+  let a=null; try{ a=r.lines?JSON.parse(String(r.lines)):null; }catch(e){ a=null; }
+  if(Array.isArray(a)&&a.length) return a.map(x=>[x[0]===''||x[0]==null?null:+x[0], gn(x[1]), gn(x[2])]);
+  const pp=r.paper||{}, sh=gn(r.shinseki)!==null?gn(r.shinseki):gn(pp.shinseki), ky=gn(r.kyusui)!==null?gn(r.kyusui):gn(pp.kyusui), wt=gn(r.suion)!==null?gn(r.suion):gn(pp.suion);
+  const one=[sh===null?null:Math.round(sh*60), ky, wt];
+  const n=(gn(r.kg)||0)>=1500?2:1;
+  return n===2?[one, sh===null&&ky===null&&wt===null?[null,null,null]:one.slice()]:[one];
+}
+function avg(a){ const v=a.filter(x=>x!==null&&x!==undefined&&!isNaN(x)); return v.length?v.reduce((s,x)=>s+x,0)/v.length:null; }
+/* 昨年（R7BY）の同じ頃：同じ段・品種・精白 → 無ければ同じ段・品種 → 同じ段 */
+function prevOf(r){
+  const d=danOf(r); if(d==='四段') return null;
+  const base=effDate(r); if(!base) return null;
+  const y=+base.slice(0,4)-1, sd=y+base.slice(4);
+  const L=GR_R7.filter(x=>x[4]===d);
+  const kd=String(r.kind||''), rt=gn(r.ratio);
+  const pick=f=>{ const c=L.filter(f); if(!c.length) return null; c.sort((a,b)=>Math.abs(rcDays(a[0],sd))-Math.abs(rcDays(b[0],sd))); return c[0]; };
+  const x=pick(x=>x[2]===kd&&+x[3]===rt)||pick(x=>x[2]===kd)||null;
+  return x?{date:x[0],no:x[1],kind:x[2],ratio:x[3],mn:x[5],ky:x[6],wt:x[7]}:null;
+}
+/* 今年のこの前（同じ段の種類・同じ品種で、前の洗米） */
+function lastOf(r){
+  const d=danOf(r), koji=/麹$/.test(d), base=effDate(r);
+  const c=GR.rows.filter(x=>x.key!==r.key && gn(x.kyusui)!==null && effDate(x)<=base && String(x.kind)===String(r.kind) && (koji?/麹$/.test(danOf(x)):danOf(x)===d));
+  c.sort((a,b)=>String(effDate(b)).localeCompare(String(effDate(a)))); return c[0]||null;
+}
+function rangeOf(off){ const t=dtoday(), from=dadd(t,-4+off*7), to=dadd(from,7); return {from,to}; }
+/* 送信待ちの保存を重ねる */
+function overlay(rows){
+  try{ (lsGet('rec.q',[])||[]).forEach(it=>{ const b=it.body||{}; if(b.action!=='genryo_save') return; const r=rows.find(x=>String(x.key)===String(b.key)); if(!r) return;
+    const v=b.values||{}; ['kometemp','suion','shinseki','kyusui','chosei','biko','lines'].forEach(k=>{ if(k in v) r[k]=v[k]; }); if(v.date) r.date=v.date; }); }catch(e){}
+  return rows;
+}
+async function grLoad(force){
+  const R=rangeOf(GR.off), qf=dadd(R.from,-7), qt=dadd(R.to,7);
+  if(!force && GR.at && Date.now()-GR.at<60000 && GR.range && GR.range.qf===qf) return;
+  try{ const j=await recApi({action:'genryo_list', from:qf, to:qt},40000);
+    if(!j||!j.ok) throw new Error((j&&j.err)==='unknown_action'?'サーバー側の更新（醸造記録 R8BY に 原料処理_追加.gs）がまだです':((j&&j.err)||'読み込めませんでした'));
+    GR.rows=overlay(j.rows||[]); GR.range={qf,qt}; GR.at=Date.now(); GR.err=''; lsSet('gr.rows',GR.rows); lsSet('gr.range',GR.range);
+  }catch(e){ GR.err=String(e.message||e); }
+}
+function rowsIn(from,to){
+  const L=GR.rows.map(r=>Object.assign(r,{_d:effDate(r)})).filter(r=>r._d&&r._d>=from&&r._d<=to);
+  L.sort((a,b)=>String(a._d).localeCompare(String(b._d)) || ((String(a.rice).indexOf('麹')>=0?0:1)-(String(b.rice).indexOf('麹')>=0?0:1)) || ((GR_DAN_ORDER[a.stage]??9)-(GR_DAN_ORDER[b.stage]??9)) || ((+a.no)-(+b.no)));
+  return L;
+}
+const isPC=()=>!!(window.matchMedia&&matchMedia('(min-width:900px)').matches);
+const md=d=>{ const x=dparse(d); return `${x.getMonth()+1}/${x.getDate()}（${WD[x.getDay()]}）`; };
+const circ=['①','②','③','④','⑤'];
+
+/* ---------- タブ ---------- */
+function tabsHTML(on){ return `<div class="gr-tabs"><button type="button" data-grtab="mech" class="${on==='mech'?'on':''}">⚙ 機械洗米</button><button type="button" data-grtab="hand" class="${on==='hand'?'on':''}">✋ 手洗い（洗米記録）</button></div>`; }
+window.grTabsHTML=tabsHTML;
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-grtab]'); if(!b) return; grSwitch(b.dataset.grtab); });
+function grSwitch(tab){ GR.tab=tab; lsSet('gr.tab',tab); if(nav&&nav.length) nav[nav.length-1]=grScreenNav; grScreen(); window.scrollTo(0,0); }
+const grScreenNav=()=>grScreen();
+
+/* ---------- 画面 ---------- */
+async function grScreen(){
+  if(GR.tab==='hand' && typeof wrScreen==='function'){ return wrScreen(); }
+  head('原料処理','機械洗米の吸水歩合・吸水時間・水温');
+  app.dataset.mfg='grScreen';
+  grRender(true);
+  await Promise.all([grLoad(), recState(), (typeof mwLoad==='function'?mwLoad().catch(()=>{}):null), (typeof wrLoadItems==='function'?wrLoadItems().catch(()=>{}):null)]);
+  try{ if(typeof jsApply==='function') jsApply(RC.state); }catch(e){}
+  if(app.dataset.mfg==='grScreen' && !GR.edit) grRender(true);
+}
+window.grScreen=grScreen;
+function grRender(scroll){
+  if(app.dataset.mfg!=='grScreen') return;
+  const R=rangeOf(GR.off), L=rowsIn(R.from,R.to), t=dtoday(), pc=isPC();
+  const keep=window.scrollY;
+  let h=tabsHTML('mech');
+  h+=`<div class="gr-wk"><button type="button" class="gr-pr" data-off="-1">‹ 前の週</button><b>${rcMD(R.from)}〜${rcMD(R.to)}</b>${GR.off?'<button type="button" class="gr-pr" data-off="0">きょう</button>':''}<button type="button" class="gr-pr" data-off="1">次の週 ›</button></div>`;
+  if(GR.err) h+=`<div class="tl-warn" style="margin:6px 0">${esc(GR.err)}</div>`;
+  if(!L.length) h+=`<div class="card" style="text-align:center;color:var(--sub)">${GR.at?'この週の洗米の予定はありません':'読み込んでいます…'}</div>`;
+  else h+= pc?pcTable(L,t):phTable(L,t);
+  h+=`<div class="gr-lg"><span><i style="background:#e4f4e6"></i>目標どおり</span><span><i style="background:#fdefd8"></i>目標から0.5まで外れ</span><span><i style="background:#fde1de"></i>それより外れ</span><span><i style="background:#f0ebff"></i>✋手洗い</span><span>小さい数字＝昨年（R7BY）の同じ頃・同じ品種・同じ段</span></div>
+    <p class="tl-note">月日〜数量は洗米予定表から自動。日付を押すと変えられます（四段は🍶仕込みの四洗も一緒に）。${pc?'マスを離れたら保存します。':'行を押すと入力します。'}保存先：麹管理R8BY › 洗米吸水（麹・仕込カルテ・解析に出ます）</p>
+    <div id="grSheet"></div>`;
+  app.innerHTML=h;
+  grBind(L);
+  if(scroll){ const td=app.querySelector('.gr-today'); if(td) requestAnimationFrame(()=>{ const y=td.getBoundingClientRect().top+window.scrollY-90; window.scrollTo(0,Math.max(0,y)); }); }
+  else window.scrollTo(0,keep);
+}
+function valCells(r, L, i){
+  const a=L[i]||[null,null,null];
+  return {t:a[0]===null?'':tf(a[0]), k:a[1]===null?'':f1(a[1]), w:a[2]===null?'':f1(a[2])};
+}
+function phTable(L,t){
+  let h='<table class="gr-kt"><tr><th>順号</th><th>区分<br>段</th><th>銘柄<br>品種・精白</th><th>吸水<br>時間</th><th>吸水<br>歩合%</th><th>水温<br>℃</th><th>数量<br>kg</th></tr>', cur='';
+  L.forEach(r=>{
+    if(r._d!==cur){ cur=r._d; h+=`<tr class="gr-day ${cur===t?'gr-today':''}"><td colspan="7">${md(cur)}${cur===t?'　きょう':''}</td></tr>`; }
+    const hand=isHand(r), Ls=linesOf(r), p=prevOf(r), yd=danOf(r)==='四段'&&r._d!==r.date;
+    Ls.forEach((a,i)=>{ const v=valCells(r,Ls,i), c=cls(r,a[1]);
+      h+=`<tr class="gr-r ${hand?'hand':''}" data-k="${esc(r.key)}" data-i="${i}">${i===0?`<td class="no" rowspan="${Ls.length}">${esc(r.no)}</td><td class="kb" rowspan="${Ls.length}"><b class="${String(r.rice).indexOf('麹')>=0?'k':''}">${esc(r.rice)}</b>${esc(dsh(r.stage))}</td><td class="mg" rowspan="${Ls.length}">${esc(r.liquid||'')} <b>${esc(r.sym||'')}</b>${hand?' <span class="hm">✋手洗い</span>':''}<small>${esc(r.kind||'')} ${esc(r.ratio||'')}%</small>${yd?'<small class="yd">四段日程の日</small>':''}</td>`:''}`+
+        `<td class="in ${v.t?'':'e'}">${v.t||'分 秒'}</td><td class="in ${v.k?'':'e'} ${c}">${v.k?'<b>'+v.k+'</b>':'.'}${p?`<small>昨 ${f1(p.ky)}</small>`:''}</td><td class="in ${v.w?'':'e'}">${v.w||'.'}</td><td class="kg">${esc(String(r.kg||'').replace(/\B(?=(\d{3})+(?!\d))/g,','))}${Ls.length>1?circ[i]:''}</td></tr>`; });
+  });
+  return h+'</table>';
+}
+function pcTable(L,t){
+  let h='<table class="gr-pt"><tr><th style="width:96px">月日</th><th style="width:50px">順号<small>仕込番号</small></th><th>区分</th><th>段</th><th style="width:150px">銘柄<small>（記号）</small></th><th>米の品種</th><th>精白<small>(%)</small></th><th style="width:118px">吸水時間<small>(分・秒)</small></th><th style="width:96px">吸水歩合<small>(%)</small></th><th style="width:70px">水温<small>(℃)</small></th><th>数量<small>(kg)</small></th><th>備考</th></tr>', cur='';
+  L.forEach(r=>{
+    const hand=isHand(r), Ls=linesOf(r), p=prevOf(r), first=r._d!==cur, yd=danOf(r)==='四段'&&r._d!==r.date; if(first) cur=r._d;
+    Ls.forEach((a,i)=>{ const c=cls(r,a[1]), sec=a[0];
+      const mm=sec===null?'':Math.floor(sec/60), ss=sec===null?'':String(sec%60).padStart(2,'0');
+      h+=`<tr class="${first&&i===0?'top':''} ${hand?'hand':''} ${r._d===t&&first&&i===0?'gr-today':''}" data-k="${esc(r.key)}" data-i="${i}">`+
+        `<td class="dt">${i===0?(first?`<button type="button" class="gr-dt" data-gdate="${esc(r.key)}" title="この行の洗米日を変える">${md(r._d)}</button>`:`<button type="button" class="gr-dt sm" data-gdate="${esc(r.key)}" title="この行の洗米日を変える">📅</button>`):''}</td>`+
+        `<td class="no">${esc(r.no)}</td><td><b>${esc(r.rice)}</b></td><td>${esc(dsh(r.stage))}${!hand&&danOf(r)!=='四段'?`<button type="button" class="gr-dt sm" data-tohand="${esc(r.key)}" title="手洗いにする（手洗いタブで記録）">✋</button>`:''}</td><td class="lq">${esc(r.liquid||'')}<span>${esc(r.sym||'')}</span>${yd?'<small class="yd">四段日程</small>':''}</td><td>${esc(r.kind||'')}</td><td>${esc(r.ratio||'')}</td>`+
+        (hand?`<td colspan="3" class="hnd" data-hand="${esc(r.key)}">✋ ${a[1]!==null?`<b>${f1(a[1])}%</b>　${a[0]!==null?tf(a[0]):''}　${a[2]!==null?f1(a[2])+'℃':''}　`:''}手洗いタブで入力 ›</td>`:
+        `<td class="fx"><input class="gr-in s" data-f="m" inputmode="numeric" value="${mm}" placeholder="分">′<input class="gr-in s" data-f="s" inputmode="numeric" value="${ss}" placeholder="秒">″</td>`+
+        `<td class="fx ${c}"><input class="gr-in" data-f="k" inputmode="decimal" value="${a[1]===null?'':f1(a[1])}" placeholder=".">${p?`<small>昨${f1(p.ky)}</small>`:''}</td>`+
+        `<td class="fx"><input class="gr-in" data-f="w" inputmode="decimal" value="${a[2]===null?'':f1(a[2])}" placeholder="."></td>`)+
+        `<td><b>${esc(String(r.kg||'').replace(/\B(?=(\d{3})+(?!\d))/g,','))}</b>${Ls.length>1?circ[i]:''}</td>`+
+        `<td class="bk">${i===0?`<input class="gr-in bk" data-f="b" value="${esc(r.biko||'')}" placeholder="">`:''}</td></tr>`; });
+  });
+  return h+'</table>';
+}
+function rowByKey(k){ return GR.rows.find(x=>String(x.key)===String(k)); }
+function grBind(L){
+  app.querySelectorAll('[data-off]').forEach(b=>b.onclick=async()=>{ const o=+b.dataset.off; GR.off=o===0?0:GR.off+o; grRender(o===0); await grLoad(); grRender(o===0); });
+  app.querySelectorAll('[data-gdate]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const r=rowByKey(b.dataset.gdate); if(r) grDate(r); }));
+  app.querySelectorAll('[data-tohand]').forEach(b=>b.onclick=()=>{ const r=rowByKey(b.dataset.tohand); if(r) toHand(r); });
+  app.querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>{ const r=rowByKey(b.dataset.hand); if(r) openHand(r); });
+  /* スマホ：行を押すと入力窓 */
+  app.querySelectorAll('.gr-kt tr.gr-r').forEach(tr=>tr.onclick=()=>{ const r=rowByKey(tr.dataset.k); if(!r) return; if(isHand(r)) openHand(r); else grEdit(r, +tr.dataset.i); });
+  /* PC：マスに直接入力（離れたら保存） */
+  app.querySelectorAll('.gr-pt input.gr-in').forEach(inp=>{
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const all=[...app.querySelectorAll('.gr-pt input.gr-in')]; const n=all[all.indexOf(inp)+1]; if(n) n.focus(); } });
+    inp.addEventListener('change',()=>pcChange(inp));
+  });
+}
+/* 2026-12-03 泰広さん「手洗いに変更もできますか」：機械洗米の行を手洗いに。手洗いタブのその仕込・段を開き、そこで記録するとこの行は ✋手洗い になる */
+function toHand(r){ rcToast(`${r.no}号 ${danOf(r)} を手洗いで記録します（手洗いタブで1回ごとに入れると、この行は✋手洗いになります）`); openHand(r); }
+function openHand(r){ try{ if(typeof wrSel==='function') wrSel(r.no, danOf(r)); }catch(e){} grSwitch('hand'); }
+function pcChange(inp){
+  const tr=inp.closest('tr'), r=rowByKey(tr.dataset.k); if(!r) return; const i=+tr.dataset.i;
+  const f=inp.dataset.f;
+  if(f==='b'){ grSave(r,{biko:inp.value},`${r.no}号 ${danOf(r)} 備考`); return; }
+  const L=linesOf(r), a=L[i].slice();
+  if(f==='m'||f==='s'){ const m=tr.querySelector('[data-f="m"]').value.trim(), s=tr.querySelector('[data-f="s"]').value.trim();
+    if(m===''&&s==='') a[0]=null; else { const mn=gn(m)||0, sn=gn(s)||0; if(sn>=60){ rcToast('秒は0〜59で入れてください',true); return; } a[0]=Math.round(mn*60+sn); } }
+  if(f==='k'){ const v=gn(inp.value); if(inp.value.trim()!==''&&v===null){ rcToast('吸水歩合が数として読めません',true); return; }
+    if(v!==null&&(v<20||v>45)&&!confirm(`吸水歩合 ${v}% でよいですか？`)){ inp.value=a[1]===null?'':f1(a[1]); return; } a[1]=v===null?null:Math.round(v*10)/10;
+    const td=inp.closest('td'); td.classList.remove('c-ok','c-warn','c-ng'); const c=cls(r,a[1]); if(c) td.classList.add(c); }
+  if(f==='w'){ const v=gn(inp.value); if(inp.value.trim()!==''&&v===null){ rcToast('水温が数として読めません',true); return; } a[2]=v===null?null:Math.round(v*10)/10; }
+  L[i]=a; grSaveLines(r,L,true);
+}
+/* 回ごと → 洗米吸水の値 */
+function grSaveLines(r,L,stay){
+  const sec=avg(L.map(x=>x[0])), ky=avg(L.map(x=>x[1])), wt=avg(L.map(x=>x[2]));
+  const v={ shinseki:sec===null?'':Math.round(sec/60*100)/100, kyusui:ky===null?'':Math.round(ky*100)/100, suion:wt===null?'':Math.round(wt*10)/10,
+    lines: L.length>1?JSON.stringify(L.map(x=>[x[0]===null?'':x[0], x[1]===null?'':x[1], x[2]===null?'':x[2]])):'' };
+  const ch={}; ['shinseki','kyusui','suion','lines'].forEach(k=>{ if(String(v[k])!==String(r[k]??'')) ch[k]=v[k]; });
+  /* 四段：仕込みの四洗の日と洗米吸水の日が違えば一緒にそろえる */
+  if(danOf(r)==='四段'){ const d=effDate(r); if(d&&d!==r.date) ch.date=d; }
+  if(!Object.keys(ch).length) return;
+  const lab=`${r.no}号 ${danOf(r)}${L.length>1?'':''} ${ky===null?'':f1(ky)+'%'}`;
+  grSave(r,ch,lab,stay);
+}
+function grSave(r,values,label,stay){
+  Object.keys(values).forEach(k=>{ if(k==='date') r.date=values[k]; else r[k]=values[k]; });
+  lsSet('gr.rows',GR.rows);
+  recSaveBg({action:'genryo_save', key:r.key, values}, `原料処理 ${label}`);
+  if(!stay && app.dataset.mfg==='grScreen') grRender(false);
+}
+
+/* ---------- スマホの入力窓（リール） ---------- */
+const GH=40;
+function wheel(cls, list, w){ const pad='<div class="pad"></div><div class="pad"></div>'; return `<div class="gr-wh ${cls}" style="width:${w}px">${pad}${list.map(x=>`<div>${x}</div>`).join('')}${pad}</div>`; }
+function wheelInit(el, idx, onRead){
+  const paint=()=>{ const k=Math.round(el.scrollTop/GH); el.querySelectorAll('div:not(.pad)').forEach((c,j)=>{ const d=Math.abs(j-k); c.style.opacity=d===0?1:d===1?.5:.25; c.style.fontSize=d===0?'24px':'19px'; }); };
+  requestAnimationFrame(()=>{ el.scrollTop=idx*GH; paint(); onRead(); });
+  let t; el.addEventListener('scroll',()=>{ paint(); clearTimeout(t); t=setTimeout(onRead,80); },{passive:true});
+  el.querySelectorAll('div:not(.pad)').forEach((c,k)=>c.onclick=()=>el.scrollTo({top:k*GH,behavior:'smooth'}));
+}
+const MINS=Array.from({length:61},(_,i)=>i), SECS=Array.from({length:12},(_,i)=>i*5), KI=Array.from({length:21},(_,i)=>20+i), DEC=Array.from({length:10},(_,i)=>i), WI=Array.from({length:31},(_,i)=>i);
+function grEdit(r, i0){
+  const box=$('#grSheet'); if(!box) return;
+  const L=linesOf(r).map(x=>x.slice()); let i=Math.min(i0||0,L.length-1);
+  const p=prevOf(r), last=lastOf(r);
+  GR.edit={key:r.key};
+  const set={}; const draw=()=>{
+    const a=L[i], prevA=L[i-1]||null, lastL=last?linesOf(last)[0]:null;
+    /* 最初の位置：入っている値 → 前の回 → この前（今年）→ 昨年 → 目標 */
+    const sec=a[0]!==null?a[0]:(prevA&&prevA[0]!==null?prevA[0]:(lastL&&lastL[0]!==null?lastL[0]:600));
+    const t=tgtOf(r), kyv=a[1]!==null?a[1]:(prevA&&prevA[1]!==null?prevA[1]:(t?(t[0]+t[1])/2:(p?p.ky:30)));
+    const wtv=a[2]!==null?a[2]:(prevA&&prevA[2]!==null?prevA[2]:(lastL&&lastL[2]!==null?lastL[2]:12));
+    set.m=Math.min(60,Math.floor(sec/60)); set.s=Math.round((sec%60)/5); if(set.s>=12) set.s=11;
+    set.ki=Math.min(20,Math.max(0,Math.floor(kyv+1e-9)-20)); set.kd=Math.round((kyv-Math.floor(kyv+1e-9))*10)%10;
+    set.wi=Math.min(30,Math.max(0,Math.floor(wtv+1e-9))); set.wd=Math.round((wtv-Math.floor(wtv+1e-9))*10)%10;
+    const empty=a[0]===null&&a[1]===null&&a[2]===null;
+    box.innerHTML=`<div class="gr-bg"></div><div class="gr-sh">
+      <div class="gr-sh-h"><b>${esc(r.no)}号</b><span class="dan">${esc(r.rice)}・${esc(dsh(r.stage))}</span><b>${esc(r.liquid||'')} ${esc(r.sym||'')}</b><small>${esc(r.kind||'')}${esc(r.ratio||'')}%・${esc(r.kg||'')}kg</small><button type="button" class="gr-x">×</button></div>
+      ${L.length>1?`<div class="gr-lt">${L.map((_,j)=>`<button type="button" data-li="${j}" class="${j===i?'on':''}">${circ[j]}回目</button>`).join('')}</div>`:''}
+      <div class="gr-pk"><div class="gr-band"></div><div class="gr-fd t"></div><div class="gr-fd b"></div>
+        <span class="gr-col">${wheel('m',MINS,46)}<span class="u">分</span>${wheel('s',SECS.map(x=>String(x).padStart(2,'0')),46)}<span class="u">秒</span></span><span class="gr-sep"></span>
+        <span class="gr-col">${wheel('ki',KI,42)}<span class="dt">.</span>${wheel('kd',DEC,26)}<span class="u">%</span></span><span class="gr-sep"></span>
+        <span class="gr-col">${wheel('wi',WI,40)}<span class="dt">.</span>${wheel('wd',DEC,26)}<span class="u">℃</span></span></div>
+      <div class="gr-pv" id="grPv"></div>
+      <div class="gr-ref">目標 <b>${esc(tgtTxt(r)||'—')}</b>${p?`　｜　昨年の同じ頃（R7BY ${rcMD(p.date)} 仕${esc(p.no)} ${esc(p.kind)}${esc(p.ratio)}%）：<b>${f1(p.ky)}%</b>（浸漬${esc(p.mn)}分${p.wt!==''?'・水温'+esc(p.wt)+'℃':''}）`:''}${last?`<br>今年のこの前（${rcMD(effDate(last))} ${esc(last.no)}号 ${esc(danOf(last))}）：${f1(last.kyusui)}%${gn(last.shinseki)!==null?`（${tf(gn(last.shinseki)*60)}）`:''}`:''}${empty?'<br><span class="mut">リールは前の回・この前の値の位置で開きます（保存するまで記録されません）</span>':''}</div>
+      <div class="gr-row"><button type="button" class="btn gr-b" id="grDate">📅 ${md(effDate(r))}</button><button type="button" class="btn gr-b" id="grBiko">備考${r.biko?'✓':''}</button>${danOf(r)!=='四段'?'<button type="button" class="btn gr-b" id="grHand">✋ 手洗いにする</button>':''}${!empty?'<button type="button" class="btn gr-b" id="grClr" style="color:var(--ng)">消す</button>':''}<button type="button" class="btn p gr-ok" id="grOk">保存</button></div></div>`;
+    const pv=()=>{ const s=set.m*60+set.s*5, k=20+set.ki+set.kd/10, w=set.wi+set.wd/10, c=cls(r,k);
+      $('#grPv').innerHTML=`${tf(s)}　<b class="${c}">${k.toFixed(1)}%</b>　${w.toFixed(1)}℃${c==='c-ok'?'　<span class="ok">目標どおり</span>':c?`　<span class="ng">目標より${k<(tgtOf(r)||[0])[0]?'低い':'高い'}</span>`:''}`; };
+    const W=(c,k)=>wheelInit(box.querySelector('.gr-wh.'+c), set[k], ()=>{ set[k]=Math.round(box.querySelector('.gr-wh.'+c).scrollTop/GH); pv(); });
+    W('m','m'); W('s','s'); W('ki','ki'); W('kd','kd'); W('wi','wi'); W('wd','wd');
+    const close=()=>{ GR.edit=null; box.innerHTML=''; grRender(false); };
+    box.querySelector('.gr-x').onclick=close; box.querySelector('.gr-bg').onclick=close;
+    box.querySelectorAll('[data-li]').forEach(b=>b.onclick=()=>{ i=+b.dataset.li; draw(); });
+    $('#grDate').onclick=()=>{ GR.edit=null; box.innerHTML=''; grDate(r); };
+    $('#grBiko').onclick=()=>{ const v=prompt('備考',r.biko||''); if(v===null) return; grSave(r,{biko:v},`${r.no}号 ${danOf(r)} 備考`,true); draw(); };
+    const hb=$('#grHand'); if(hb) hb.onclick=()=>{ GR.edit=null; box.innerHTML=''; toHand(r); };
+    const clr=$('#grClr'); if(clr) clr.onclick=()=>{ if(!confirm(`${L.length>1?circ[i]+'回目の':''}吸水時間・吸水歩合・水温を消しますか？`)) return; L[i]=[null,null,null]; GR.edit=null; box.innerHTML=''; grSaveLines(r,L); };
+    $('#grOk').onclick=()=>{ const k=20+set.ki+set.kd/10;
+      L[i]=[set.m*60+set.s*5, Math.round(k*10)/10, Math.round((set.wi+set.wd/10)*10)/10];
+      if(L.length>1 && i<L.length-1 && L[i+1][1]===null){ grSaveLines(r,L,true); i++; draw(); return; }   /* ①を保存したら②へ */
+      GR.edit=null; box.innerHTML=''; grSaveLines(r,L); };
+  };
+  draw();
+}
+
+/* ---------- 日付を変える（四段は仕込みの四洗も） ---------- */
+function grDate(r){
+  const box=$('#grSheet'); if(!box) return;
+  const m=mOf(r.no), d0=effDate(r), t=dtoday(), yod=danOf(r)==='四段';
+  let s0=null; try{ s0=yod&&m&&typeof ydSch==='function'?ydSch(m):null; }catch(e){}
+  const D=[]; for(let k=-3;k<=10;k++) D.push(dadd(d0>t?t:d0,k));
+  let sel=d0, chain=true;
+  const draw=(msg)=>{
+    box.innerHTML=`<div class="gr-bg"></div><div class="gr-sh">
+      <div class="gr-sh-h"><b>${esc(r.no)}号 ${esc(danOf(r))} の洗米日</b><small>${esc(r.liquid||'')}・${esc(r.kg||'')}kg</small><button type="button" class="gr-x">×</button></div>
+      <div class="gr-ds">${D.map(d=>{ const x=dparse(d), w=x.getDay(); return `<button type="button" data-d="${d}" class="${d===sel?'on':''} ${d===d0?'now':''} ${w===0?'sun':w===6?'sat':''}">${x.getMonth()+1}/${x.getDate()}<small>（${WD[w]}）${d===d0?'いま':''}</small></button>`; }).join('')}</div>
+      ${yod&&s0?`<label class="gr-ch"><input type="checkbox" id="grChain" ${chain?'checked':''}> 四仕・四ア上（上槽）も一緒にずらす</label><div class="gr-sm">いまの四段日程：四洗 ${rcMD(s0.sen)} → 四仕 ${rcMD(s0.shi)} → ${s0.soe&&s0.soe===s0.alc?'四ア上':'四添'} ${rcMD(s0.soe||s0.alc)}（上槽 ${rcMD(s0.jo)}）</div>`:''}
+      ${!yod&&String(r.rice).indexOf('麹')>=0?'<div class="gr-sm">麹の引込・盛・出麹の日も一緒にずれます（麹管理の式）。</div>':''}
+      ${sel<t?'<div class="gr-sm ng">今日より前の日になります</div>':''}
+      <div class="yd-er" style="min-height:18px;color:var(--ng);font-size:12px">${esc(msg||'')}</div>
+      <div class="gr-row"><button type="button" class="btn gr-b" id="grDc">やめる</button><button type="button" class="btn p gr-ok" id="grDo" ${sel===d0?'disabled':''}>決定</button></div></div>`;
+    const close=()=>{ box.innerHTML=''; };
+    box.querySelector('.gr-x').onclick=close; box.querySelector('.gr-bg').onclick=close; $('#grDc').onclick=close;
+    box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ sel=b.dataset.d; draw(); });
+    const ch=$('#grChain'); if(ch) ch.onchange=()=>{ chain=ch.checked; };
+    $('#grDo').onclick=()=>{
+      if(sel===d0) return;
+      if(yod&&s0){ const e=grYodan(m,s0,sel,chain); if(e){ draw(e); return; } }
+      grSave(r,{date:sel},`${r.no}号 ${danOf(r)} 洗米日 ${rcMD(sel)}`,true);
+      rcToast(`${r.no}号 ${danOf(r)} の洗米日を ${md(sel)} にしました`);
+      box.innerHTML=''; grRender(false);
+    };
+  };
+  draw();
+}
+/* 四段：🍶仕込みの四段日程（四洗）も変える。仕込みの表の日程の窓と同じ保存のしかた */
+function grYodan(m,s0,d,chain){
+  try{
+    let s=chain?ydApply(m,'sen',d,s0,true):ydMove(m,s0,'sen',d);
+    if(typeof s==='string') return s.replace(/^err:/,'');
+    if(!s) return '日程を変えられませんでした';
+    const item={name:YD_SCH, kind:'日程', no:String(m.no), liquid:m.liquid||'', tank:String(m.tank||''), plan:s.soe||s.alc||s.shi||s.sen, memo:JSON.stringify({sen:s.sen||'', shi:s.shi||'', soe:s.soe||'', alc:s.alc||''})};
+    const keys=[['mw', ydLocal('mw', item)]];
+    const jo0=m.joso||jsPlan(m), joCh=!!(chain && s.jo && s.jo!==jo0);
+    if(joCh) keys.push(['rk', ydLocal('rk', {name:'上槽', no:String(m.no), liquid:m.liquid||'', tank:String(m.tank||''), plan:s.jo, memo:'計画 '+jsPlan(m)})]);
+    ydBg('日程', async()=>{
+      const it=(MW.items||[]).find(x=>!x.deleted&&x.name===YD_SCH&&String(x.no)===String(m.no)&&x.id);
+      mwKeep(await mwApi({action:'save', item:Object.assign({}, item, {id:it?it.id:''})})); ydReapply();
+      if(joCh){ const j=await ydSaveJo(m, s.jo); if(j&&j.calErr) rcToast('日程は保存しました（カレンダーに入れられませんでした：'+j.calErr+'）', true, 8000); ydReapply(); try{ jsApply(RC.state); }catch(e){} }
+      return true; }, keys);
+    if(joCh) rcToast(`${m.no}号の四段日程もずらしました（上槽 ${md(s.jo)}）`);
+    return '';
+  }catch(e){ return '四段の日程を変えられませんでした：'+String(e.message||e); }
+}
+
+/* ---------- ホームの札：きょうの機械洗米で吸水歩合が空の行 ---------- */
+function grHomeTag(){
+  try{
+    const t=dtoday(), now=new Date(), sun=now.getDay()===0;
+    if(now.getHours()<(sun?10:13)) return '';
+    const n=(GR.rows||[]).filter(r=>effDate(r)===t && !isHand(r) && linesOf(r).some(a=>a[1]===null)).length;
+    return n?`吸水 未入力${n}`:'';
+  }catch(e){ return ''; }
+}
+window.grHomeTag=grHomeTag;
+/* ホームを開いたときに、きょうの分を裏で読む（10分おき） */
+window.grPrefetch=async function(){
+  try{ if(GR.at && Date.now()-GR.at<600000) return; if(GR.off!==0) return;
+    await grLoad(true);
+    const b=document.getElementById('bGenryo'); if(!b) return;
+    const tg=grHomeTag(); let el=b.querySelector('.tg');
+    if(tg){ if(!el){ el=document.createElement('span'); el.className='tg'; b.appendChild(el); } el.textContent=tg; } else if(el) el.remove();
+  }catch(e){}
+};
+
+const st=document.createElement('style'); st.textContent=`
+.dp-ic .ico svg.gr-ic{width:42px;height:42px}
+body.pro .pro-nav .dp-ic .ico svg.gr-ic{width:20px;height:20px}
+.gr-tabs{display:flex;background:#ece7d9;border-radius:10px;padding:3px;margin:8px 0}
+.gr-tabs button{flex:1;border:0;background:none;font:inherit;font-size:13px;padding:7px 0;border-radius:8px;color:#555;cursor:pointer}
+.gr-tabs button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.gr-wk{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 6px;font-size:13px}
+.gr-wk b{font-size:14px;flex:1;text-align:center}
+.gr-pr{border:1px solid var(--line,#cfc8b4);background:#fff;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;color:inherit}
+table.gr-kt{border-collapse:collapse;width:100%;background:#fff;font-size:11px}
+table.gr-kt th{background:#efebe0;font-weight:700;font-size:9.5px;color:#333;padding:3px 1px;border:1px solid #cfc8b4;line-height:1.15;position:sticky;top:0;z-index:1}
+table.gr-kt td{border:1px solid #d8d2c2;padding:2px;height:36px;text-align:center;line-height:1.15}
+table.gr-kt tr.gr-day td{background:#2b3a4f;color:#fff;font-weight:700;font-size:12px;text-align:left;padding:4px 6px;height:auto;cursor:pointer}
+table.gr-kt tr.gr-day.gr-today td{background:#b4570e}
+table.gr-kt td.no{font-weight:800;font-size:14px}
+table.gr-kt td.kb b{display:block;font-size:12px}
+table.gr-kt td.kb .k,table.gr-pt .k{color:#2f6b25}
+table.gr-kt td.mg{text-align:left;font-size:10.5px}
+table.gr-kt td.mg small{display:block;color:#777;font-size:9.5px}
+table.gr-kt td.mg small.yd,table.gr-pt small.yd{color:#b4570e;font-weight:700}
+table.gr-kt td.in{background:#fffdf3;font-weight:700;font-size:12.5px}
+table.gr-kt td.in.e{color:#c4bfb2;font-weight:400}
+table.gr-kt td.in small{display:block;font-size:9px;color:#999;font-weight:400}
+table.gr-kt td.kg{font-weight:700;font-size:11px;white-space:nowrap}
+.gr-kt td.c-ok,.gr-pt td.c-ok{background:#e4f4e6!important}.gr-kt td.c-warn,.gr-pt td.c-warn{background:#fdefd8!important}.gr-kt td.c-ng,.gr-pt td.c-ng{background:#fde1de!important}
+.gr-kt td.c-ng b,.gr-pt td.c-ng input{color:var(--ng)}
+table.gr-kt tr.hand td{background:#f6f3ff}table.gr-kt tr.hand td.in{background:#f0ebff}
+.hm{display:inline-block;background:#6b4fc2;color:#fff;border-radius:4px;font-size:9px;padding:0 3px;font-weight:700;white-space:nowrap}
+table.gr-pt{border-collapse:collapse;width:100%;background:#fff;font-size:13px}
+table.gr-pt th{background:#efebe0;border:1px solid #9e9785;font-size:11.5px;padding:4px 3px;line-height:1.2;position:sticky;top:0;z-index:1}
+table.gr-pt th small{display:block;font-weight:400;font-size:9.5px;color:#666}
+table.gr-pt td{border:1px solid #c9c2ae;padding:0 4px;height:32px;text-align:center}
+table.gr-pt td.dt{text-align:left;white-space:nowrap;border-right:1px solid #9e9785}
+table.gr-pt tr.top td{border-top:2px solid #555}
+table.gr-pt tr.gr-today td.dt{background:#fbe3cc}
+table.gr-pt td.no{font-weight:800;font-size:16px}
+table.gr-pt td.lq{text-align:left}table.gr-pt td.lq span{float:right;font-weight:700}
+table.gr-pt td.fx{background:#fffdf3;white-space:nowrap}
+table.gr-pt td.fx small{color:#999;font-size:10px;margin-left:2px}
+table.gr-pt td.bk{text-align:left;min-width:150px}
+table.gr-pt td.hnd{color:#5a3fb0;font-size:12px;cursor:pointer;text-align:left}
+table.gr-pt tr.hand td{background:#f6f3ff}
+.gr-in{width:56px;border:1px solid transparent;background:transparent;font:inherit;font-weight:700;text-align:center;padding:3px 2px;border-radius:5px;color:inherit}
+.gr-in.s{width:30px}.gr-in.bk{width:100%;text-align:left;font-weight:400;font-size:12px}
+.gr-in:hover{border-color:#d8d2c2}.gr-in:focus{border-color:var(--blue,#0f8fd6);background:#fff;outline:0}
+.gr-dt{border:0;background:none;font:inherit;font-weight:700;cursor:pointer;color:inherit;padding:2px 0;text-decoration:underline dotted #999}
+.gr-dt.sm{font-size:12px;text-decoration:none;opacity:.45}.gr-dt.sm:hover{opacity:1}
+table.gr-kt tr.gr-day td{cursor:default}
+.gr-lg{display:flex;gap:10px;font-size:10.5px;color:#555;flex-wrap:wrap;margin-top:6px}
+.gr-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.gr-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:960}
+.gr-sh{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;background:#fff;border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));z-index:961;box-shadow:0 -6px 20px rgba(0,0,0,.18);max-height:90vh;overflow:auto}
+.gr-sh-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.gr-sh-h b{font-size:15px}.gr-sh-h small{color:var(--sub);font-size:11.5px}
+.gr-sh-h .dan{background:#f1e6c8;color:#6b4e00;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
+.gr-x{margin-left:auto;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--sub)}
+.gr-lt{display:flex;gap:6px;margin:0 0 6px}.gr-lt button{flex:1;border:1px solid #d6d0bf;background:#fff;border-radius:8px;padding:5px;font:inherit;font-size:13px}
+.gr-lt button.on{background:var(--navy,#1f3a5f);color:#fff;border-color:var(--navy,#1f3a5f)}
+.gr-pk{position:relative;display:flex;justify-content:center;align-items:center;height:200px;overflow:hidden;margin:2px 0}
+.gr-band{position:absolute;left:4px;right:4px;top:80px;height:40px;background:#f0f0f3;border-radius:9px;z-index:0}
+.gr-fd{position:absolute;left:0;right:0;height:80px;z-index:3;pointer-events:none}
+.gr-fd.t{top:0;background:linear-gradient(#fff,rgba(255,255,255,.4))}.gr-fd.b{bottom:0;background:linear-gradient(rgba(255,255,255,.4),#fff)}
+.gr-col{position:relative;z-index:1;display:flex;align-items:center}
+.gr-col .u{position:relative;z-index:2;font-size:13px;color:var(--sub);margin:0 3px 0 1px}
+.gr-col .dt{position:relative;z-index:2;font-size:22px;font-weight:700}
+.gr-sep{position:relative;z-index:2;width:1px;height:110px;background:#e2ddd0;margin:0 5px}
+.gr-wh{position:relative;z-index:1;height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.gr-wh::-webkit-scrollbar{display:none}
+.gr-wh div{height:40px;line-height:40px;scroll-snap-align:center;font-size:22px;font-weight:700;text-align:center;cursor:pointer}
+.gr-wh .pad{scroll-snap-align:none;cursor:default}
+.gr-pv{text-align:center;font-size:14px;margin:2px 0 6px}.gr-pv b{font-size:17px}.gr-pv .c-ok{color:var(--ok)}.gr-pv .c-warn{color:#b06a00}.gr-pv .c-ng{color:var(--ng)}
+.gr-pv .ok{color:var(--ok);font-size:12px}.gr-pv .ng{color:var(--ng);font-size:12px}
+.gr-ref{background:#f4f1e8;border-radius:10px;padding:7px 9px;font-size:12px;line-height:1.6;margin:0 0 10px}
+.gr-ref b{color:var(--navy,#1f3a5f)}.gr-ref .mut{color:var(--sub);font-size:11px}
+.gr-row{display:flex;gap:6px;flex-wrap:wrap}
+.gr-row .btn{margin:0;width:auto}.gr-b{flex:1 1 auto;font-size:13px;padding:10px 8px}.gr-ok{flex:2 1 120px}
+.gr-ds{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 8px}
+.gr-ds button{border:1px solid #d6d0bf;background:#fff;border-radius:8px;padding:5px 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:inherit}
+.gr-ds button small{display:block;font-size:9.5px;font-weight:400;color:var(--sub)}
+.gr-ds button.sun{color:#c62828}.gr-ds button.sat{color:#1565c0}
+.gr-ds button.now{border-color:#b4570e;background:#fff5ea}
+.gr-ds button.on{background:var(--navy,#1f3a5f);color:#fff;border-color:var(--navy,#1f3a5f)}.gr-ds button.on small{color:#dfe6ef}
+.gr-ch{display:block;font-size:13px;margin:4px 0}.gr-sm{font-size:11.5px;color:var(--sub);margin:2px 0}.gr-sm.ng{color:var(--ng)}
+`; document.head.appendChild(st);
+})();
+</script>
+<!-- /genryo1203 -->
 </body>
 </html>
