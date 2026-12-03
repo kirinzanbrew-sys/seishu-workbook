@@ -9769,6 +9769,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-03-2','🌾','米管理（洗米記録）','米管理に「💧洗米記録」を追加しました。kagayakiや少量の手洗いの洗米を、1回ごと（10kgなど）に浸漬時間・吸水%・調整後%で記録します。昨年の同じ時期・同じ段の記録を横に並べて見比べられます（比べる仕込はチップで変更）。目標は麹米34〜35%、掛米 酛30・添29・仲28・留27%で、目標内は緑・低いと青・高いと赤。保存するとその段の平均が麹管理の洗米吸水にも入ります。「仕○の履歴」タブで、その仕込の記録を紙の洗米記録表と同じ形で見られ、右（スマホは下）に前の年の仕込を並べます。'],
   ['2026-12-03-1','📱','Pad','Padで上の時計・電池の表示に隠れて「‹ 戻る」が押せなかったのを直しました。'],
   ['2026-12-02-5','🎍','濾過・火入（季節）・各種予定（年間）','年に1度の作業（初日の出・米づくり体験限定酒など）を入れられるようにしました。濾過・火入の上のアイコンの右に「🎍季節」（工程を押して予定日・済んだ日。日にちは未定のままでよく、あとから入れられます）。各種予定に「🎍年間」（10月〜9月の月の表）。14日前からホームの本日の予定の下に「あと○日」「日にち未定」の札が出ます。「来年もこの型で」で翌年の分を作れます。'],
   ['2026-12-02-4','🍶','仕込み','仕込みの表で「上槽済も表示」を押しても、表が1号に戻らず、見ていた仕込み番号の位置のままになりました（PCのホームも同じ）。'],
@@ -21359,5 +21360,341 @@ setTimeout(()=>{ try{ if(ST&&ST.token) mwLoad(false).then(()=>{ try{ if(ksnAlert
 .dp-chip1 .c.ksn-hc{cursor:pointer}.dp-chip1 .c.ksn-hc.ng{border-color:var(--ng);color:var(--ng);background:#fdeeee}`; document.head.appendChild(s); })();
 </script>
 <!-- /kisetsu1202 -->
+<!-- wr1203 -->
+<script>
+/* ================= 💧 洗米記録（手洗い：kagayaki・少量）2026-12-03 泰広さん指示 =================
+   見本 案2（今年｜昨年を1行ずつ横に並べる）に決定。米管理 › 💧洗米記録。
+   ・仕込 → 段（酛麹・酛掛・添麹・添掛・仲麹・仲掛・留麹・留掛）を選ぶと、今年の1回ごと（10kgなど）の 浸漬時間・吸水%（調整後）と、
+     昨年の同じ時期・同じ段の記録（自動で近い2本、チップで変更）を1行ずつ横に並べる。今年の空いたマスを押すと入力
+   ・目標：麹米 34〜35%、掛米 酛30・添29・仲28・留27（±0.5を目標内）。目標内＝緑、低い＝青、高い＝赤
+   ・記録先：Apps Script「製造ツール 共有データ」の表「洗米記録」（1仕込×1段で1行。回ごと＝JSON [[浸漬秒,吸水%,調整後%,kg],…]）
+     昨年（R7BY）と今期の紙の記録（2026-12-03 PDF）も同じ表に入れてある（年度＝R7BY など）
+   ・保存すると、その段の平均（米温・水温・浸漬分・吸水%・調整後%）を「麹管理R8BY › 洗米吸水」の同じ行にも入れる（kyusui_save。行が無い仕込は入れない）
+   場所：<!-- wr1203 --> ブロック（</body> の直前）。記録は 杜氏\生産本部製造ツール_米管理と出勤表.md */
+(function(){
+const WR_TABLE='洗米記録';
+const WR_DANS=['酛麹','酛掛','添麹','添掛','仲麹','仲掛','留麹','留掛'];
+const WR_TGT={酛麹:[34,35],添麹:[34,35],仲麹:[34,35],留麹:[34,35],酛掛:[29.5,30.5],添掛:[28.5,29.5],仲掛:[27.5,28.5],留掛:[26.5,27.5]};
+const WR_TGT_TXT={酛麹:'34〜35%',添麹:'34〜35%',仲麹:'34〜35%',留麹:'34〜35%',酛掛:'30%',添掛:'29%',仲掛:'28%',留掛:'27%'};
+const WR={ items: lsGet('wr.items', []), at:0, err:'', sel: lsGet('wr.sel', {no:'', dan:''}), cmp:{}, plan:{}, edit:null, tab:'rec', hc:{} };
+const byOf=d=>{ const y=+String(d).slice(0,4), m=+String(d).slice(5,7); return 'R'+((m>=7?y:y-1)-2018)+'BY'; };
+const curBY=()=>byOf(dtoday());
+const wrRows=x=>{ try{ const a=JSON.parse(x.rows||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+const tfmt=s=>{ if(s===''||s==null||isNaN(s)) return ''; s=Math.round(+s); return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0')+'″'; };
+const p1=v=>(v===''||v==null||isNaN(v))?'':(+v).toFixed(1);
+const num=v=>{ const n=pnum(String(v??'')); return n===null?null:n; };
+function cls(dan,p){ if(p===''||p==null||isNaN(p)) return ''; const t=WR_TGT[dan]; if(!t) return ''; return p<t[0]?'lo':p>t[1]?'hi':'in'; }
+async function wrApi(body){
+  if(typeof SHARED_URL==='undefined' || !SHARED_URL) throw new Error('記録先の設定がまだです');
+  body.table=WR_TABLE; body.who={ id:String(ST.id||''), name:String(ST.name||'') };
+  const r=await fetch(SHARED_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});
+  const j=await r.json();
+  if(!j||!j.ok) throw new Error((j&&/その表はありません/.test(j.error||''))?'サーバー側の更新（Apps Script「製造ツール 共有データ」の新バージョン）がまだです':((j&&j.error)||'受け取れませんでした'));
+  return j;
+}
+function wrKeep(j){ WR.items=(j.items||[]).filter(x=>!x.deleted); WR.at=Date.now(); WR.err=''; lsSet('wr.items', WR.items); }
+async function wrLoad(force){
+  if(!force && WR.at && Date.now()-WR.at<60000) return;
+  try{ wrKeep(await wrApi({action:'list'})); }catch(e){ WR.err=String(e.message||e); }
+}
+/* その仕込の洗米の予定（麹管理R8BY › 洗米吸水 の行）。段→{date,key,row} */
+async function wrPlan(no){
+  if(!no || WR.plan[no]) return WR.plan[no]||null;
+  try{ const x=await recApi({action:'koji_today', date:'1900-01-01', no:String(no)},40000);
+    const P={}; ((x&&x.wash)||[]).forEach(w=>{ const st=String(w.stage||'').replace('酒母','酛'), kb=/麹/.test(String(w.rice||''))?'麹':'掛'; const dan=st.charAt(0)+kb; if(WR_DANS.includes(dan)) P[dan]=w; });
+    WR.plan[no]=P; }catch(e){ WR.plan[no]=null; }
+  return WR.plan[no];
+}
+function master(){ return ((RC.state&&RC.state.master)||[]); }
+function mOf(no){ return master().find(m=>String(m.no)===String(no))||null; }
+function isKaga(m){ return m && /kagayaki|輝/i.test(String(m.liquid||'')+String(m.sym||'')); }
+/* 選べる仕込：今年度の記録がある仕込＋kagayaki（酛立が前60日〜先40日）。kagayaki を先に */
+function cands(){
+  const by=curBY(), t=dtoday(), set=new Map();
+  WR.items.filter(x=>x.kind===by).forEach(x=>set.set(String(x.no),1));
+  master().forEach(m=>{ if(isKaga(m) && m.motodate && m.motodate>=dadd(t,-60) && m.motodate<=dadd(t,40)) set.set(String(m.no),1); });
+  return [...set.keys()].sort((a,b)=>(+a)-(+b));
+}
+function itemOf(by,no,dan){ return WR.items.find(x=>x.kind===by && String(x.no)===String(no) && x.name===dan)||null; }
+function dayDiff(a,b){ return Math.abs((dparse(a)-dparse(b))/86400000); }
+/* 比べる候補：前の年度の同じ段。日付（1年ずらし）が近い順。品種が違うと後ろへ */
+function cmpCands(dan, baseDate, rice){
+  const by=curBY();
+  return WR.items.filter(x=>x.name===dan && x.kind!==by && x.date)
+    .map(x=>{ const yd=+String(x.date).slice(0,4)+ (+by.slice(1,-2)-(+String(x.kind).slice(1,-2))); const shifted=yd+String(x.date).slice(4); return {x, d:dayDiff(shifted,baseDate)+((rice&&x.rice&&x.rice!==rice)?60:0)}; })
+    .sort((a,b)=>a.d-b.d).map(o=>o.x);
+}
+function wrToast(t,warn){ if(typeof rcToast==='function') rcToast(t,warn,warn?8000:2500); else if(warn) alert(t); }
+
+/* ---------- 画面 ---------- */
+async function wrScreen(){
+  head('洗米記録','手洗い（kagayaki・少量）の吸水歩合');
+  app.dataset.mfg='wrScreen';
+  const first=!WR.at;
+  if(first && !WR.items.length) app.innerHTML='<div class="card" style="margin-top:14px;text-align:center;color:var(--sub)">読み込んでいます…</div>';
+  else wrRender();
+  await Promise.all([wrLoad(), recState()]);
+  if(app.dataset.mfg!=='wrScreen') return;
+  const no=WR.sel.no || cands()[0] || '';
+  if(no){ await wrPlan(no); }
+  if(app.dataset.mfg==='wrScreen' && !WR.edit) wrRender();
+}
+window.wrScreen=wrScreen;
+function defDan(no){
+  const by=curBY(), P=WR.plan[no]||{}, t=dtoday();
+  const up=WR_DANS.find(d=>P[d] && String(P[d].date)>=t && !wrRows(itemOf(by,no,d)||{}).length);
+  if(up) return up;
+  const done=WR_DANS.filter(d=>wrRows(itemOf(by,no,d)||{}).length); return done.length?done[done.length-1]:'酛麹';
+}
+function wrRender(){
+  const by=curBY(), cs=cands();
+  let no=String(WR.sel.no||''); if(!no) no=cs[0]||'';
+  if(no && !cs.includes(no)) cs.push(no);
+  const m=mOf(no), P=WR.plan[no]||{};
+  let dan=WR.sel.dan && WR_DANS.includes(WR.sel.dan) ? WR.sel.dan : defDan(no);
+  WR.sel={no,dan}; lsSet('wr.sel',WR.sel);
+  const it=itemOf(by,no,dan), rows=it?wrRows(it):[];
+  const rice=(it&&it.rice)||(P[dan]?(P[dan].kind+(P[dan].ratio?P[dan].ratio+'%':'')):'')||(m?(/麹/.test(dan)?m.kome:m.kake):'');
+  const base=(it&&it.date)||(P[dan]&&P[dan].date)||dtoday();
+  const all=cmpCands(dan, base, '');
+  const key=no+'_'+dan; if(!WR.cmp[key]) WR.cmp[key]=all.slice(0,2).map(x=>x.id);
+  const C=WR.cmp[key].map(id=>WR.items.find(x=>x.id===id)).filter(Boolean);
+  const tg=WR_TGT_TXT[dan];
+  let h='';
+  if(WR.err) h+=`<div class="tl-warn" style="margin:8px 0">${esc(WR.err)}</div>`;
+  /* 仕込 */
+  h+=`<div class="wr-chips">${cs.map(n=>{ const mm=mOf(n); return `<button class="wr-chip ${n===no?'on':''}" data-no="${esc(n)}">仕${esc(n)}<small>${esc(mm?String(mm.liquid||''):'')}</small></button>`; }).join('')}
+    <select class="wr-oth" id="wrOth"><option value="">他の仕込…</option>${master().map(x=>`<option value="${esc(x.no)}">${esc(x.no)}号 ${esc(x.liquid||'')}</option>`).join('')}</select></div>`;
+  if(!no){ app.innerHTML=h+'<div class="card">仕込を選んでください。</div>'; wrBind(); return; }
+  /* 記録する｜履歴（2026-12-03 泰広さん：履歴は紙の洗米記録表と同じ形（見本 案4）） */
+  h+=`<div class="wr-tabs"><button data-tab="rec" class="${WR.tab!=='hist'?'on':''}">記録する</button><button data-tab="hist" class="${WR.tab==='hist'?'on':''}">仕${esc(no)}の履歴</button></div>`;
+  if(WR.tab==='hist'){ app.innerHTML=h+wrHist(no); wrBind(); return; }
+  /* 段 */
+  h+=`<div class="wr-chips">${WR_DANS.map(d=>{ const x=itemOf(by,no,d), n=x?wrRows(x).length:0, pd=(x&&x.date)||(P[d]&&P[d].date); return `<button class="wr-chip dan ${d===dan?'on':''}" data-dan="${d}">${d}${n?' <b>✓</b>':''}<small>${pd?rcMD(pd):''}</small></button>`; }).join('')}</div>`;
+  /* 見出し */
+  const rt=it?it.rt:'', wt=it?it.wt:'';
+  const tOpt=(v)=>`<option value="">—</option>`+Array.from({length:31},(_,i)=>i).map(i=>`<option ${String(v)===String(i)?'selected':''}>${i}</option>`).join('')+(v!==''&&v!=null&&!Number.isInteger(+v)?`<option selected>${esc(v)}</option>`:'');
+  h+=`<div class="wr-hd"><b>${esc(dan)}</b><span class="wr-rice">${esc(rice||'')}</span><span class="wr-tg">目標 ${tg}</span></div>
+    <div class="wr-kv"><label>洗米日 <input type="date" id="wrDate" value="${esc((it&&it.date)||(P[dan]&&P[dan].date)||dtoday())}"></label>
+      <label>米温 <select id="wrRt">${tOpt(rt)}</select>℃</label><label>水温 <select id="wrWt">${tOpt(wt)}</select>℃</label></div>`;
+  /* 比べる */
+  h+=`<div class="wr-cmpsel"><span>比べる：</span>${all.slice(0,6).map(x=>`<button class="wr-chip sm ${WR.cmp[key].includes(x.id)?'on':''}" data-cmp="${esc(x.id)}">仕${esc(x.no)}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD(x.date)}</small></button>`).join('')||'<span class="muted">前の年の同じ段の記録がありません</span>'}</div>`;
+  /* 表 */
+  const n=Math.max(rows.length+1, ...C.map(x=>wrRows(x).length), 3);
+  const cell=(r,d,me)=>{ if(!r) return me?'':'<td class="sep"></td><td></td>'; const c=cls(d,r[1]); return `<td class="${me?'me':'sep'}">${tfmt(r[0])}${r[3]!==''&&r[3]!=null&&r[3]!==10?`<i>${esc(r[3])}kg</i>`:''}</td><td class="${me?'me ':''}${c} p">${p1(r[1])||'<span class="muted">—</span>'}${r[2]!==''&&r[2]!=null?`<i class="${cls(d,r[2])}">→${p1(r[2])}</i>`:''}</td>`; };
+  h+=`<div class="wr-tw"><table class="wr-t"><tr><th></th><th class="me" colspan="2">今年 仕${esc(no)}<br><small>${rcMD((it&&it.date)||(P[dan]&&P[dan].date))} 米${esc(rt||'—')} 水${esc(wt||'—')}</small></th>${C.map(x=>`<th colspan="2">${esc(String(x.kind))} 仕${esc(x.no)}<br><small>${rcMD(x.date)} 米${esc(x.rt||'—')} 水${esc(x.wt||'—')}</small></th>`).join('')}</tr>
+    <tr><th></th><th class="me">浸漬</th><th class="me">吸水%</th>${C.map(()=>'<th>浸漬</th><th>吸水%</th>').join('')}</tr>`;
+  for(let i=0;i<n;i++){
+    const r=rows[i];
+    const me = r ? `<td class="me tap" data-i="${i}">${tfmt(r[0])}${r[3]!==''&&r[3]!=null&&+r[3]!==10?`<i>${esc(r[3])}kg</i>`:''}</td><td class="me tap p ${cls(dan,r[1])}" data-i="${i}">${p1(r[1])||'—'}${r[2]!==''&&r[2]!=null?`<i class="${cls(dan,r[2])}">→${p1(r[2])}</i>`:''}</td>`
+      : (i===rows.length ? `<td class="me add" colspan="2" data-i="${i}">＋ ${i+1}回目</td>` : `<td class="me"></td><td class="me"></td>`);
+    h+=`<tr><td class="n">${i+1}</td>${me}${C.map(x=>{ const rr=wrRows(x)[i]; return rr?`<td class="sep">${tfmt(rr[0])}</td><td class="p ${cls(dan,rr[1])}">${p1(rr[1])||'—'}${rr[2]!==''&&rr[2]!=null?`<i class="${cls(dan,rr[2])}">→${p1(rr[2])}</i>`:''}</td>`:'<td class="sep"></td><td></td>'; }).join('')}</tr>`;
+  }
+  const av=a=>{ const v=a.map(r=>r[1]).filter(v=>v!==''&&v!=null&&!isNaN(v)); return v.length?(v.reduce((s,x)=>s+ +x,0)/v.length):null; };
+  const kg=a=>a.reduce((s,r)=>s+(+r[3]||0),0);
+  h+=`<tr class="sum"><td class="n">計</td><td class="me">${kg(rows)?kg(rows)+'kg':''}</td><td class="me p ${cls(dan,av(rows))}">${av(rows)!=null?'平均'+p1(av(rows)):''}</td>${C.map(x=>{ const a=wrRows(x); return `<td class="sep">${kg(a)?kg(a)+'kg':''}</td><td class="p ${cls(dan,av(a))}">${av(a)!=null?'平均'+p1(av(a)):''}</td>`; }).join('')}</tr></table></div>`;
+  h+=`<div class="wr-lg"><span><i class="in"></i>目標内</span><span><i class="lo"></i>低い</span><span><i class="hi"></i>高い</span><span>→ は調整後</span></div>`;
+  if(it&&it.memo) h+=`<div class="wr-memo">📝 ${esc(it.memo)}</div>`;
+  h+=`<button class="btn" id="wrMemo" style="margin-top:6px;font-size:13px">📝 メモ${it&&it.memo?'を直す':'を書く'}</button>`;
+  /* 同じ段のほかの記録 */
+  const oth=all.filter(x=>!WR.cmp[key].includes(x.id));
+  if(oth.length){
+    const rng=(a,f)=>{ const v=a.map(f).filter(v=>v!==''&&v!=null&&!isNaN(v)); if(!v.length) return '—'; const lo=Math.min(...v), hi=Math.max(...v); return lo===hi?String(lo):lo+'〜'+hi; };
+    h+=`<div class="mf-sec" style="margin-top:14px">同じ段のほかの記録<span>押すと上の表に並べる</span></div><div class="card wr-oth-l">`+oth.slice(0,10).map(x=>{ const a=wrRows(x); const t=rng(a,r=>r[0]); const tt=t==='—'?'—':t.split('〜').map(s=>tfmt(+s)).join('〜'); return `<button class="wr-ol" data-cmp="${esc(x.id)}"><b>${esc(String(x.kind))} 仕${esc(x.no)}</b> ${rcMD(x.date)} 米${esc(x.rt||'—')}・水${esc(x.wt||'—')}℃<span>${tt} → <b class="${cls(dan,av(a))}">${rng(a,r=>r[1]===''||r[1]==null?null:+(+r[1]).toFixed(1))}</b></span></button>`; }).join('')+`</div>`;
+  }
+  /* 次の段 */
+  const nd=WR_DANS[WR_DANS.indexOf(dan)+1];
+  if(nd){
+    const pd=P[nd]&&P[nd].date, nb=pd||dadd(base,1), nc=cmpCands(nd, nb, '').slice(0,2);
+    if(nc.length){
+      h+=`<div class="mf-sec" style="margin-top:14px">次の段 ${nd}<span>${pd?'予定 '+rcMD(pd):''}</span></div><div class="wr-tw"><table class="wr-t sm"><tr><th></th>${nc.map(x=>`<th colspan="2">${esc(String(x.kind))} 仕${esc(x.no)} ${rcMD(x.date)}<br><small>米${esc(x.rt||'—')} 水${esc(x.wt||'—')}</small></th>`).join('')}</tr>`;
+      const nn=Math.min(4, Math.max(...nc.map(x=>wrRows(x).length)));
+      for(let i=0;i<nn;i++) h+=`<tr><td class="n">${i+1}</td>${nc.map(x=>{ const rr=wrRows(x)[i]; return rr?`<td class="sep">${tfmt(rr[0])}</td><td class="p ${cls(nd,rr[1])}">${p1(rr[1])}</td>`:'<td class="sep"></td><td></td>'; }).join('')}</tr>`;
+      h+=`</table></div><button class="btn" id="wrNext" style="margin-top:6px;font-size:13px">${nd} を開く ›</button>`;
+    }
+  }
+  app.innerHTML=h+`<div id="wrSheet"></div>`;
+  wrBind();
+}
+/* ---------- 履歴：紙の洗米記録表と同じ形（月日・区分・米温・水温・浸漬時間・浸漬%・調整後・数量・備考）。右（スマホは下）に前の年の仕込 ---------- */
+function wrPaper(by,no){
+  const its=WR_DANS.map(d=>itemOf(by,no,d)).filter(Boolean).sort((a,b)=>String(a.date).localeCompare(String(b.date))||WR_DANS.indexOf(a.name)-WR_DANS.indexOf(b.name));
+  let t=`<table class="wr-pp"><tr><th>月日</th><th>区分</th><th>米温</th><th>水温</th><th>浸漬時間</th><th>浸漬%</th><th>調整後</th><th>数量</th><th>備考</th></tr>`;
+  if(!its.length) t+=`<tr><td colspan="9" style="color:var(--sub)">まだ記録がありません</td></tr>`;
+  its.forEach(x=>{ const a=wrRows(x); (a.length?a:[['','','','']]).forEach((r,i)=>{
+    t+=`<tr class="${i===0?'g':''}"${by===curBY()?` data-go="${esc(x.name)}"`:''}><td>${i===0?rcMD(x.date):''}</td><td>${i===0?esc(x.name):''}</td><td>${i===0?esc(x.rt||''):''}</td><td>${i===0?esc(x.wt||''):''}</td><td>${tfmt(r[0])||(i>0&&r[1]!==''?'〃':'')}</td><td class="p ${cls(x.name,r[1])}">${p1(r[1])}</td><td class="${cls(x.name,r[2])}">${p1(r[2])}</td><td>${esc(r[3]??'')}</td><td class="bk">${i===0?esc(x.memo||''):''}</td></tr>`; }); });
+  return t+'</table>';
+}
+function wrHist(no){
+  const by=curBY(), m=mOf(no), mine=WR_DANS.map(d=>itemOf(by,no,d)).filter(Boolean);
+  const d0=(mine.find(x=>x.name==='酛麹')||mine[0]||{}).date||(((WR.plan[no]||{})['酛麹'])||{}).date||dtoday();
+  const past=[...new Map(cmpCands('酛麹',d0,'').concat(WR.items.filter(x=>x.kind!==by)).map(x=>[x.kind+'_'+x.no,x])).values()];
+  if(!WR.hc[no] && past[0]) WR.hc[no]=past[0].kind+'_'+past[0].no;
+  const [pb,pn]=String(WR.hc[no]||'_').split('_');
+  const f=mine[0]||{}, pf=WR.items.find(x=>x.kind===pb&&String(x.no)===pn)||{};
+  const tt=(n,rice,ys,lab)=>`<div class="wr-ptt"><b>洗米記録表</b><span>仕${esc(n)}号</span><span>${esc(rice||'')}</span><span>${esc(ys||'')}</span><span class="r">${lab}</span></div>`;
+  return `<div class="wr-pw"><div class="wr-paper">${tt(no,f.rice||(m&&m.kome)||'',f.yeast||(m&&m.yeast)||'',by+'（今年）')}<div class="wr-tw">${wrPaper(by,no)}</div><div class="wr-pn">行を押すとその段を記録します</div></div>
+    <div class="wr-paper ly">${tt(pn,pf.rice,pf.yeast,esc(pb)+'（比べる）')}<div class="wr-chips">${past.slice(0,8).map(x=>`<button class="wr-chip sm ${WR.hc[no]===x.kind+'_'+x.no?'on':''}" data-hc="${esc(x.kind+'_'+x.no)}">仕${esc(x.no)}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD((WR.items.find(y=>y.kind===x.kind&&y.no===x.no&&y.name==='酛麹')||x).date)}</small></button>`).join('')}</div><div class="wr-tw">${pb?wrPaper(pb,pn):''}</div></div></div>`;
+}
+function wrBind(){
+  app.querySelectorAll('.wr-tabs [data-tab]').forEach(b=>b.onclick=()=>{ WR.tab=b.dataset.tab; wrRender(); });
+  app.querySelectorAll('.wr-pp tr[data-go]').forEach(tr=>tr.onclick=()=>{ WR.tab='rec'; WR.sel.dan=tr.dataset.go; wrRender(); window.scrollTo(0,0); });
+  app.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>{ WR.hc[WR.sel.no]=b.dataset.hc; wrRender(); });
+  app.querySelectorAll('.wr-chip[data-no]').forEach(b=>b.onclick=async()=>{ WR.sel={no:b.dataset.no,dan:''}; wrRender(); await wrPlan(b.dataset.no); WR.sel.dan=''; if(app.dataset.mfg==='wrScreen') wrRender(); });
+  const o=$('#wrOth'); if(o) o.onchange=async()=>{ if(!o.value) return; WR.sel={no:o.value,dan:''}; await wrPlan(o.value); wrRender(); };
+  app.querySelectorAll('.wr-chip[data-dan]').forEach(b=>b.onclick=()=>{ WR.sel.dan=b.dataset.dan; wrRender(); });
+  app.querySelectorAll('[data-cmp]').forEach(b=>b.onclick=()=>{ const key=WR.sel.no+'_'+WR.sel.dan, a=WR.cmp[key]||[], id=b.dataset.cmp;
+    WR.cmp[key]= a.includes(id) ? a.filter(x=>x!==id) : (a.length>=3 ? a.slice(1).concat(id) : a.concat(id)); wrRender(); });
+  app.querySelectorAll('.wr-t td[data-i]').forEach(td=>td.onclick=()=>wrEdit(+td.dataset.i));
+  const nx=$('#wrNext'); if(nx) nx.onclick=()=>{ WR.sel.dan=WR_DANS[WR_DANS.indexOf(WR.sel.dan)+1]; wrRender(); window.scrollTo(0,0); };
+  const hd=async(f,v)=>{ const it=wrItem(); it[f]=v; await wrSave(it); };
+  const dt=$('#wrDate'); if(dt) dt.onchange=()=>hd('date',dt.value);
+  const r1=$('#wrRt'); if(r1) r1.onchange=()=>hd('rt',r1.value);
+  const w1=$('#wrWt'); if(w1) w1.onchange=()=>hd('wt',w1.value);
+  const mm=$('#wrMemo'); if(mm) mm.onclick=async()=>{ const it=wrItem(); const t=prompt('メモ',it.memo||''); if(t===null) return; it.memo=t; await wrSave(it); };
+}
+/* 今の仕込・段の記録（無ければ作る：まだ保存しない） */
+function wrItem(){
+  const by=curBY(), {no,dan}=WR.sel, P=WR.plan[no]||{}, m=mOf(no);
+  let it=itemOf(by,no,dan);
+  if(!it){ const w=P[dan];
+    it={ id:`wr_${by}_${no}_${dan}`, name:dan, kind:by, no:String(no), liquid:(m&&m.liquid)||'', rice:w?(String(w.kind||'')+(w.ratio?w.ratio+'%':'')):(m?(/麹/.test(dan)?m.kome:m.kake):''),
+      date:(w&&w.date)||dtoday(), rt:'', wt:'', rows:'[]', yeast:(m&&m.yeast)||'', memo:'' };
+    WR.items.push(it); }
+  return it;
+}
+async function wrSave(it, msg){
+  lsSet('wr.items', WR.items); if(!WR.edit) wrRender();
+  try{
+    wrKeep(await wrApi({action:'save', item:{ id:it.id, name:it.name, kind:it.kind, no:it.no, liquid:it.liquid, rice:it.rice, date:it.date, rt:it.rt, wt:it.wt, rows:it.rows, yeast:it.yeast, memo:it.memo }}));
+    wrToast(msg||`仕${it.no} ${it.name} を保存しました`);
+    wrKyusui(it);
+  }catch(e){ wrToast(`保存できませんでした：${String(e.message||e)}（もう一度保存してください）`,true); }
+  if(app.dataset.mfg==='wrScreen' && !WR.edit) wrRender();
+}
+/* 麹管理R8BY › 洗米吸水 の同じ行に、その段の平均を入れる */
+function wrKyusui(it){
+  try{
+    if(it.kind!==curBY()) return;
+    const w=(WR.plan[it.no]||{})[it.name]; if(!w||!w.key) return;
+    const a=wrRows(it), avg=f=>{ const v=a.map(f).filter(v=>v!==''&&v!=null&&!isNaN(v)).map(Number); return v.length?Math.round(v.reduce((s,x)=>s+x,0)/v.length*100)/100:''; };
+    const values={ kometemp:it.rt===''?'':it.rt, suion:it.wt===''?'':it.wt, shinseki:(()=>{ const s=avg(r=>r[0]); return s===''?'':Math.round(s/6)/10; })(), kyusui:avg(r=>r[1]), chosei:avg(r=>r[2]) };
+    const ch={}; Object.keys(values).forEach(k=>{ if(String(values[k])!==String(w[k]??'')) ch[k]=values[k]; });
+    if(!Object.keys(ch).length) return;
+    Object.assign(w,ch);
+    if(typeof recSaveBg==='function') recSaveBg({action:'kyusui_save',key:w.key,values:ch},`洗米 ${w.stage}${w.no}`,true);
+    else recApi({action:'kyusui_save',key:w.key,values:ch}).catch(()=>{});
+  }catch(e){}
+}
+/* ---------- 1回分の入力（下から出る窓） ---------- */
+function wrEdit(i){
+  const it=wrItem(), a=wrRows(it), prev=a[i-1]||a[a.length-1], r=a[i]||[prev?prev[0]:'', '', '', prev?prev[3]:10];
+  const sec=r[0]===''||r[0]==null?null:+r[0];
+  const mm=sec==null?'':Math.floor(sec/60), ss=sec==null?'':sec%60;
+  const box=$('#wrSheet'); if(!box) return;
+  WR.edit={i};
+  const opt=(a,v)=>a.map(x=>`<option value="${x}" ${String(v)===String(x)?'selected':''}>${x}</option>`).join('');
+  const tg=WR_TGT_TXT[it.name];
+  box.innerHTML=`<div class="wr-bg"></div><div class="wr-sh">
+    <div class="wr-sh-h"><b>仕${esc(it.no)} ${esc(it.name)}　${i+1}回目</b><span class="wr-tg">目標 ${tg}</span><button class="wr-x" id="wrX">×</button></div>
+    <div class="wr-f"><span>浸漬時間</span><select id="wrM"><option value="">—</option>${opt(Array.from({length:31},(_,k)=>k),mm)}</select>分<select id="wrS"><option value="">—</option>${opt(Array.from({length:12},(_,k)=>k*5),ss)}</select>秒</div>
+    <div class="wr-f"><span>吸水%</span><button class="wr-pm" data-f="wrP" data-d="-0.1">−</button><input id="wrP" inputmode="decimal" value="${esc(p1(r[1]))}" placeholder="例 34.5"><button class="wr-pm" data-f="wrP" data-d="0.1">＋</button></div>
+    <div class="wr-f"><span>調整後%</span><button class="wr-pm" data-f="wrA" data-d="-0.1">−</button><input id="wrA" inputmode="decimal" value="${esc(p1(r[2]))}" placeholder="あれば"><button class="wr-pm" data-f="wrA" data-d="0.1">＋</button></div>
+    <div class="wr-f"><span>数量</span><select id="wrK"><option value="">—</option>${opt([3,4,5,6,7,8,9,10,11,12,13,14,15,20],r[3])}</select>kg</div>
+    <div id="wrHint" class="wr-hint"></div>
+    <button class="btn p" id="wrOk">保存</button>
+    ${a[i]?'<button class="btn" id="wrDel" style="margin-top:6px;color:var(--ng)">この回を消す</button>':''}</div>`;
+  const P=$('#wrP'), A=$('#wrA');
+  const hint=()=>{ const v=num(P.value), c=cls(it.name,v); $('#wrHint').innerHTML=v==null?'':`<span class="${c}">${c==='in'?'目標内':c==='lo'?'目標より低い':'目標より高い'}</span>`; P.className=c; };
+  P.oninput=hint; hint();
+  box.querySelectorAll('.wr-pm').forEach(b=>b.onclick=()=>{ const el=$('#'+b.dataset.f); let v=num(el.value); if(v==null) v=num(P.value)||(WR_TGT[it.name]||[30])[0]; el.value=(Math.round((v+ +b.dataset.d)*10)/10).toFixed(1); hint(); });
+  const close=()=>{ WR.edit=null; box.innerHTML=''; wrRender(); };
+  $('#wrX').onclick=close; box.querySelector('.wr-bg').onclick=close;
+  $('#wrOk').onclick=async()=>{
+    const m=$('#wrM').value, s=$('#wrS').value;
+    const t=(m===''&&s==='')?'':(+(m||0))*60+(+(s||0));
+    const p=num(P.value), ad=num(A.value), k=$('#wrK').value;
+    if(p===null && P.value.trim()!==''){ wrToast('吸水%が数として読めません',true); return; }
+    if(p!==null && (p<20||p>45) && !confirm(`吸水 ${p}% でよいですか？`)) return;
+    const row=[t, p===null?'':Math.round(p*10)/10, ad===null?'':Math.round(ad*10)/10, k===''?'':+k];
+    const b=wrRows(it); b[i]=row; for(let j=0;j<b.length;j++) if(!b[j]) b[j]=['','','',''];
+    it.rows=JSON.stringify(b);
+    WR.edit=null; box.innerHTML='';
+    await wrSave(it, `仕${it.no} ${it.name} ${i+1}回目 ${p===null?'':p1(p)+'%'} を保存しました`);
+  };
+  const d=$('#wrDel'); if(d) d.onclick=async()=>{ if(!confirm(`${i+1}回目を消しますか？`)) return; const b=wrRows(it); b.splice(i,1); it.rows=JSON.stringify(b); WR.edit=null; box.innerHTML=''; await wrSave(it, `${i+1}回目を消しました`); };
+}
+/* ---------- 米管理の入口にカードを足す ---------- */
+const rs=window.riceScreen;
+if(typeof rs==='function'){
+  window.riceScreen=function(...a){ const r=rs.apply(this,a);
+    try{ const z=$('#bPdf'); if(z && !$('#bWr')){ z.insertAdjacentHTML('afterend', z.outerHTML.replace('id="bPdf"','id="bWr"').replace(/>📄</,'>💧<').replace(/<div class="nm">[^<]*<\/div>/,'<div class="nm">洗米記録</div>').replace(/<div class="ds">[^<]*<\/div>/,'<div class="ds">手洗い（kagayaki・少量）の吸水歩合を、昨年の同じ時期と並べて記録</div>')); $('#bWr').onclick=()=>go(()=>wrScreen()); } }catch(e){}
+    return r; };
+}
+const s=document.createElement('style'); s.textContent=`
+.wr-chips{display:flex;gap:5px;overflow-x:auto;padding:8px 0 4px;align-items:center}
+.wr-chip{flex:0 0 auto;border:1px solid var(--line,#e4ded1);background:#fff;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;white-space:nowrap;line-height:1.2;color:inherit}
+.wr-chip small{display:block;font-size:9.5px;opacity:.7}
+.wr-chip.dan{border-radius:10px;padding:3px 8px;text-align:center}
+.wr-chip.on{background:var(--navy,#1b2a41);color:#fff;border-color:var(--navy,#1b2a41)}
+.wr-chip b{color:#2f7d5d}.wr-chip.on b{color:#9be3bd}
+.wr-chip.sm{font-size:11.5px;padding:2px 8px}
+.wr-oth{flex:0 0 auto;font-size:12px;padding:4px;border-radius:8px;border:1px solid var(--line,#e4ded1);max-width:120px}
+.wr-hd{display:flex;align-items:center;gap:8px;margin:8px 2px 4px}.wr-hd b{font-size:18px}
+.wr-rice{font-size:12px;background:#efe9f7;color:#5a3f8f;border-radius:6px;padding:0 6px}
+.wr-tg{margin-left:auto;background:#e3f1e8;color:#2f7d5d;font-weight:700;border-radius:6px;padding:0 7px;font-size:12.5px}
+.wr-kv{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;margin:2px 2px 6px;align-items:center}.wr-kv #wrDate{width:128px}.wr-kv input,.wr-kv select{font-size:14px;padding:2px 4px;border-radius:6px;border:1px solid #ccc}
+.wr-cmpsel{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px;margin:0 2px 6px;color:var(--sub)}
+.wr-tw{overflow-x:auto}
+.wr-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;background:#fff;border:1px solid var(--line,#e4ded1);border-radius:10px;overflow:hidden}
+.wr-t th{background:#f1ede2;font-size:11px;padding:3px 3px;text-align:center;line-height:1.25;white-space:nowrap}
+.wr-t th.me{background:#dfe9f6;color:var(--navy,#1b2a41)}
+.wr-t td{padding:4px 3px;text-align:center;border-top:1px solid #f1ede2;white-space:nowrap;line-height:1.15}
+.wr-t td i{display:block;font-style:normal;font-size:10px;color:var(--sub)}
+.wr-t td.p{font-weight:700}
+.wr-t td.n{color:var(--sub);font-size:10.5px;width:18px}
+.wr-t td.me{background:#f6f9fe}
+.wr-t td.sep{border-left:2px solid #d6cfbd}
+.wr-t td.tap{cursor:pointer}
+.wr-t td.add{cursor:pointer;color:#5a78a8;outline:2px dashed #9db3d3;outline-offset:-3px;font-weight:700}
+.wr-t tr.sum td{background:#faf8f2;font-size:11.5px}
+.wr-t td.in,.wr-t i.in,.wr-hint .in{color:#2f7d5d}.wr-t td.in{background:#eaf6ef}
+.wr-t td.lo,.wr-t i.lo,.wr-hint .lo{color:#2a6db0}.wr-t td.lo{background:#e8f0fa}
+.wr-t td.hi,.wr-t i.hi,.wr-hint .hi{color:#b23b3b}.wr-t td.hi{background:#fbeaea}
+.wr-t.sm{font-size:12px}
+.wr-lg{display:flex;gap:10px;font-size:11px;color:var(--sub);margin:5px 2px}.wr-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+.wr-lg i.in{background:#eaf6ef;border:1px solid #2f7d5d}.wr-lg i.lo{background:#e8f0fa;border:1px solid #2a6db0}.wr-lg i.hi{background:#fbeaea;border:1px solid #b23b3b}
+.wr-memo{background:#fff8e6;border:1px solid #ecd9a6;border-radius:8px;padding:5px 8px;font-size:12.5px;margin-top:6px}
+.wr-oth-l{padding:4px 6px}.wr-ol{display:flex;flex-wrap:wrap;gap:4px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #f1ede2;padding:6px 2px;font-size:12.5px;cursor:pointer;color:inherit}.wr-ol:first-child{border-top:0}
+.wr-ol span{margin-left:auto}.wr-ol b.in{color:#2f7d5d}.wr-ol b.lo{color:#2a6db0}.wr-ol b.hi{color:#b23b3b}
+.wr-bg{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:900}
+.wr-sh{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.2);padding:12px 14px calc(70px + env(safe-area-inset-bottom));z-index:901}
+.wr-sh-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.wr-sh-h b{font-size:16px}
+.wr-x{border:0;background:none;font-size:22px;color:var(--sub);cursor:pointer;padding:0 4px}
+.wr-f{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:14px}.wr-f>span{width:72px;color:var(--sub);font-size:13px}
+.wr-f select,.wr-f input{font-size:20px;padding:4px 6px;border-radius:8px;border:1px solid #ccc;width:84px;text-align:center}
+.wr-f input.in{background:#eaf6ef}.wr-f input.lo{background:#e8f0fa}.wr-f input.hi{background:#fbeaea}
+.wr-pm{width:40px;height:38px;border-radius:8px;border:1px solid #ccc;background:#f7f7f2;font-size:18px;cursor:pointer}
+.wr-hint{min-height:18px;font-size:13px;font-weight:700;margin:2px 0 4px 78px}
+.wr-tabs{display:flex;background:#fff;border:1px solid var(--line,#e4ded1);border-radius:10px;overflow:hidden;margin:4px 0 6px}
+.wr-tabs button{flex:1;border:0;background:none;padding:7px 0;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer}.wr-tabs button.on{background:var(--navy,#1b2a41);color:#fff}
+.wr-pw{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:900px){.wr-pw{grid-template-columns:1fr 1fr}}
+.wr-paper{background:#fff;border:1px solid #cfc8b6;border-radius:6px;padding:6px 7px}.wr-paper.ly{background:#fbfaf6}
+.wr-ptt{display:flex;gap:10px;align-items:baseline;font-size:12.5px;margin-bottom:4px;flex-wrap:wrap}.wr-ptt b{font-size:14px}.wr-ptt .r{margin-left:auto;color:var(--sub)}
+.wr-paper.ly .wr-ptt .r{color:#8a7b5a}
+table.wr-pp{width:100%;border-collapse:collapse;font-size:12.5px}
+table.wr-pp th{border:1px solid #9a9a9a;background:#f4f4f4;font-weight:400;padding:2px 3px;white-space:nowrap;font-size:11.5px}
+table.wr-pp td{border:1px solid #c9c9c9;padding:2px 4px;text-align:center;height:22px;white-space:nowrap}
+table.wr-pp tr.g td{border-top:2px solid #777}
+table.wr-pp tr[data-go]{cursor:pointer}
+table.wr-pp td.p{font-weight:700}
+table.wr-pp td.in{background:#eaf6ef;color:#2f7d5d}table.wr-pp td.lo{background:#e8f0fa;color:#2a6db0}table.wr-pp td.hi{background:#fbeaea;color:#b23b3b}
+table.wr-pp td.bk{font-size:10.5px;color:#777;white-space:normal;text-align:left;min-width:60px}
+.wr-pn{font-size:11px;color:var(--sub);margin-top:4px}`;
+document.head.appendChild(s);
+})();
+</script>
+<!-- /wr1203 -->
 </body>
 </html>
