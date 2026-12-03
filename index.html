@@ -21458,7 +21458,7 @@ function wrRender(){
   const base=(it&&it.date)||(P[dan]&&P[dan].date)||dtoday();
   const all=cmpCands(dan, base, '', no);
   const key=no+'_'+dan; if(!WR.cmp[key]) WR.cmp[key]=all.slice(0,2).map(x=>x.id);
-  const C=WR.cmp[key].map(id=>WR.items.find(x=>x.id===id)).filter(Boolean);
+  const C=all.filter(x=>WR.cmp[key].includes(x.id));   // 2026-12-03 並びは日付が近い順（左＝今年、真ん中＝いちばん近い、右＝その次）。チップを押した順ではない
   const tg=WR_TGT_TXT[dan];
   let h='';
   if(WR.err) h+=`<div class="tl-warn" style="margin:8px 0">${esc(WR.err)}</div>`;
