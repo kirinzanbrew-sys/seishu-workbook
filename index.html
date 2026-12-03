@@ -21417,10 +21417,10 @@ function cands(){
 }
 function itemOf(by,no,dan){ return WR.items.find(x=>x.kind===by && String(x.no)===String(no) && x.name===dan)||null; }
 function dayDiff(a,b){ return Math.abs((dparse(a)-dparse(b))/86400000); }
-/* 比べる候補：前の年度の同じ段。日付（1年ずらし）が近い順。品種が違うと後ろへ */
-function cmpCands(dan, baseDate, rice){
+/* 比較の候補：同じ段（麹なら麹・掛米の添なら添…）の記録。今年のほかの仕込も入れる（2026-12-03 泰広さん）。日付（前の年は1年ずらし）が近い順。品種が違うと後ろへ */
+function cmpCands(dan, baseDate, rice, no){
   const by=curBY();
-  return WR.items.filter(x=>x.name===dan && x.kind!==by && x.date)
+  return WR.items.filter(x=>x.name===dan && !(x.kind===by && String(x.no)===String(no)) && x.date)
     .map(x=>{ const yd=+String(x.date).slice(0,4)+ (+by.slice(1,-2)-(+String(x.kind).slice(1,-2))); const shifted=yd+String(x.date).slice(4); return {x, d:dayDiff(shifted,baseDate)+((rice&&x.rice&&x.rice!==rice)?60:0)}; })
     .sort((a,b)=>a.d-b.d).map(o=>o.x);
 }
@@ -21456,7 +21456,7 @@ function wrRender(){
   const it=itemOf(by,no,dan), rows=it?wrRows(it):[];
   const rice=(it&&it.rice)||(P[dan]?(P[dan].kind+(P[dan].ratio?P[dan].ratio+'%':'')):'')||(m?(/麹/.test(dan)?m.kome:m.kake):'');
   const base=(it&&it.date)||(P[dan]&&P[dan].date)||dtoday();
-  const all=cmpCands(dan, base, '');
+  const all=cmpCands(dan, base, '', no);
   const key=no+'_'+dan; if(!WR.cmp[key]) WR.cmp[key]=all.slice(0,2).map(x=>x.id);
   const C=WR.cmp[key].map(id=>WR.items.find(x=>x.id===id)).filter(Boolean);
   const tg=WR_TGT_TXT[dan];
@@ -21466,8 +21466,8 @@ function wrRender(){
   h+=`<div class="wr-chips">${cs.map(n=>{ const mm=mOf(n); return `<button class="wr-chip ${n===no?'on':''}" data-no="${esc(n)}">仕${esc(n)}<small>${esc(mm?String(mm.liquid||''):'')}</small></button>`; }).join('')}
     <select class="wr-oth" id="wrOth"><option value="">他の仕込…</option>${master().map(x=>`<option value="${esc(x.no)}">${esc(x.no)}号 ${esc(x.liquid||'')}</option>`).join('')}</select></div>`;
   if(!no){ app.innerHTML=h+'<div class="card">仕込を選んでください。</div>'; wrBind(); return; }
-  /* 記録する｜履歴（2026-12-03 泰広さん：履歴は紙の洗米記録表と同じ形（見本 案4）） */
-  h+=`<div class="wr-tabs"><button data-tab="rec" class="${WR.tab!=='hist'?'on':''}">記録する</button><button data-tab="hist" class="${WR.tab==='hist'?'on':''}">仕${esc(no)}の履歴</button></div>`;
+  /* 記録｜履歴（2026-12-03 泰広さん：履歴は紙の洗米記録表と同じ形（見本 案4））。「記録する」→「記録」 */
+  h+=`<div class="wr-tabs"><button data-tab="rec" class="${WR.tab!=='hist'?'on':''}">記録</button><button data-tab="hist" class="${WR.tab==='hist'?'on':''}">仕${esc(no)}の履歴</button></div>`;
   if(WR.tab==='hist'){ app.innerHTML=h+wrHist(no); wrBind(); return; }
   /* 段 */
   h+=`<div class="wr-chips">${WR_DANS.map(d=>{ const x=itemOf(by,no,d), n=x?wrRows(x).length:0, pd=(x&&x.date)||(P[d]&&P[d].date); return `<button class="wr-chip dan ${d===dan?'on':''}" data-dan="${d}">${d}${n?' <b>✓</b>':''}<small>${pd?rcMD(pd):''}</small></button>`; }).join('')}</div>`;
@@ -21477,8 +21477,8 @@ function wrRender(){
   h+=`<div class="wr-hd"><b>${esc(dan)}</b><span class="wr-rice">${esc(rice||'')}</span><span class="wr-tg">目標 ${tg}</span></div>
     <div class="wr-kv"><label>洗米日 <input type="date" id="wrDate" value="${esc((it&&it.date)||(P[dan]&&P[dan].date)||dtoday())}"></label>
       <label>米温 <select id="wrRt">${tOpt(rt)}</select>℃</label><label>水温 <select id="wrWt">${tOpt(wt)}</select>℃</label></div>`;
-  /* 比べる */
-  h+=`<div class="wr-cmpsel"><span>比べる：</span>${all.slice(0,6).map(x=>`<button class="wr-chip sm ${WR.cmp[key].includes(x.id)?'on':''}" data-cmp="${esc(x.id)}">仕${esc(x.no)}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD(x.date)}</small></button>`).join('')||'<span class="muted">前の年の同じ段の記録がありません</span>'}</div>`;
+  /* 比較（2026-12-03「比べる」→「比較」） */
+  h+=`<div class="wr-cmpsel"><span>比較：</span>${all.slice(0,6).map(x=>`<button class="wr-chip sm ${WR.cmp[key].includes(x.id)?'on':''}" data-cmp="${esc(x.id)}">仕${esc(x.no)}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD(x.date)}</small></button>`).join('')||'<span class="muted">同じ段の記録がありません</span>'}</div>`;
   /* 表 */
   const n=Math.max(rows.length+1, ...C.map(x=>wrRows(x).length), 3);
   const cell=(r,d,me)=>{ if(!r) return me?'':'<td class="sep"></td><td></td>'; const c=cls(d,r[1]); return `<td class="${me?'me':'sep'}">${tfmt(r[0])}${r[3]!==''&&r[3]!=null&&r[3]!==10?`<i>${esc(r[3])}kg</i>`:''}</td><td class="${me?'me ':''}${c} p">${p1(r[1])||'<span class="muted">—</span>'}${r[2]!==''&&r[2]!=null?`<i class="${cls(d,r[2])}">→${p1(r[2])}</i>`:''}</td>`; };
@@ -21505,7 +21505,7 @@ function wrRender(){
   /* 次の段 */
   const nd=WR_DANS[WR_DANS.indexOf(dan)+1];
   if(nd){
-    const pd=P[nd]&&P[nd].date, nb=pd||dadd(base,1), nc=cmpCands(nd, nb, '').slice(0,2);
+    const pd=P[nd]&&P[nd].date, nb=pd||dadd(base,1), nc=cmpCands(nd, nb, '', no).slice(0,2);
     if(nc.length){
       h+=`<div class="mf-sec" style="margin-top:14px">次の段 ${nd}<span>${pd?'予定 '+rcMD(pd):''}</span></div><div class="wr-tw"><table class="wr-t sm"><tr><th></th>${nc.map(x=>`<th colspan="2">${esc(String(x.kind))} 仕${esc(x.no)} ${rcMD(x.date)}<br><small>米${esc(x.rt||'—')} 水${esc(x.wt||'—')}</small></th>`).join('')}</tr>`;
       const nn=Math.min(4, Math.max(...nc.map(x=>wrRows(x).length)));
@@ -21528,13 +21528,13 @@ function wrPaper(by,no){
 function wrHist(no){
   const by=curBY(), m=mOf(no), mine=WR_DANS.map(d=>itemOf(by,no,d)).filter(Boolean);
   const d0=(mine.find(x=>x.name==='酛麹')||mine[0]||{}).date||(((WR.plan[no]||{})['酛麹'])||{}).date||dtoday();
-  const past=[...new Map(cmpCands('酛麹',d0,'').concat(WR.items.filter(x=>x.kind!==by)).map(x=>[x.kind+'_'+x.no,x])).values()];
+  const past=[...new Map(cmpCands('酛麹',d0,'',no).concat(WR.items.filter(x=>!(x.kind===by && String(x.no)===String(no)))).map(x=>[x.kind+'_'+x.no,x])).values()];
   if(!WR.hc[no] && past[0]) WR.hc[no]=past[0].kind+'_'+past[0].no;
   const [pb,pn]=String(WR.hc[no]||'_').split('_');
   const f=mine[0]||{}, pf=WR.items.find(x=>x.kind===pb&&String(x.no)===pn)||{};
   const tt=(n,rice,ys,lab)=>`<div class="wr-ptt"><b>洗米記録表</b><span>仕${esc(n)}号</span><span>${esc(rice||'')}</span><span>${esc(ys||'')}</span><span class="r">${lab}</span></div>`;
   return `<div class="wr-pw"><div class="wr-paper">${tt(no,f.rice||(m&&m.kome)||'',f.yeast||(m&&m.yeast)||'',by+'（今年）')}<div class="wr-tw">${wrPaper(by,no)}</div><div class="wr-pn">行を押すとその段を記録します</div></div>
-    <div class="wr-paper ly">${tt(pn,pf.rice,pf.yeast,esc(pb)+'（比べる）')}<div class="wr-chips">${past.slice(0,8).map(x=>`<button class="wr-chip sm ${WR.hc[no]===x.kind+'_'+x.no?'on':''}" data-hc="${esc(x.kind+'_'+x.no)}">仕${esc(x.no)}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD((WR.items.find(y=>y.kind===x.kind&&y.no===x.no&&y.name==='酛麹')||x).date)}</small></button>`).join('')}</div><div class="wr-tw">${pb?wrPaper(pb,pn):''}</div></div></div>`;
+    <div class="wr-paper ly">${tt(pn,pf.rice,pf.yeast,esc(pb)+'（比較）')}<div class="wr-chips">${past.slice(0,8).map(x=>`<button class="wr-chip sm ${WR.hc[no]===x.kind+'_'+x.no?'on':''}" data-hc="${esc(x.kind+'_'+x.no)}">仕${esc(x.no)}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD((WR.items.find(y=>y.kind===x.kind&&y.no===x.no&&y.name==='酛麹')||x).date)}</small></button>`).join('')}</div><div class="wr-tw">${pb?wrPaper(pb,pn):''}</div></div></div>`;
 }
 function wrBind(){
   app.querySelectorAll('.wr-tabs [data-tab]').forEach(b=>b.onclick=()=>{ WR.tab=b.dataset.tab; wrRender(); });
