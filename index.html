@@ -9805,7 +9805,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
-  ['2026-12-03-3','🍚','原料処理（新しいアイコン）','ホームの米管理の右に「原料処理」を作りました。⚙機械洗米は、紙の機械洗米記録表と同じ並び（月日〜数量は洗米予定表から自動）で、吸水時間・吸水歩合・水温だけ入れます（スマホは行を押してリール、PCはマスに直接）。1,670kgの留は①②の2行。吸水歩合は目標との差で色が付き、小さい数字は昨年の同じ頃です。日付を押すと洗米日を変えられ、四段は🍶仕込みの四洗も一緒に変わります。✋手洗いのタブは今までの「米管理 › 洗米記録」を移したものです。機械洗米の行も「✋ 手洗いにする」で手洗いの記録に切り替えられます。入れた吸水は麹・仕込カルテ・解析に出ます。ホームの連絡先は ℹ 情報の中に移しました。紙の記入表はやめました。'],
+  ['2026-12-03-3','🍚','原料処理（新しいアイコン）','ホームの米管理の右に「原料処理」を作りました。⚙機械洗米は、紙の機械洗米記録表と同じ並び（月日〜数量は洗米予定表から自動）で、吸水時間・吸水歩合・水温だけ入れます（スマホは行を押してリール、PCはマスに直接）。1,670kgの留は①②の2行。吸水歩合は目標との差で色が付き、小さい数字は昨年の同じ頃です。日付を押すと洗米日を変えられ、四段は🍶仕込みの四洗も一緒に変わります。✋手洗いのタブは今までの「米管理 › 洗米記録」を移したものです。機械洗米の行も「✋ 手洗いにする」で手洗いの洗米記録に移せます（入れてあった吸水も一緒に移ります）。入れた吸水は麹・仕込カルテ・解析に出ます。ホームの連絡先は ℹ 情報の中に移しました。紙の記入表はやめました。'],
   ['2026-12-03-2','🌾','米管理（洗米記録）','米管理に「💧洗米記録」を追加しました。kagayakiや少量の手洗いの洗米を、1回ごと（10kgなど）に浸漬時間・吸水%・調整後%で記録します。昨年の同じ時期・同じ段の記録を横に並べて見比べられます（比べる仕込はチップで変更）。目標は麹米34〜35%、掛米 酛30・添29・仲28・留27%で、目標内は緑・低いと青・高いと赤。保存するとその段の平均が麹管理の洗米吸水にも入ります。「仕○の履歴」タブで、その仕込の記録を紙の洗米記録表と同じ形で見られ、右（スマホは下）に前の年の仕込を並べます。'],
   ['2026-12-03-1','📱','Pad','Padで上の時計・電池の表示に隠れて「‹ 戻る」が押せなかったのを直しました。'],
   ['2026-12-02-5','🎍','濾過・火入（季節）・各種予定（年間）','年に1度の作業（初日の出・米づくり体験限定酒など）を入れられるようにしました。濾過・火入の上のアイコンの右に「🎍季節」（工程を押して予定日・済んだ日。日にちは未定のままでよく、あとから入れられます）。各種予定に「🎍年間」（10月〜9月の月の表）。14日前からホームの本日の予定の下に「あと○日」「日にち未定」の札が出ます。「来年もこの型で」で翌年の分を作れます。'],
@@ -21689,6 +21689,7 @@ function wrEdit(i){
 /* ---------- 2026-12-03 米管理のカードはやめて、原料処理の ✋手洗いタブへ。原料処理から仕込・段を選んで開けるように ---------- */
 window.wrSel=(no,dan)=>{ WR.sel={no:String(no||''),dan:String(dan||'')}; lsSet('wr.sel',WR.sel); WR.tab='rec'; };
 window.wrLoadItems=async()=>{ await wrLoad(); return WR.items; };
+window.wrMakeHand=async(no,dan,rows,date)=>{ await wrLoad(); await wrPlan(no); WR.sel={no:String(no),dan:String(dan)}; lsSet('wr.sel',WR.sel); WR.tab='rec'; const it=wrItem(); if(rows&&rows.length&&!wrRows(it).length) it.rows=JSON.stringify(rows); if(date&&!wrRows(it).length) it.date=date; await wrSave(it, `仕${no} ${dan} を手洗いの洗米記録に移しました`); return it; };   /* 2026-12-03 原料処理の「手洗いにする」 */
 const rs=null;
 if(typeof rs==='function'){
   window.riceScreen=function(...a){ const r=rs.apply(this,a);
@@ -21773,7 +21774,8 @@ window.GR_ICON="<svg class=\"gr-ic\" viewBox=\"0 0 48 48\"><g fill=\"none\" stro
    ・日付は押すと変えられる（2026-12-03 泰広さん「特に四段は日付が変更するので」）。洗米吸水の洗米日と仕込マスタの「◯◯ 洗米」も同じ日に。
      四段は 🍶仕込みの四段日程（四洗）があればそれを表示し、変えると四洗も変える（「四仕・四ア上も一緒にずらす」を選べる）
    ・kagayaki・手洗いの記録がある段は紫＋✋。押すと ✋手洗い（今までの 米管理 › 洗米記録 をそのまま移した）を開く
-   ・機械洗米の行を手洗いに変える：入力窓の「✋ 手洗いにする」（PCは段の横の ✋）→ 手洗いタブのその仕込・段を開く。手洗いで記録すると ✋ の行になる（2026-12-03）
+   ・機械洗米の行を手洗いに変える：入力窓の「✋ 手洗いにする」（PCは段の横の ✋）→ 確認 → 手洗いの洗米記録（共有データ「洗米記録」）にその仕込・段の記録をすぐ作り、
+     機械洗米で入れてあった値は1回目・2回目…として移す。手洗いタブのその仕込・段が開き、機械洗米の表ではその行が ✋ になる（2026-12-03）
    ・紙の記入表はやめた（2026-12-03）。印刷・スキャン取込は付けない。過去の取込（機械洗米シート）は洗米吸水が空のときだけ表示
    ・ホームの札「吸水 未入力N」：きょうの機械洗米で吸水歩合が空の行（洗米の時刻＝13時、日曜は10時 を過ぎてから）
    記録先：醸造記録 R8BY の genryo_list／genryo_save（原料処理_追加.gs）。保存は今までの送信待ち（rec.q）で裏で送る
@@ -21799,7 +21801,7 @@ function curBY(){ const t=dtoday(), y=+t.slice(0,4), m=+t.slice(5,7); return 'R'
 function isHand(r){
   if(danOf(r)==='四段') return false;
   if(/kagayaki|輝/i.test(String(r.liquid||''))) return true;
-  try{ const by=curBY(), d=danOf(r); return (lsGet('wr.items',[])||[]).some(x=>!x.deleted&&x.kind===by&&String(x.no)===String(r.no)&&x.name===d&&String(x.rows||'[]')!=='[]'); }catch(e){ return false; }
+  try{ const by=curBY(), d=danOf(r); return (lsGet('wr.items',[])||[]).some(x=>!x.deleted&&x.kind===by&&String(x.no)===String(r.no)&&x.name===d); }catch(e){ return false; }   /* 手洗いに変更した段（記録がまだ空でも）も ✋ */
 }
 /* 四段は 🍶仕込みの四段日程（四洗）を優先 */
 function effDate(r){
@@ -21941,7 +21943,17 @@ function grBind(L){
   });
 }
 /* 2026-12-03 泰広さん「手洗いに変更もできますか」：機械洗米の行を手洗いに。手洗いタブのその仕込・段を開き、そこで記録するとこの行は ✋手洗い になる */
-function toHand(r){ rcToast(`${r.no}号 ${danOf(r)} を手洗いで記録します（手洗いタブで1回ごとに入れると、この行は✋手洗いになります）`); openHand(r); }
+/* 2026-12-03 泰広さん「手洗いに変更したら、もう一つの洗米記録表に移動・反映」：
+   手洗いの記録（共有データ「洗米記録」）にその仕込・段の記録をすぐ作る。機械洗米で入れてあった値（回ごと）はそのまま1回目・2回目…として移す */
+async function toHand(r){
+  const d=danOf(r); if(d==='四段') return;
+  if(!confirm(`${r.no}号 ${d} を手洗いに変更しますか？\n手洗いの洗米記録に移します${linesOf(r).some(a=>a[1]!==null)?'（入れてある吸水も一緒に）':''}。`)) return;
+  const L=linesOf(r), kg=gn(r.kg), n=L.length;
+  const rows=L.filter(a=>a[0]!==null||a[1]!==null).map(a=>[a[0]===null?'':a[0], a[1]===null?'':a[1], '', kg===null?'':Math.round(kg/n*10)/10]);
+  try{ if(typeof wrSel==='function') wrSel(r.no, d); }catch(e){}
+  grSwitch('hand');
+  try{ if(typeof wrMakeHand==='function') await wrMakeHand(r.no, d, rows, effDate(r)); }catch(e){ rcToast('手洗いの記録に移せませんでした：'+String(e.message||e), true); }
+}
 function openHand(r){ try{ if(typeof wrSel==='function') wrSel(r.no, danOf(r)); }catch(e){} grSwitch('hand'); }
 function pcChange(inp){
   const tr=inp.closest('tr'), r=rowByKey(tr.dataset.k); if(!r) return; const i=+tr.dataset.i;
