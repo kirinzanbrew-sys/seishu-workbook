@@ -21472,10 +21472,13 @@ function itemOf(by,no,dan){ return WR.items.find(x=>x.kind===by && String(x.no)=
 function dayDiff(a,b){ return Math.abs((dparse(a)-dparse(b))/86400000); }
 /* 比較の候補：同じ段（麹なら麹・掛米の添なら添…）の記録。今年のほかの仕込も入れる（2026-12-03 泰広さん）。日付（前の年は1年ずらし）が近い順。品種が違うと後ろへ */
 function cmpCands(dan, baseDate, rice, no){
-  const by=curBY();
-  return WR.items.filter(x=>x.name===dan && !(x.kind===by && String(x.no)===String(no)) && x.date)
-    .map(x=>{ const yd=+String(x.date).slice(0,4)+ (+by.slice(1,-2)-(+String(x.kind).slice(1,-2))); const shifted=yd+String(x.date).slice(4); return {x, d:dayDiff(shifted,baseDate)+((rice&&x.rice&&x.rice!==rice)?60:0)}; })
-    .sort((a,b)=>a.d-b.d).map(o=>o.x);
+  /* 2026-12-03 泰広さん：麹なら麹（酛麹・添麹・仲麹・留麹のどれでも。同じ仕込のほかの麹の段も入れる）、掛米は同じ段（添なら添、仲なら仲）。
+     今年の記録を先に、実際の日付で近い順（直近が先）。そのあとに前の年の記録を、1年ずらした日付が近い順。品種・歩合が違うものは後ろへ（例：仕31の添麹 → 仕32・仕31の酛麹） */
+  const by=curBY(), koji=/麹$/.test(dan), rn=v=>String(v||'').replace(/[\s　]/g,'');
+  return WR.items.filter(x=>x.date && (koji ? /麹$/.test(String(x.name)) : x.name===dan) && !(x.kind===by && String(x.no)===String(no) && x.name===dan))
+    .map(x=>{ const dy=+by.slice(1,-2)-(+String(x.kind).slice(1,-2)), sd=(+String(x.date).slice(0,4)+dy)+String(x.date).slice(4);
+      return {x, d:(x.kind===by?0:1000)+dayDiff(dy?sd:x.date,baseDate)+((rice&&x.rice&&rn(x.rice)!==rn(rice))?10000:0)}; })
+    .sort((a,b)=>a.d-b.d||String(b.x.date).localeCompare(String(a.x.date))).map(o=>o.x);
 }
 function wrToast(t,warn){ if(typeof rcToast==='function') rcToast(t,warn,warn?8000:2500); else if(warn) alert(t); }
 
@@ -21509,7 +21512,7 @@ function wrRender(){
   const it=itemOf(by,no,dan), rows=it?wrRows(it):[];
   const rice=(it&&it.rice)||(P[dan]?(P[dan].kind+(P[dan].ratio?P[dan].ratio+'%':'')):'')||(m?(/麹/.test(dan)?m.kome:m.kake):'');
   const base=(it&&it.date)||(P[dan]&&P[dan].date)||dtoday();
-  const all=cmpCands(dan, base, '', no);
+  const all=cmpCands(dan, base, rice, no);
   const key=no+'_'+dan; if(!WR.cmp[key]) WR.cmp[key]=all.slice(0,2).map(x=>x.id);
   const C=all.filter(x=>WR.cmp[key].includes(x.id));   // 2026-12-03 並びは日付が近い順（左＝今年、真ん中＝いちばん近い、右＝その次）。チップを押した順ではない
   const tg=WR_TGT_TXT[dan];
@@ -21531,11 +21534,11 @@ function wrRender(){
     <div class="wr-kv"><label>洗米日 <input type="date" id="wrDate" value="${esc((it&&it.date)||(P[dan]&&P[dan].date)||dtoday())}"></label>
       <label>米温 <select id="wrRt">${tOpt(rt)}</select>℃</label><label>水温 <select id="wrWt">${tOpt(wt)}</select>℃</label></div>`;
   /* 比較（2026-12-03「比べる」→「比較」） */
-  h+=`<div class="wr-cmpsel"><span>比較：</span>${all.slice(0,6).map(x=>`<button class="wr-chip sm ${WR.cmp[key].includes(x.id)?'on':''}" data-cmp="${esc(x.id)}">仕${esc(x.no)}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD(x.date)}</small></button>`).join('')||'<span class="muted">同じ段の記録がありません</span>'}</div>`;
+  h+=`<div class="wr-cmpsel"><span>比較：</span>${all.slice(0,6).map(x=>`<button class="wr-chip sm ${WR.cmp[key].includes(x.id)?'on':''}" data-cmp="${esc(x.id)}">仕${esc(x.no)}${x.name!==dan?esc(x.name.charAt(0))+'麹':''}<small>${esc(String(x.kind).replace('BY',''))} ${rcMD(x.date)}</small></button>`).join('')||'<span class="muted">同じ段の記録がありません</span>'}</div>`;
   /* 表 */
   const n=Math.max(rows.length+1, ...C.map(x=>wrRows(x).length), 3);
   const cell=(r,d,me)=>{ if(!r) return me?'':'<td class="sep"></td><td></td>'; const c=cls(d,r[1]); return `<td class="${me?'me':'sep'}">${tfmt(r[0])}${r[3]!==''&&r[3]!=null&&r[3]!==10?`<i>${esc(r[3])}kg</i>`:''}</td><td class="${me?'me ':''}${c} p">${p1(r[1])||'<span class="muted">—</span>'}${r[2]!==''&&r[2]!=null?`<i class="${cls(d,r[2])}">→${p1(r[2])}</i>`:''}</td>`; };
-  h+=`<div class="wr-tw"><table class="wr-t"><tr><th></th><th class="me" colspan="2">今年 仕${esc(no)}<br><small>${rcMD((it&&it.date)||(P[dan]&&P[dan].date))} 米${esc(rt||'—')} 水${esc(wt||'—')}</small></th>${C.map(x=>`<th colspan="2">${esc(String(x.kind))} 仕${esc(x.no)}<br><small>${rcMD(x.date)} 米${esc(x.rt||'—')} 水${esc(x.wt||'—')}</small></th>`).join('')}</tr>
+  h+=`<div class="wr-tw"><table class="wr-t"><tr><th></th><th class="me" colspan="2">今年 仕${esc(no)}<br><small>${rcMD((it&&it.date)||(P[dan]&&P[dan].date))} 米${esc(rt||'—')} 水${esc(wt||'—')}</small></th>${C.map(x=>`<th colspan="2">${esc(String(x.kind))} 仕${esc(x.no)}${x.name!==dan?' '+esc(x.name):''}<br><small>${rcMD(x.date)} 米${esc(x.rt||'—')} 水${esc(x.wt||'—')}</small></th>`).join('')}</tr>
     <tr><th></th><th class="me">浸漬</th><th class="me">吸水%</th>${C.map(()=>'<th>浸漬</th><th>吸水%</th>').join('')}</tr>`;
   for(let i=0;i<n;i++){
     const r=rows[i];
@@ -21581,7 +21584,9 @@ function wrPaper(by,no){
 function wrHist(no){
   const by=curBY(), m=mOf(no), mine=WR_DANS.map(d=>itemOf(by,no,d)).filter(Boolean);
   const d0=(mine.find(x=>x.name==='酛麹')||mine[0]||{}).date||(((WR.plan[no]||{})['酛麹'])||{}).date||dtoday();
-  const past=[...new Map(cmpCands('酛麹',d0,'',no).concat(WR.items.filter(x=>!(x.kind===by && String(x.no)===String(no)))).map(x=>[x.kind+'_'+x.no,x])).values()];
+  /* 2026-12-03 泰広さん：比較の洗米記録表のチップは、一番左が日付の新しい仕込（その仕込のいちばん新しい洗米日の順） */
+  const lastD={}; WR.items.forEach(x=>{ if(!(x.kind===by && String(x.no)===String(no)) && x.date){ const k=x.kind+'_'+x.no; if(!lastD[k]||x.date>lastD[k].date) lastD[k]=x; } });
+  const past=Object.values(lastD).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   if(!WR.hc[no] && past[0]) WR.hc[no]=past[0].kind+'_'+past[0].no;
   const [pb,pn]=String(WR.hc[no]||'_').split('_');
   const f=mine[0]||{}, pf=WR.items.find(x=>x.kind===pb&&String(x.no)===pn)||{};
