@@ -21905,7 +21905,7 @@ function phTable(L,t){
     if(r._d!==cur){ cur=r._d; h+=`<tr class="gr-day ${cur===t?'gr-today':''}"><td colspan="7">${md(cur)}${cur===t?'　きょう':''}</td></tr>`; }
     const hand=isHand(r), Ls=linesOf(r), p=prevOf(r), yd=danOf(r)==='四段'&&r._d!==r.date;
     Ls.forEach((a,i)=>{ const v=valCells(r,Ls,i), c=cls(r,a[1]);
-      h+=`<tr class="gr-r ${hand?'hand':''}" data-k="${esc(r.key)}" data-i="${i}">${i===0?`<td class="no" rowspan="${Ls.length}">${esc(r.no)}</td><td class="kb" rowspan="${Ls.length}"><b class="${String(r.rice).indexOf('麹')>=0?'k':''}">${esc(r.rice)}</b>${esc(dsh(r.stage))}</td><td class="mg" rowspan="${Ls.length}">${esc(r.liquid||'')} <b>${esc(r.sym||'')}</b>${hand?' <span class="hm">✋手洗い</span>':''}<small>${esc(r.kind||'')} ${esc(r.ratio||'')}%</small>${yd?'<small class="yd">四段日程の日</small>':''}</td>`:''}`+
+      h+=`<tr class="gr-r ${hand?'hand':''}" data-k="${esc(r.key)}" data-i="${i}">${i===0?`<td class="no" rowspan="${Ls.length}">${esc(r.no)}</td><td class="kb" rowspan="${Ls.length}"><b class="${String(r.rice).indexOf('麹')>=0?'k':''}">${esc(r.rice)}</b>${esc(dsh(r.stage))}</td><td class="mg" rowspan="${Ls.length}">${esc(r.liquid||'')} <b>${esc(r.sym||'')}</b>${hand?' <span class="gr-hm">✋手洗い</span>':''}<small>${esc(r.kind||'')} ${esc(r.ratio||'')}%</small>${yd?'<small class="yd">四段日程の日</small>':''}</td>`:''}`+
         `<td class="in ${v.t?'':'e'}">${v.t||'分 秒'}</td><td class="in ${v.k?'':'e'} ${c}">${v.k?'<b>'+v.k+'</b>':'.'}${p?`<small>昨 ${f1(p.ky)}</small>`:''}</td><td class="in ${v.w?'':'e'}">${v.w||'.'}</td><td class="kg">${esc(String(r.kg||'').replace(/\B(?=(\d{3})+(?!\d))/g,','))}${Ls.length>1?circ[i]:''}</td></tr>`; });
   });
   return h+'</table>';
@@ -22138,7 +22138,7 @@ table.gr-kt td.kg{font-weight:700;font-size:11px;white-space:nowrap}
 .gr-kt td.c-ok,.gr-pt td.c-ok{background:#e4f4e6!important}.gr-kt td.c-warn,.gr-pt td.c-warn{background:#fdefd8!important}.gr-kt td.c-ng,.gr-pt td.c-ng{background:#fde1de!important}
 .gr-kt td.c-ng b,.gr-pt td.c-ng input{color:var(--ng)}
 table.gr-kt tr.hand td{background:#f6f3ff}table.gr-kt tr.hand td.in{background:#f0ebff}
-.hm{display:inline-block;background:#6b4fc2;color:#fff;border-radius:4px;font-size:9px;padding:0 3px;font-weight:700;white-space:nowrap}
+.gr-hm{display:inline-block;background:#6b4fc2;color:#fff;border-radius:4px;font-size:9px;padding:0 3px;font-weight:700;white-space:nowrap}
 table.gr-pt{border-collapse:collapse;width:100%;background:#fff;font-size:13px}
 table.gr-pt th{background:#efebe0;border:1px solid #9e9785;font-size:11.5px;padding:4px 3px;line-height:1.2;position:sticky;top:0;z-index:1}
 table.gr-pt th small{display:block;font-weight:400;font-size:9.5px;color:#666}
