@@ -2555,7 +2555,7 @@ function zbView(day){
     h+='</tr>';
   });
   h+=`</tbody><tfoot><tr><th class="v">合計</th><th class="k">在</th>${days.map(d=>{ let s=0,o=0; rows.forEach(r=>{ s+=C.stock(r.v,r.i,d); o+=C.zo(r.i,d); }); return `<td class="${s<0?'neg':''}">${f(s)}${o?`<span class="o">−${f(o)}</span>`:''}</td>`; }).join('')}</tr></tfoot></table></div>
-    <div class="zb-nt">マスを押す＝その日の入荷・増減・確認　品種名を押す＝その品種の動き${C.hk?'　在庫は引取予定を入れて計算した数':''}${Object.keys(difs).length?'　<b style="color:#b02a26">※</b>＝品種受払の在庫欄と計算が合わない日':''}</div>
+    <div class="zb-nt">マスを押す＝その日の入荷・増減・確認　品種名を押す＝その品種の動きと履歴${C.hk?'　在庫は引取予定を入れて計算した数':''}${Object.keys(difs).length?'　<b style="color:#b02a26">※</b>＝品種受払の在庫欄と計算が合わない日':''}</div>
     <div id="zbSh"></div>`;
   return h;
 }
@@ -2682,8 +2682,42 @@ function zbSum(v){
   b.innerHTML=`<div class="zb-bg" data-zbx="1"></div><div class="zb-sheet"><span class="x" data-zbx="1">✕</span><h4>${m?`<b>${esc(m[1])}</b>${ratioBadge(Number(m[2]))}`:esc(v)}${st?`　<span class="stt ${st.lv}" style="font-size:12px">${st.txt}</span>`:''}</h4>${svg}
     <div style="font-size:10.5px;color:var(--sub);text-align:center">線＝在庫　▼＝入荷　赤い帯＝0より下</div>
     <div class="calc"><div class="tr"><span>${dshort(day)} の在庫</span><b class="${s<0?'mf-neg':''}">${kgfmt(s)} kg（${bags(s).replace(/<\/?b>/g,'')}）</b></div>
-    <div class="tr"><span>14日で使う</span><b>${kgfmt(use14)} kg</b></div><div class="tr"><span>この先の使用合計</span><b>${kgfmt(useAll)} kg</b></div></div></div>`;
+    <div class="tr"><span>14日で使う</span><b>${kgfmt(use14)} kg</b></div><div class="tr"><span>この先の使用合計</span><b>${kgfmt(useAll)} kg</b></div></div>${zbHist(C,v,i,day)}</div>`;
   b.querySelectorAll('[data-zbx]').forEach(e=>e.onclick=zbClose);
+  b.querySelectorAll('[data-zbhd]').forEach(e=>e.onclick=()=>zbOpen(v,e.dataset.zbhd,ZB_RENDER));   // 2026-11-30 履歴の行 → その日の窓で直す
+}
+/* ===== 品種の履歴 2026-11-30 泰広さん指示（東た60%の在庫が合わない → 履歴を見て直せるように） =====
+   品種名を押した窓の下に、その品種の動きを日ごとに新しい順で出す。
+   入（受入・手入力・入荷予定）／払（品種受払の払出）／洗米表（洗米予定表の量。払出と違う日は赤）／差（数えた在庫との差）／在（その日の終わり）／✓確認・※受払の在庫欄と合わない。
+   行を押すと、その日の入力の窓（数えた在庫・入荷・在庫確認）が開いて直せる。 */
+function zbHist(C,v,i,day){
+  const S=MFG&&MFG.senmai, lim=dadd(day,14), set={};
+  const add=d=>{ if(d&&d<=lim) set[d]=1; };
+  C.keys.forEach(d=>{ if(C.zi(i,d)||C.zo(i,d)) add(d); });
+  (RZ.items||[]).forEach(x=>{ if(x.name===v&&x.date&&x.kind!=='引取変更') add(x.date); });
+  if(C.H&&C.H.days) Object.keys(C.H.days).forEach(d=>{ if(C.hy(v,d)) add(d); });
+  const wash=d=>{ if(!S||!S.days||!S.days[d]) return null; let q=0; (S.days[d].e||[]).forEach(e=>{ if(e[1]+e[2]+'%'===v) q+=Number(e[6]||0); }); return q; };
+  if(S&&S.days) Object.keys(S.days).forEach(d=>{ if(wash(d)) add(d); });
+  ((MFG&&MFG.zvchecks)||[]).forEach(r=>{ if(r.v===v) add(r.date); });
+  const ds=Object.keys(set).sort().reverse();
+  if(!ds.length) return '<div class="zb-hs"><div class="fl">履歴</div><div class="nt">まだ動きがありません。</div></div>';
+  const f=n=>kgfmt(Math.round(n*10)/10);
+  let ng=0, nd=0, rows='';
+  ds.forEach(d=>{
+    const zi=C.zi(i,d), rk=rkDay(v,d), hy=C.hy(v,d), o=C.zo(i,d), w=wash(d), adj=rzVal(v,d), s=C.stock(v,i,d);
+    const zr=zvOf(d)[v], dif=(zaiDiff(d)||[]).find(r=>r.v===v), bad=(w!==null&&Math.abs((w||0)-o)>0.05);
+    let dup=false; if(rk) for(let k=-7;k<=7;k++){ if(C.zi(i,dadd(d,k))){ dup=true; break; } }   // 手入力の入荷の前後7日に造りexの受入 → 二重の疑い
+    if(dup) nd++;
+    if(bad||dif||dup) ng++;
+    const inn=[zi?`<span class="hi">${f(zi)}</span>`:'', rk?`<span class="hi${dup?' hdp':''}">${f(rk)}<small>手</small></span>`:'', hy?`<span class="hh">${f(hy)}<small>予</small></span>`:''].join('');
+    rows+=`<tr class="${d===day?'tdy':''}${d>dtoday()?' fu':''}${bad||dif||dup?' bad':''}" data-zbhd="${d}"><td class="d">${dshort(d)}</td><td>${inn}</td><td>${o?'−'+f(o):''}</td>
+      <td class="${bad?'w':''}">${w===null?'<small>—</small>':(w?f(w):'0')}</td><td>${adj?(adj>0?'＋':'−')+f(Math.abs(adj)):''}</td>
+      <td class="s${s<-0.05?' neg':''}">${dif?'<span class="zx">※</span>':''}${f(s)}</td><td>${zr?'<span class="ok">✓</span>':''}</td></tr>`;
+  });
+  return `<div class="zb-hs"><div class="fl">履歴（新しい順・押すとその日を直せる）</div>
+    ${ng?`<div class="zb-dif">赤い行が ${ng} 日あります：払出が洗米予定表と違う日（<b>洗米表</b>が赤）、品種受払の在庫欄と計算が合わない日（<b>※</b>）${nd?'、<b>手入力の入荷</b>が造りexの受入と二重になっている疑いがある日（赤の「手」。同じ入荷なら手入力の入荷を消す）':''}です</div>`:''}
+    <div class="zb-hw"><table><thead><tr><th>日付</th><th>入</th><th>払</th><th>洗米表</th><th>差</th><th>在</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="nt">入：緑＝受入（造りex）・手＝手入力・予＝入荷予定　払＝品種受払の払出　洗米表＝洗米予定表の量（—は予定表の期間外）　差＝数えた在庫との差　✓＝在庫確認</div></div>`;
 }
 function zbBind(render){
   ZB_RENDER=render; ZB_LAND=window.innerWidth>window.innerHeight;
@@ -9784,6 +9818,7 @@ const UPDATES=[
   ['2026-12-01-3','📅','各種予定','ホームの「製造カレンダー」の名前を「各種予定」に変えました（中身の 出勤表・カレンダー・詰予定・仕込み計画 は今までどおり）。'],
   ['2026-12-01-2','🗂️','製造カレンダー','仕込み計画を、造りexの仕込計画表と同じ表（順号・液種・記号・酒母仕込・初添・留・アル添・上槽）にしました。右の「今」に酒母◯日・醪◯日、今日の日付は赤いマス、過ぎた日付は灰色。上に今日・明日の作業を1行ずつ。行を押すと検定日と酒母の記号・順号が出ます。'],
   ['2026-12-01-1','🍶','製造カレンダー','詰予定を、製品部の「月間詰め作業予定」と同じ表（日・曜・諸行事/出荷・液種/作業・中野・後藤・田村の●）にしました。1か月ぶんを並べ、◀▶で前の月・次の月へ。今日は黄色、日曜はうす赤。行を押すと詳しい内容が出ます。'],
+  ['2026-11-30-3','🌾','米管理','在庫管理で品種名を押すと、グラフの下にその品種の履歴（日ごとの 入・払・洗米表・差・在・確認）が新しい順に出るようにしました。払出が洗米予定表と違う日、品種受払の在庫欄と合わない日、手入力の入荷が造りexの受入と二重になっていそうな日は赤い行になります。行を押すとその日の窓が開き、数えた在庫・入荷を直せます。'],
   ['2026-11-30-2','🖥','ホーム','PCのホームの麹の枠で、上の行の「盛◯本・引込◯本・出麹◯本」をなくし、その場所に1号室・2号室の室温とグラフを置きました。そのぶん下の麹のカードが上がります。'],
   ['2026-11-30-1','🍚','麹','仲仕事を飛ばした麹は、盛の入力画面の小さい「仲仕事無」ボタンで印を付けられるようにしました。印を付けると麹のカードの「仲」が「無」になり点滅しません。カードの工程のマスを押すと、その工程の入力画面が開きます（仲を押すと盛の画面）。'],
   ['2026-11-29-9','🍶','仕込み','ホームと仕込みの表の「追水」の行にあった追水のゲージ（横棒）をなくしました（追水 ◯/◯ の文字と色はそのまま）。'],
@@ -10538,6 +10573,24 @@ function rkBind(render){
 .zb-ic.sm{padding:4px 8px;font-size:15px}
 .zb-sheet .stp input.val{width:0;min-width:0;font-family:inherit}
 .zb-sheet .stp .u{font-size:15px;font-weight:700}
+.zb-hs{margin-top:12px}
+.zb-hs .fl{font-weight:700;margin-bottom:4px}
+.zb-hs .nt{font-size:10.5px;color:var(--sub,#777);margin-top:4px;line-height:1.5}
+.zb-hw{max-height:42vh;overflow:auto;border:1px solid var(--line,#e4ded1);border-radius:8px}
+.zb-hw table{width:100%;border-collapse:collapse;font-size:12px}
+.zb-hw th{position:sticky;top:0;background:#f4f1ea;font-weight:600;padding:4px 3px;font-size:11px;z-index:1}
+.zb-hw td{padding:4px 3px;text-align:right;border-top:1px solid #eee;white-space:nowrap;cursor:pointer}
+.zb-hw td.d{text-align:left}
+.zb-hw td .hi{color:#1b7f3b;display:block}.zb-hw td .hh{color:#1f5fa8;display:block}
+.zb-hw td small{font-size:9px;margin-left:1px}
+.zb-hw td.s{font-weight:700}.zb-hw td.neg{color:#b02a26}
+.zb-hw td.w{color:#b02a26;font-weight:700}
+.zb-hw td .hi.hdp{color:#b02a26;font-weight:700;text-decoration:underline}
+.zb-hw td .zx{color:#b02a26;font-size:10px;margin-right:2px}
+.zb-hw td .ok{color:#2f7d5d;font-weight:700}
+.zb-hw tr.bad td{background:#fdecea}
+.zb-hw tr.tdy td{box-shadow:inset 0 2px 0 #e6c34a}
+.zb-hw tr.fu td{color:#999}.zb-hw tr.fu td.s{color:#888}
 .zb-sheet .zb-cnt{font-size:12px;color:#444;margin-top:6px;line-height:1.6}
 .zb-sheet .zb-cnt .rs{display:inline-block;margin-left:6px;border:1px solid var(--line,#e4ded1);border-radius:7px;padding:1px 8px;font-size:11.5px;color:var(--navy,#1b2a41);cursor:pointer}
 .zb-top{flex-wrap:wrap}
