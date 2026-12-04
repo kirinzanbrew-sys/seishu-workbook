@@ -9805,6 +9805,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-04-3','🧴','濾過','濾過の入力も調合と同じ表にしました。行が濾過する上槽タンク（順号・液種・上槽日・成分）、列が移送先です。「全量→T○」で全部、緑のマスで一部（−100／＋100／残り全部／0）。ぽたりのように何本かを1本へまとめ、1本の残りを別のタンクへ、もそのまま入れられます。表の下に合計・見込み尺・成分の見込み、濾過後の実際の尺を入れると量と見込みとの差が出ます（前の🔗統合・🔀別々はこの表に置きかえ）。'],
   ['2026-12-04-3','🧹','清掃当番','清掃当番が全員同じ回数になるように直しました。休みなどで順番を飛ばした人は、次に出勤する日に先に当番になります。名前をタップして交代した日は、代わりにやった人の次の順番を1回飛ばします（同じ人ばかりにならないように）。12/5は神田さんの次からです。'],
   ['2026-12-04-2','⚗️','濾過・調合','調合の画面を表にしました。行が使うタンク（タンク番号の下に 順号・液種・上槽日と、日本酒度・alc・酸度・ｱﾐﾉ酸度）、列が移送先です。タンクの下の「全量→T○」を押すとそのタンクを全部その移送先へ（もう一度押すと取り消し）。緑のマスを押すと下の −100／＋100／残り全部／0 で量を直せます。表の下に移送先ごとの合計・見込み尺・成分の見込み（量ℓの加重平均）が出て、足し引きすると変わった分が青い小さな数字で出ます。成分は🍶仕込みの上槽後の分析から自動で入り、タンク名を押すと尺・成分を直せます。上槽済でまだ濾過していないタンクも候補に出ます。濾過（統合）の見込みにも成分を出します。'],
   ['2026-12-04-1','🍚','原料処理','吸水時間を長く（24時間まで）入れられるようにしました。スマホのリールは「時・分・秒」、PCは時・分・秒のマスです。1時間以上は「2時間30分」のように表示します。'],
@@ -19084,6 +19085,7 @@ function kjsPlanPop(id){
        調合：①使うタンクに成分の欄、上槽済でまだ濾過していないタンクも候補に出す（ぽたりのように上槽タンクから直接まとめる場合）
              ②移送先のカードに「目標の尺」（→あと何ℓ・「目標まで」ボタン）、「いま入っている分も含める」、行ごとに −100/＋100、成分の見込み（いま→調合後）
        濾過（統合・別々）：移動前の尺の行に上槽後の分析、統合の見込みに成分の見込み。保存の out に成分 c を残し、調合の初めの値に使う
+   ・2026-12-04 泰広さん指示「ぽたりの濾過も濾過調合。濾過も同じように」：濾過の入力も調合と同じ表に（統合・別々・移動先アイコン・途中の尺は表に置きかえ）。保存は S.tb＝[{t, rows:[{k＝順号:タンク, L}], act＝濾過後の尺}]・S.cs＝成分の打ち直し、memo v:2
    控え：seishu-workbook_github\_src_rkmv1115.js　差し込み：_濾過調合火入_20261115.py（<!-- rkmv1115 --> ブロック、</body> の直前） */
 const RKMV_REC='濾過移送', CH_NAME='調合';
 const RK_ICONS=[['濾過','🧴'],['調合','⚗️'],['火入','🔥']];
@@ -19173,7 +19175,7 @@ async function rkfDialog(nos,pre){
   /* 上槽タンク（上槽先）：key＝順号:タンク。上槽先を入れていない仕込は 順号: だけ（量は不明） */
   const SRC={}, G=cand.map(o=>{ const m=o.m; let D=[]; try{ D=ydDests(m); }catch(e){}
     const keys=(D.length?D:[{t:'',L:null,mm:''}]).map(d=>{ const t=rkT(d.t), k=m.no+':'+t; const L=rkN(d.L)!==null?rkN(d.L):(t&&d.mm?rkVol(t,d.mm):null);
-      SRC[k]={k, no:String(m.no), t, L, mm:d.mm||'', liq:m.liquid||'', J:o.J}; return k; });
+      SRC[k]={k, no:String(m.no), t, L, mm:d.mm||'', liq:m.liquid||'', sym:m.sym||'', J:o.J}; return k; });
     return {no:String(m.no), liq:m.liquid||'', J:o.J, done:o.roD, keys}; });
   const rec=nos.length?rkmvFind(nos[0]):null;
   const first=nos.length?rkRow(K,nos[0]):null;
@@ -19208,6 +19210,8 @@ async function rkfDialog(nos,pre){
   const selNos=()=>{ const a=[]; S.sel.forEach(k=>{ const n=SRC[k].no; if(!a.includes(n)) a.push(n); }); return a; };
   /* 2026-11-16 泰広さん指示（案A）：予定日・済んだ日は上の📅予定から日にちを選ぶ（下の欄は隠す） */
   let MID=null;   /* 途中の尺のスイッチ（null＝まだ決めていない） */
+  let RSEL=null, REDK=null; const RPREV={};   /* 2026-12-04 表：押した緑のマス／タンク名、前の見込み */
+  S.cs=S.cs||{}; const cOf=k=>{ const o=SRC[k]; const a=o?csAna(o.no,o.t||S.preT[k]||''):null; return Object.assign({}, a||{}, S.cs[k]||{}); };
   /* 2026-12-01 泰広さん指示：予定日・済んだ日は火入と同じく下の欄（カレンダー）で選ぶ。過去の日も選べる。上の📅予定のボタンと日にちの横並びはやめた */
   const CAL={ open:false, kind:(first&&first.date)?'done':'plan' };
   const limDay=()=>{ const os=selNos().map(n=>cand.find(o=>String(o.m.no)===n)).filter(Boolean); return os.map(o=>dadd(o.J||today,RK_DAYS.濾過)).sort()[0]||''; };
@@ -19230,62 +19234,73 @@ async function rkfDialog(nos,pre){
     if(S.mode==1) S.open=S.open==='dst'||!S.open?'dst':S.open; 
     if(S.mode==2 && sel.length && !sel.some(s=>s.k===S.open)) S.open=(sel.find(s=>!S.pd[s.k]||!S.pm[s.k])||sel[0]).k;
     const pv=$('#rkPlan').value, dv=$('#rkDate').value;
-    let h=`<div class="rkmv-md">${[[1,'🔗','統合','何本かを1本へ'],[2,'🔀','別々','それぞれ別のタンクへ']].map(([v,e,n,sub])=>`<button type="button" data-md="${v}" class="${S.mode==v?'on':''}"><i>${e}</i>${n}<small>${sub}</small></button>`).join('')}</div>`;
-    if(CAL.open){ const cur=CAL.kind==='done'?dv:pv, Lm=limDay();
-      const ds=[]; for(let i=(CAL.kind==='done'?-6:0);i<14;i++) ds.push(dadd(today,i)); if(cur&&!ds.includes(cur)){ ds.push(cur); ds.sort(); }
-      h+=`<div class="rkmv-dp"><div class="seg"><button type="button" data-ck="plan" class="${CAL.kind==='plan'?'on':''}">予定日</button><button type="button" data-ck="done" class="${CAL.kind==='done'?'on':''}">済んだ日</button></div><div class="days">${ds.map(d=>{ const w=dparse(d).getDay(), n=rkBusy(d);
-        return `<button type="button" data-dd="${d}" class="${w==0?'sun':w==6?'sat':''} ${CAL.kind==='plan'&&Lm&&d>Lm?'lim':''} ${cur===d?'on':''}"><span class="w">${d===today?'きょう':d===dadd(today,1)?'あした':d===dadd(today,-1)?'きのう':'日月火水木金土'[w]}</span><b>${dparse(d).getDate()}</b><span class="dot">${n.length?'●'+n.length:''}</span></button>`; }).join('')}</div>
-        <div class="dpn">${CAL.kind==='plan'?(Lm?`上槽から${RK_DAYS.濾過}日：<b>${rcMD(Lm)}</b> までに（赤っぽい日は期限を過ぎます）`:'上槽タンクを選ぶと期限が出ます'):'済んだ日（きょうより前も選べます）'}${cur&&rkBusy(cur).length?`<br>${rcMD(cur)} にはもう：${rkBusy(cur).map(esc).join('・')}`:''}${cur?'　<span class="clr" data-clr="1">消す</span>':''}</div></div>`; }
-    /* ---- 移動先のアイコン（上） ---- */
-    if(sel.length){
-      h+=`<div class="rk-lb">移動先（押して入力）</div><div class="rkmv-dic">`;
-      if(S.mode==1){ const t=S.dst, FL=t?rkVol(t,S.fin):null, em=t?rkMm(t,tot):null;
-        h+=`<button type="button" data-op="dst" class="${S.open==='dst'?'on':''} ${t?'':'empty'}"><span class="lb">移動先</span><b>${dstName(t)}</b><small>${FL!==null?'濾過後 '+rkL0(FL)+'L':t?(em===-1?'入りきらない':em!==null?'見込み 尺'+rkL0(em):'—'):'押して選ぶ'}</small></button>`;
-      } else sel.forEach(s=>{ const t=S.pd[s.k]||'', L=t?rkVol(t,S.pm[s.k]):null;
-        h+=`<button type="button" data-op="${s.k}" class="${S.open===s.k?'on':''} ${t?'':'empty'}"><span class="lb">${s.t?'T'+esc(s.t):s.no+'号'} →</span><b>${dstName(t)}</b><small>${L!==null?'濾過後 '+rkL0(L)+'L':t?'濾過後の尺 未入力':'押して選ぶ'}</small></button>`; });
-      h+=`</div>`;
-      /* 入力の欄（押したアイコンの分） */
-      if(S.mode==1){
-        const FL=S.dst?rkVol(S.dst,S.fin):null;
-        h+=`<div class="rkmv-ed"><div class="rk-lb" style="margin-top:0">移動先のタンク（1本）</div>${dstPick(S.dst,'data-dt')}
-          <div class="rkmv-fin"><span class="s">濾過後の尺${S.dst?'<small>T'+esc(S.dst)+'</small>':''}</span><input class="in" inputmode="numeric" placeholder="尺" data-k="fin" data-fin="1" value="${esc(S.fin||'')}"><span class="v">${FL!==null?rkL0(FL)+'L':'—'}<small>${FL!==null&&!unk?'見込みとの差 '+rkL0(FL-tot):S.dst?'':'移動先を選ぶと量が出ます'}</small></span></div>`;
-        if(S.dst){
-          const f=rkFull(S.dst), sp=f!==null?f-tot:null;
-          h+=`<div class="rkmv-plan">見込み：上槽 ${sel.map(s=>rkL0(s.L)).join('＋')} ＝ <b>${rkL0(tot)} L</b>${unk?'（量の分からないタンクあり）':''}<br>→ T${esc(S.dst)} の見込み <b>${rkMmTxt(S.dst,tot)}</b>${sp!==null?`　空き ${sp>=0?rkL0(sp)+' L':'<span class="ng">'+rkL0(-sp)+' L 足りない</span>'}`:''}</div>`;
-          /* 2026-12-04 成分の見込み（上槽後の分析 × 量ℓ の加重平均） */
-          { const P=sel.map(s=>({L:s.L, c:csAna(s.no,s.t)})); h+=P.some(p=>csHas(p.c))?csTable(csMix(P),null,`T${esc(S.dst)} の成分の見込み`):`<div class="rk-lim">上槽後の分析（🍶仕込み）が入ると、成分の見込みが出ます</div>`; }
-          /* 2026-11-17 泰広さん指示：途中の尺は通常使わないのでスイッチで隠す（初めは隠す。途中の尺が入っている記録は出す） */
-          if(MID===null) MID=sel.slice(0,-1).some(s=>S.mm[s.k]);
-          if(sel.length>1) h+=`<label class="rkmv-sw"><input type="checkbox" data-mid ${MID?'checked':''}><span class="tr"><i></i></span>途中の尺も入れる<small>（1本入れるごとに測ったとき）</small></label>`;
-          if(sel.length>1&&MID){
-            let prev=0, ok=true, cum=0;
-            sel.slice(0,-1).forEach((s,i)=>{ const m=S.mm[s.k]||'', L=rkVol(S.dst,m); cum+=s.L||0;
-              const inc=L!==null&&ok?L-prev:null;
-              const sub=L===null?'入れた後':inc!==null?(i?'＋'+rkL0(inc)+(s.L!==null?'（差 '+rkL0(inc-s.L)+'）':''):(s.L!==null?'差 '+rkL0(inc-s.L):'')):'上槽'+(i+1)+'本分との差 '+rkL0(L-cum);
-              ok=L!==null; if(L!==null) prev=L;
-              h+=`<div class="rkmv-row r1"><span class="n">${i+1}</span><span class="s"><b>${s.t?'T'+esc(s.t):'—'}</b> ${s.no}号 ${esc(s.liq)}<br><small>上槽 ${rkL0(s.L)}L</small></span><input class="in" inputmode="numeric" placeholder="尺(任意)" data-k="m${s.k}" data-mm="${s.k}" value="${esc(m)}"><span class="v">${L!==null?rkL0(L)+'L':'—'}<small>${sub}</small></span></div>`; });
-          }
-          if(f===null) h+=`<div class="rk-lim" style="color:var(--ng)">T${esc(S.dst)} は早見表にありません（尺から量を出せません）</div>`;
-        }
-        h+=`</div>`;
-      } else { const s=S.open?srcOf(S.open):null;
-        if(s){ const t=S.pd[s.k]||'', m=S.pm[s.k]||'', L=t?rkVol(t,m):null;
-          h+=`<div class="rkmv-ed"><div class="rk-lb" style="margin-top:0">${s.t?'T'+esc(s.t):'—'}（${s.no}号 ${esc(s.liq)}・上槽 ${rkL0(s.L)}L）の移動先</div>${dstPick(t,'data-pt')}
-            <div class="rkmv-row r3"><span class="s">濾過後の尺</span><input class="in" inputmode="numeric" placeholder="尺" data-k="p${s.k}" data-pm="${s.k}" value="${esc(m)}"><span class="v">${L!==null?rkL0(L)+'L':'—'}<small>${L!==null&&s.L!==null?'差 '+rkL0(L-s.L):'入れた後'}</small></span></div>
-            <div class="rk-lim">上槽後の分析 ${csLine(csAna(s.no,s.t))}</div>
-            <div class="rk-lim">${t?(rkFull(t)===null?`<span style="color:var(--ng)">T${esc(t)} は早見表にありません</span>`:`見込み：T${esc(t)} ${s.L!==null?'<b>'+rkMmTxt(t,s.L)+'</b>':'（上槽の量が分かりません）'}`):'移動先のタンクを選ぶと見込みの尺が出ます'}</div></div>`; }
-      }
+    let h='';
+    /* 2026-12-04 泰広さん指示「ぽたりの濾過も濾過調合。濾過も同じように」：調合と同じ表（行＝上槽タンク、列＝移送先、「全量→T○」、緑のマス、成分の見込み）。
+       前の 🔗統合／🔀別々・移動先のアイコン・途中の尺 はこの表に置きかえ（統合＝全部「全量→同じT」、別々＝それぞれ「全量→別のT」） */
+    if(!S.tb){ S.tb=[]; const fullL=k=>{ const o=srcOf(k); return o&&o.L!==null?o.L:0; };
+      if(S.mode==2){ sel.forEach(x=>{ const t=S.pd[x.k]; if(!t) return; let D=S.tb.find(y=>y.t===t); if(!D){ D={t, rows:[], act:''}; S.tb.push(D); } D.rows.push({k:x.k, L:String(fullL(x.k))}); if(D.rows.length===1) D.act=S.pm[x.k]||''; else D.act=''; }); }
+      else if(S.dst){ S.tb.push({t:S.dst, rows:sel.map(x=>({k:x.k, L:String(fullL(x.k))})), act:S.fin||''}); } }
+    S.tb.forEach(D=>{ D.rows=D.rows.filter(r=>S.sel.includes(r.k)); });
+    const getQ=(di,k)=>{ const r=S.tb[di].rows.find(r=>r.k===k); return r?rkN(r.L)||0:0; };
+    const usedK=k=>S.tb.reduce((a,D)=>a+D.rows.filter(r=>r.k===k).reduce((b,r)=>b+(rkN(r.L)||0),0),0);
+    const restK=k=>{ const o=srcOf(k); return o&&o.L!==null?o.L-usedK(k):null; };
+    const sgn=(k,v)=>{ v=rkN(v); if(v===null) return '—'; return k==='smv'?(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(1):v.toFixed(1); };
+    const dTot=D=>D.rows.reduce((a,r)=>a+(rkN(r.L)||0),0);
+    h+=`<div class="rk-lb">移送先（押して足す）</div><div class="ch-add">${recent.slice(0,10).filter(t=>!S.tb.some(D=>D.t===t)).map(t=>`<button type="button" class="mini" data-adt="${t}">＋T${t}</button>`).join('')}<span class="ch-in"><input id="rkDstNo" inputmode="numeric" placeholder="番号"><button type="button" class="mini" id="rkDstAdd">＋移送先タンク</button></span></div>`;
+    if(sel.length||S.tb.length){
+      h+=`<div class="ch2-wrap"><table class="ch2"><tr><th class="l">上槽タンク</th><th>いま<small>L</small></th>${S.tb.map((D,di)=>`<th>→T${esc(D.t)}<small>${rkFull(D.t)!==null?'満 '+rkL0(rkFull(D.t)):'早見表なし'}</small><button class="x" data-rdt="${di}">✕</button></th>`).join('')}<th>残り<small>L</small></th></tr>`;
+      sel.forEach(x=>{ const o=SRC[x.k], c=cOf(x.k), r=restK(x.k);
+        h+=`<tr><td class="n" data-edk="${x.k}"><b>${x.t?'T'+esc(x.t):'タンク？'}</b><span class="lq">${esc(x.no)}号 ${esc(x.liq||'')}${o.sym?'（'+esc(o.sym)+'）':''}</span><small>上槽${rcMD(o.J)}</small>
+          <span class="ln">${CS_K.map(([k])=>`<i>${k==='smv'?'日':k==='alc'?'alc':k==='ta'?'酸':'ｱﾐﾉ'}</i>${sgn(k,c&&c[k])}`).join(' ')}</span>
+          ${S.tb.length?`<span class="rb">${S.tb.map((D,di)=>`<button type="button" data-rbk="${di}|${x.k}" class="${x.L!==null&&getQ(di,x.k)===x.L?'on':''}">全量→T${esc(D.t)}</button>`).join('')}</span>`:''}</td>
+          <td class="v">${x.L===null?'<span class="ng">尺？</span>':rkL0(x.L)}<small>${x.mm?'尺'+esc(x.mm):''}</small></td>
+          ${S.tb.map((D,di)=>{ const v=getQ(di,x.k); return `<td class="in ${RSEL===di+'|'+x.k?'on':''}" data-rck="${di}|${x.k}">${v?rkL0(v):''}</td>`; }).join('')}
+          <td class="rest ${r!==null&&r<0?'ng':''}">${r===null?'—':rkL0(r)}</td></tr>`; });
+      const e='<td></td>', M={};
+      S.tb.forEach(D=>{ M[D.t]=csMix(D.rows.map(r=>({L:rkN(r.L), c:cOf(r.k)}))); });
+      h+=`<tr class="sum l"><td class="k" colspan="2">合計</td>${S.tb.map(D=>`<td>${rkL0(dTot(D))}</td>`).join('')}${e}</tr>`;
+      h+=`<tr class="sum l"><td class="k" colspan="2">見込み尺</td>${S.tb.map(D=>{ const T=dTot(D), m=T?rkMm(D.t,T):null; return `<td>${!T?'':m===-1?'<span class="ng">入りきらない</span>':m===null?'—':rkL0(m)}</td>`; }).join('')}${e}</tr>`;
+      CS_K.forEach(([k,n])=>{ h+=`<tr class="sum"><td class="k" colspan="2">${n}</td>${S.tb.map(D=>{ const a=rkN(M[D.t][k]), b=RPREV[D.t]?rkN(RPREV[D.t][k]):null, df=a!==null&&b!==null&&Math.abs(a-b)>=0.005?csD(k,a-b):'';
+        return `<td>${csF2(k,a)}${df?`<small>${df}</small>`:''}</td>`; }).join('')}${e}</tr>`; });
+      h+=`<tr class="sum act"><td class="k" colspan="2">濾過後の実際の尺</td>${S.tb.map((D,di)=>{ const AL=rkVol(D.t,D.act), T=dTot(D); return `<td><input class="in" inputmode="numeric" data-k="ra${di}" data-ract="${di}" value="${esc(D.act||'')}">${AL!==null?`<small>${rkL0(AL)}L・差${rkL0(AL-T)}</small>`:''}</td>`; }).join('')}${e}</tr>`;
+      h+=`</table></div>`;
+      S.tb.forEach(D=>{ RPREV[D.t]=M[D.t]; });
+      if(!sel.length) h+=`<div class="rk-lim">下の「濾過する上槽済のタンク」を押すと、表に行が出ます。</div>`;
+      else if(!S.tb.length) h+=`<div class="rk-lim">移送先のタンクを足すと「全量→T○」が出ます。</div>`;
+      else { const un=sel.filter(x=>!usedK(x.k)); if(un.length) h+=`<div class="rk-lim">まだ移送先を決めていない：${un.map(x=>x.t?'T'+esc(x.t):esc(x.no)+'号').join('・')}</div>`; }
     }
-    if(sel.length){
-      h+=`<div class="rk-lb">移動前の尺（上槽タンク。測り直したら打ち直す）</div><div class="rkmv-pre">`;
-      sel.forEach(s=>{ const o=SRC[s.k];
-        h+=`<div class="r"><span class="s">${o.t?`<b>T${esc(o.t)}</b>`:`<input class="in t" inputmode="numeric" placeholder="タンク" data-k="pt${s.k}" data-pret="${s.k}" value="${esc(S.preT[s.k]||'')}">`}<small>${s.no}号 ${esc(s.liq)}</small>${csLine(csAna(s.no,s.t))}</span><input class="in" inputmode="numeric" placeholder="尺" data-k="pr${s.k}" data-pre="${s.k}" value="${esc(s.mm)}"><span class="v">${s.L!==null?rkL0(s.L)+'L':'—'}<small>${s.pre&&o.L!==null&&s.L!==null?'記録 '+rkL0(o.L)+'L（差 '+rkL0(s.L-o.L)+'）':o.mm?'📝記録の尺':'尺を入れてください'}</small></span></div>`; });
-      h+=`</div>`;
-    }
+    if(RSEL){ const [di,k]=RSEL.split('|'), D=S.tb[+di], x=srcOf(k);
+      if(D&&x){ const r=restK(k); h+=`<div class="ch2-pad"><div class="h">${x.t?'T'+esc(x.t):'—'}（${esc(x.no)}号 ${esc(x.liq||'')}）→ T${esc(D.t)}　<input class="in L" inputmode="numeric" id="rkPv" value="${getQ(+di,k)||''}"> L<br><small>残り ${r===null?'—':rkL0(r)} L</small></div>
+        <div class="bt"><button type="button" data-rp="-100">−100</button><button type="button" data-rp="100">＋100</button><button type="button" data-rp="all">残り全部</button><button type="button" data-rp="0">0</button></div></div>`; } }
+    if(REDK){ const x=srcOf(REDK), o=SRC[REDK];
+      if(x) h+=`<div class="ch2-pad ed"><div class="h">${o.t?'T'+esc(o.t):`<input class="in t" inputmode="numeric" placeholder="タンク" data-k="pt${REDK}" data-pret="${REDK}" value="${esc(S.preT[REDK]||'')}">`}（${esc(x.no)}号）の移動前の尺・成分<button type="button" class="x" data-edx>×</button></div>
+        <div class="ch2-mm">移動前の尺 <input class="in" inputmode="numeric" placeholder="尺" data-k="pr${REDK}" data-pre="${REDK}" value="${esc(x.mm)}"> → <b>${rkL0(x.L)} L</b> <small>${x.pre&&o.L!==null&&x.L!==null?'記録 '+rkL0(o.L)+'L（差 '+rkL0(x.L-o.L)+'）':o.mm?'📝記録の尺':''}</small></div>
+        ${csInputs(cOf(REDK),'k'+REDK,csHas(S.cs[REDK])?'入力':csHas(csAna(x.no,x.t))?'上槽後の分析':'')}<div class="bt"><button type="button" data-unsel="${REDK}" style="color:var(--ng);border-color:var(--ng)">このタンクを外す</button></div></div>`; }
+    if(sel.length) h+=`<div class="rk-lim">「全量→T○」＝その上槽タンクを全部その移送先へ（もう一度押すと取り消し）。緑のマスを押すと下で量を直せます。タンク名を押すと移動前の尺・成分を直せます。成分は量（ℓ）の加重平均。</div>`;
     h+=`<div class="rk-lb">濾過する上槽済のタンク（複数選べます。押した順に並びます）</div>`;
     h+=G.map(g=>`<div class="rkmv-grp"><div class="g">${g.no}号 ${esc(g.liq)}<small>上槽 ${rcMD(g.J)}${g.done?'・濾過済 '+rcMD(g.done):''}</small></div><div class="rk-nos">${g.keys.map(k=>{ const s=SRC[k]; return `<button type="button" data-sk="${k}" class="${S.sel.includes(k)?'on':''}">${s.t?'T'+esc(s.t):'上槽先 未入力'}<small>${s.L!==null?rkL0(s.L)+'L':(s.t?'量 —':'📝記録で上槽先を入れると量が出ます')}</small></button>`; }).join('')}</div></div>`).join('')||'<div class="tl-note">対象の仕込がありません</div>';
     box.innerHTML=h;
     box.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{ S.mode=+b.dataset.md; lsSet('rk.mode',S.mode); S.open=''; draw(); });
+    const addDT=v=>{ v=rkT(v); if(!v) return; if(rkFull(v)===null){ rcToast(`T${v} は早見表にありません`,true); return; } if(!S.tb.some(D=>D.t===v)) S.tb.push({t:v, rows:[], act:''}); draw(); };
+    box.querySelectorAll('[data-adt]').forEach(b=>b.onclick=()=>addDT(b.dataset.adt));
+    const rda=box.querySelector('#rkDstAdd'); if(rda) rda.onclick=()=>addDT(box.querySelector('#rkDstNo').value);
+    box.querySelectorAll('[data-rdt]').forEach(b=>b.onclick=()=>{ const D=S.tb[+b.dataset.rdt]; if(D.rows.length&&!confirm(`移送先 T${D.t} を外しますか？`)) return; S.tb.splice(+b.dataset.rdt,1); RSEL=null; draw(); });
+    const setQ=(di,k,v)=>{ const D=S.tb[di]; D.rows=D.rows.filter(r=>r.k!==k); if(v>0) D.rows.push({k, L:String(Math.round(v))}); D.rows.sort((a,b)=>S.sel.indexOf(a.k)-S.sel.indexOf(b.k)); };
+    box.querySelectorAll('[data-rbk]').forEach(b=>b.onclick=()=>{ const i=b.dataset.rbk.indexOf('|'), di=+b.dataset.rbk.slice(0,i), k=b.dataset.rbk.slice(i+1), o=srcOf(k);
+      if(!o||o.L===null){ rcToast('移動前の尺を入れてください',true); REDK=k; draw(); return; }
+      const cur=S.tb[di].rows.find(r=>r.k===k); if(cur&&rkN(cur.L)===o.L) setQ(di,k,0); else { S.tb.forEach((D,j)=>setQ(j,k,0)); setQ(di,k,o.L); } draw(); });
+    box.querySelectorAll('[data-rck]').forEach(c=>c.onclick=()=>{ RSEL=RSEL===c.dataset.rck?null:c.dataset.rck; REDK=null; draw(); });
+    box.querySelectorAll('[data-edk]').forEach(c=>c.onclick=e=>{ if(e.target.closest('[data-rbk]')) return; REDK=REDK===c.dataset.edk?null:c.dataset.edk; RSEL=null; draw(); });
+    const edx=box.querySelector('[data-edx]'); if(edx) edx.onclick=()=>{ REDK=null; draw(); };
+    box.querySelectorAll('[data-unsel]').forEach(b=>b.onclick=()=>{ const k=b.dataset.unsel; S.sel=S.sel.filter(x=>x!==k); S.tb.forEach((D,j)=>setQ(j,k,0)); REDK=null; draw(); lim(); });
+    box.querySelectorAll('[data-ract]').forEach(x=>x.oninput=e=>{ S.tb[+x.dataset.ract].act=x.value; rkKeepFocus(box,draw)(e); });
+    box.querySelectorAll('[data-cs]').forEach(x=>x.oninput=e=>{ const i=x.dataset.cs.lastIndexOf('|'), key=x.dataset.cs.slice(1,i), kk=x.dataset.cs.slice(i+1); const o=S.cs[key]=S.cs[key]||{};
+      const v=String(x.value).trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/^[−－ー]/,'-'); if(v===''||v==='-') delete o[kk]; else if(!isNaN(Number(v))) o[kk]=Number(v); rkKeepFocus(box,draw)(e); });
+    box.querySelectorAll('[data-cspm]').forEach(b=>b.onclick=()=>{ const key=b.dataset.cspm.slice(1), c=cOf(key); if(rkN(c.smv)===null) return; (S.cs[key]=S.cs[key]||{}).smv=-c.smv; draw(); });
+    if(RSEL){ const i=RSEL.indexOf('|'), di=+RSEL.slice(0,i), k=RSEL.slice(i+1);
+      const set=v=>{ const r=restK(k), q=getQ(di,k), mx=r===null?v:q+Math.max(0,r); setQ(di,k,Math.max(0,Math.min(v,mx))); draw(); };
+      box.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{ const q=getQ(di,k), p=b.dataset.rp, r=restK(k); set(p==='all'?q+Math.max(0,r||0):p==='0'?0:q+Number(p)); });
+      const pv=box.querySelector('#rkPv'); if(pv) pv.onchange=()=>set(rkN(pv.value)||0); }
     box.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{ CAL.open=!CAL.open; draw(); });
     box.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{ CAL.kind=b.dataset.ck; draw(); });
     const setD=v=>{ const el=$(CAL.kind==='done'?'#rkDate':'#rkPlan'); el.value=v; lim(); try{ shChk(); }catch(e){} draw(); };
@@ -19319,22 +19334,23 @@ async function rkfDialog(nos,pre){
   $('#rkSave').onclick=async()=>{
     const s=selNos(); if(!s.length){ rcToast('上槽済のタンクを選んでください',true); return; }
     const plan=$('#rkPlan').value, date=$('#rkDate').value; if(!plan&&!date){ rcToast('予定日か済んだ日を入れてください',true); return; }
-    if(S.mode==1&&!S.dst){ rcToast('移動先のタンクを選んでください',true); return; }
+    if(!S.tb.length||!S.tb.some(D=>D.rows.length)){ rcToast('移送先のタンクを足して、量を入れてください',true); return; }
+    { const un=S.sel.filter(k=>!S.tb.some(D=>D.rows.some(r=>r.k===k))); if(un.length&&!confirm(`${un.map(k=>{ const o=SRC[k]; return o.t?'T'+o.t:o.no+'号'; }).join('・')} の移送先が決まっていません。このまま保存しますか？`)) return; }
     const num=$('#rkNum').value.trim(), memo=[num?`炭${num}kg`:'', $('#rkMemo').value.trim()].filter(Boolean).join(' ');
     const staff=$('#rkStaff').value, busy=shChk(); if(staff) lsSet('rk.staff',staff);
-    /* 移送先ごとの結果（調合の「いまの尺」に使う） */
-    const sel=S.sel.map(srcOf), out=[]; let tank1='', qty1={};
-    if(S.mode==1){ const mm=S.fin||'', L=rkVol(S.dst,mm); out.push({t:S.dst, mm, L, lq:[...new Set(sel.map(x=>x.liq))].join('・'), c:csCut(csMix(sel.map(x=>({L:x.L, c:csAna(x.no,x.t)}))))}); tank1=S.dst; s.forEach(n=>qty1[n]=L!==null?String(L):''); }
-    else { sel.forEach(x=>{ const t=S.pd[x.k]||'', mm=S.pm[x.k]||'', L=t?rkVol(t,mm):null; if(t) out.push({t, mm, L, lq:x.liq, from:x.k, c:csCut(csAna(x.no,x.t))}); }); }
+    /* 移送先ごとの結果（調合の「いまの尺」・成分に使う） */
+    const sel=S.sel.map(srcOf), out=[];
+    S.tb.filter(D=>D.rows.length).forEach(D=>{ const mm=D.act||'', L=mm?rkVol(D.t,mm):null, ks=D.rows.map(r=>r.k);
+      out.push(Object.assign({t:D.t, mm, L, lq:[...new Set(ks.map(k=>SRC[k]&&SRC[k].liq).filter(Boolean))].join('・'), c:csCut(csMix(D.rows.map(r=>({L:rkN(r.L), c:cOf(r.k)}))))}, ks.length===1?{from:ks[0]}:{})); });
+    const merge=S.tb.some(D=>new Set(D.rows.map(r=>SRC[r.k]&&SRC[r.k].no)).size>1);
     const btn=$('#rkSave'); btn.disabled=true; btn.textContent='保存中…';
     try{
       for(const n of s){ const m=(st.master||[]).find(x=>String(x.no)===String(n))||{}; const old=rkRow(K,n);
-        let tank=tank1, qty=qty1[n]||'';
-        if(S.mode==2){ const os=sel.filter(x=>x.no===n).map(x=>({t:S.pd[x.k]||'', L:S.pd[x.k]?rkVol(S.pd[x.k],S.pm[x.k]):null})).filter(o=>o.t);
-          tank=[...new Set(os.map(o=>o.t))].join('・'); const q=os.reduce((a,o)=>a+(o.L||0),0); qty=os.length&&os.every(o=>o.L!==null)?String(q):''; }
-        const item={ id:old?old.id:'', name:K, kind:(S.mode==1&&s.length>1)?`まとめ ${s.join('・')}`:'', no:String(n), liquid:m.liquid||'', plan, date, tank, qty, memo, staff };
+        const mine=S.tb.map(D=>({t:D.t, L:D.rows.filter(r=>SRC[r.k]&&SRC[r.k].no===String(n)).reduce((a,r)=>a+(rkN(r.L)||0),0)})).filter(o=>o.L>0);
+        const tank=mine.map(o=>o.t).join('・'), qty=mine.length?String(mine.reduce((a,o)=>a+o.L,0)):'';
+        const item={ id:old?old.id:'', name:K, kind:merge&&s.length>1?`まとめ ${s.join('・')}`:'', no:String(n), liquid:m.liquid||'', plan, date, tank, qty, memo, staff };
         const j=await rkApi({action:'save', item, noShukkin:busy!==null}); rkKeep(j); if(j.calErr) rcToast('カレンダーに入れられませんでした：'+j.calErr,true,8000); if(j.shErr) rcToast(j.shErr,true,10000); }
-      delete S.open; const it={ id:rec?rec.it.id:'', name:RKMV_REC, kind:S.mode==1?'まとめ':'別々', no:s.join('・'), liquid:[...new Set(sel.map(x=>x.liq))].join('・'), tank:out.map(o=>o.t).join('・'), plan, date, memo:JSON.stringify({v:1, nos:s, S, out}) };
+      delete S.open; S.v=2; const it={ id:rec?rec.it.id:'', name:RKMV_REC, kind:merge?'まとめ':'別々', no:s.join('・'), liquid:[...new Set(sel.map(x=>x.liq))].join('・'), tank:out.map(o=>o.t).join('・'), plan, date, memo:JSON.stringify({v:2, nos:s, S, out}) };
       mwKeep(await mwApi({action:'save', item:it}));
       close(); rcToast('濾過を保存しました'); rkDraw();
     }catch(e){ btn.disabled=false; btn.textContent='保存'; rcToast(String(e.message||e),true,8000); }
