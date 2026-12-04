@@ -9805,6 +9805,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-05-1','🔮','仕込み','仕込みの表の上の「上槽済」スイッチ（名前を「上槽済も表示」から「上槽済」に）の隣に「予測」スイッチを置きました。切ると予測の薄い字を出しません（端末ごとに覚えます）。'],
+  ['2026-12-04-4','🔮','仕込み','仕込みの表で、日本酒度が −30 より上になった仕込みは、次の日から「Be/度」と「alc」の行に予測を薄い字で出します。今年の同じ液種の動き（重み2）と昨年（R7BY）の同じ液種の平均（重み1）から、その仕込みのペースに合わせて計算します。5日後まで（上槽予定日の翌日・四段を入れる日が先ならそこまで）。薄い字を押すと予測のもとが出ます。分析値を入れるとその日の予測は消えます。'],
   ['2026-12-04-3','🧴','濾過','濾過の入力も調合と同じ表にしました。行が濾過する上槽タンク（順号・液種・上槽日・成分）、列が移送先です。「全量→T○」で全部、緑のマスで一部（−100／＋100／残り全部／0）。ぽたりのように何本かを1本へまとめ、1本の残りを別のタンクへ、もそのまま入れられます。表の下に合計・見込み尺・成分の見込み、濾過後の実際の尺を入れると量と見込みとの差が出ます（前の🔗統合・🔀別々はこの表に置きかえ）。'],
   ['2026-12-04-3','🧹','清掃当番','清掃当番が全員同じ回数になるように直しました。休みなどで順番を飛ばした人は、次に出勤する日に先に当番になります。名前をタップして交代した日は、代わりにやった人の次の順番を1回飛ばします（同じ人ばかりにならないように）。12/5は神田さんの次からです。'],
   ['2026-12-04-2','⚗️','濾過・調合','調合の画面を表にしました。行が使うタンク（タンク番号の下に 順号・液種・上槽日と、日本酒度・alc・酸度・ｱﾐﾉ酸度）、列が移送先です。タンクの下の「全量→T○」を押すとそのタンクを全部その移送先へ（もう一度押すと取り消し）。緑のマスを押すと下の −100／＋100／残り全部／0 で量を直せます。表の下に移送先ごとの合計・見込み尺・成分の見込み（量ℓの加重平均）が出て、足し引きすると変わった分が青い小さな数字で出ます。成分は🍶仕込みの上槽後の分析から自動で入り、タンク名を押すと尺・成分を直せます。上槽済でまだ濾過していないタンクも候補に出ます。濾過（統合）の見込みにも成分を出します。'],
@@ -16264,7 +16266,7 @@ function ydDoneUI(box, today){
     const tw=box.querySelector('.kg-tw'); if(tw) tw.before(sw); else box.prepend(sw); }
   const T=(RC.state&&RC.state.today)||{};
   const nDone=((RC.state&&RC.state.master)||[]).filter(m=>(T[m.no]||{}).state==='上槽済').length;
-  sw.classList.toggle('on', !!YD.showDone); sw.innerHTML=`<i></i>上槽済も表示<small>${nDone}本</small>`;
+  sw.classList.toggle('on', !!YD.showDone); sw.innerHTML=`<i></i>上槽済<small>${nDone}本</small>`;
   box.querySelectorAll('.yd-djt').forEach(x=>x.remove()); box.querySelectorAll('tr.yd-donerow').forEach(x=>x.classList.remove('yd-donerow'));
   if(!YD.showDone) return;
   box.querySelectorAll('.kg-t tr.top[data-kg]').forEach(tr=>{
@@ -21300,7 +21302,7 @@ function stoQ(body){
   let A=null;
   function twOf(pro){
     if(pro){ return [...document.querySelectorAll('#proMor .kg-tw')].find(t=>t.querySelector('tr.top[data-kg]'))||null; }
-    for(const s of document.querySelectorAll('.yd-dtog')){ const t=s.nextElementSibling; if(t&&t.classList&&t.classList.contains('kg-tw')) return t; }
+    for(const s of document.querySelectorAll('.yd-dtog')){ let t=s.nextElementSibling; if(t&&t.classList&&t.classList.contains('py-tog')) t=t.nextElementSibling; if(t&&t.classList&&t.classList.contains('kg-tw')) return t; }   /* 2026-12-05 隣の「予測」スイッチを飛ばす */
     return null;
   }
   function hh(tw){ const th=tw.querySelector('thead'); return th?th.getBoundingClientRect().height:0; }
@@ -22380,5 +22382,170 @@ table.gr-kt tr.gr-day td{cursor:default}
 })();
 </script>
 <!-- /genryo1203 -->
+<!-- pyx1204 -->
+<script>
+/* ================= 🔮 仕込みの表：日本酒度が −30 より上になったら 日本酒度・alc の推移予測を薄い字で（2026-12-04 泰広さん指示・見本で決定） =================
+   ・最新の日本酒度が −30 より上（0 に近い側）になった仕込みだけ、分析が入っている最後の日の翌日から「Be/度」「alc」の行に薄い字で予測
+   ・期間：きょうから5日後まで。ただし上槽予定日の翌日／四段を入れる日（日程の「四添」、無ければ上槽予定の前日）のほうが早ければそこで止める
+     （四段を入れたら分からなくなるので、四段の日より後は出さない。2026-12-04 泰広さん）
+   ・計算：同じ液種の「〇日目ごとの1日の動き」の平均を、最後の実測値に足していく
+       今年度＝今年の同じ液種の仕込み（RC.bun。四段の落ち込みより後は使わない）＝重み2
+       前年度＝R7BY の同じ液種の平均（醪管理R8BY「標準経過」と同じ値。日本酒度 PY_SM、alc は追水の信号の OI_STD）＝重み1
+       今年の同じ液種が無ければ前年度だけ。どちらも無ければ出さない
+     その仕込みのペース：直近3日の日本酒度の上がり方を平均と比べて ×0.75〜1.25
+   ・Be はメーター（−）が出るまではボーメ（日本酒度＝−Be×10）、出た後は日本酒度として扱う
+   ・2026-12-05 表の上の「上槽済」スイッチの隣に「予測」スイッチ（切ると予測を出さない。端末に保存）
+   ・薄い字を押すと、予測のもと（何本の平均か・ペース・どこで止めたか）が出る。実測を入れると予測は消える
+   控え：seishu-workbook_github\_src_pyx1204.js（index.html の <!-- pyx1204 --> の間、</body> の直前）。差し込み _推移予測_20261204.py */
+(function(){
+  const PY_SM={"伝辛":{"3":-93,"4":-87.67,"5":-81.87,"6":-76,"7":-70.92,"8":-64.41,"9":-59.85,"10":-54.27,"11":-48.32,"12":-43.5,"13":-37.52,"14":-31.54,"15":-25.14,"16":-18.24,"17":-11.79,"18":-7.01,"19":-3.36,"20":-0.98,"21":-0.09,"22":-0.69,"23":0.53,"24":-1.65,"25":2},"ながれぼし":{"3":-71,"4":-87.38,"5":-81.33,"6":-77.56,"7":-68.29,"8":-58.3,"9":-51.4,"10":-43.89,"11":-37,"12":-31.28,"13":-25.87,"14":-21.96,"15":-17.02,"16":-13.97,"17":-10.13,"18":-7.23,"19":-5.15,"20":-2.7,"21":-1.02,"22":0.69,"23":1.76,"24":2,"25":0.2,"26":3.75,"27":2.2},"超辛":{"3":-95,"4":-89,"5":-83.57,"6":-77.75,"7":-72.5,"8":-68.38,"9":-60.2,"10":-57.38,"11":-52.29,"12":-47.12,"13":-41.86,"14":-35.35,"15":-29.73,"16":-21.9,"17":-16.96,"18":-9.82,"19":-6.06,"20":-2.39,"21":0.06,"22":1.99,"23":0.35,"24":0.7,"25":4.7},"ぽたり五百万":{"3":-88.67,"4":-80.33,"5":-76.33,"6":-68.83,"7":-61.67,"8":-53,"9":-44.83,"10":-37.67,"11":-31.92,"12":-26.82,"13":-21.42,"14":-17.32,"15":-13.6,"16":-10.53,"17":-7.92,"18":-5.77,"19":-3.72,"20":-2.01,"21":-0.55,"22":-0.13,"23":0.97,"24":2.5},"やわらか":{"3":-99.67,"4":-97.5,"5":-86.33,"6":-76,"7":-67.5,"8":-57.5,"9":-47.8,"10":-40.67,"11":-34.52,"12":-27.5,"13":-21.1,"14":-17.77,"15":-12.85,"16":-9.44,"17":-6.55,"18":-7.06,"19":-4,"20":-2.42,"21":-1.08,"22":0.17,"23":0.58,"24":-0.83,"25":-1.75,"26":-1.15,"27":-0.65,"28":-0.6},"kagayaki":{"3":-55.6,"4":-60.6,"5":-63.4,"6":-62.6,"7":-59.8,"8":-55,"9":-49.8,"10":-44.4,"11":-39.2,"12":-34.8,"13":-31.06,"14":-28.08,"15":-24.6,"16":-22.82,"17":-20.08,"18":-18.26,"19":-15.86,"20":-14.92,"21":-13.62,"22":-12.7,"23":-11.46,"24":-10.56,"25":-9.58,"26":-8.94,"27":-8.1,"28":-7.42,"29":-7.2,"30":-7.43,"31":-6.77,"32":-8.7,"33":-7.9,"34":-7.2},"ぽたり越淡麗":{"3":-69.75,"4":-80,"5":-77,"6":-77.6,"7":-74,"8":-70.67,"9":-54,"10":-52.8,"11":-42,"12":-39.8,"13":-34.08,"14":-29.46,"15":-24.56,"16":-20.58,"17":-16.8,"18":-13.76,"19":-11.42,"20":-8.66,"21":-6.12,"22":-4.36,"23":-2.56,"24":-1.34,"25":-2.12,"26":-6.4,"27":-4.2},"ユキノシタ":{"3":-76,"4":-84.75,"5":-82,"6":-78,"7":-70,"8":-61,"9":-54.33,"10":-45,"11":-39.5,"12":-33.5,"13":-25.5,"14":-22.4,"15":-16.8,"16":-13.6,"17":-10.62,"18":-7.97,"19":-5.17,"20":-2.88,"21":-0.95,"22":0.62,"23":2.2,"24":2.6,"25":3.75,"26":4},"金雲母":{"3":-84.67,"4":-86.33,"5":-77.33,"6":-72.33,"7":-65,"8":-58,"9":-48.5,"10":-44,"11":-37,"12":-31.77,"13":-31.5,"14":-28.1,"15":-21.15,"16":-18.95,"17":-15.15,"18":-13.23,"19":-9.97,"20":-7.37,"21":-5.87,"22":-3.5,"23":-1.53,"24":0.07,"25":0.35,"26":1.4,"27":2.6,"28":4},"普通純米":{"3":-79.5,"4":-76.67,"5":-77.67,"6":-71.67,"7":-63,"8":-55,"9":-45,"10":-39,"11":-29.9,"12":-28.1,"13":-20,"14":-12.45,"15":-10.63,"16":-7.93,"17":-5.5,"18":-6.57,"19":-5.2,"20":-3.83,"21":-2.6},"なごり雪":{"3":-89.5,"4":-81,"5":-71,"6":-61,"7":-51.5,"8":-41.5,"9":-33.5,"10":-27,"11":-20.65,"12":-15.65,"13":-11.5,"14":-7.9,"15":-5.1,"16":-2.5,"17":-1.3,"18":0.9},"遠雷":{"3":-75.5,"4":-85.5,"5":-77.5,"6":-70,"7":-63.5,"8":-53.5,"9":-45.5,"10":-37.5,"11":-31.5,"12":-25.6,"13":-20.8,"14":-15.45,"15":-14,"16":-8.7,"17":-7.4,"18":-3.8,"19":-2.05,"20":0.05,"21":1.35,"22":2.2},"紅葉純米":{"3":-70,"4":-83,"5":-87,"6":-83,"7":-73,"8":-70,"9":-58,"10":-51,"12":-36.5,"13":-31.15,"14":-32,"15":-21.7,"16":-18.5,"17":-15.45,"18":-7.6,"19":-10.15,"20":-7.9,"21":-6.1,"22":-4.55,"23":-3.05,"24":-1.05,"25":-0.25,"26":1.45,"27":2.9,"28":1.3},"とろりとろり":{"3":-51.5,"4":-64.5,"5":-65.5,"6":-62,"7":-57.5,"8":-52,"9":-46,"10":-41,"11":-32.5,"12":-27.85,"13":-22.5,"14":-17.8,"15":-14.15,"16":-11.9,"17":-8.4,"18":-6,"19":-3.9,"20":-2.55,"21":-1.7,"22":-0.1,"23":1,"24":0.2},"一片氷心":{"3":-81,"4":-79,"5":-74,"6":-68,"7":-60,"8":-51,"9":-44,"10":-36,"11":-28.1,"12":-22.4,"13":-17.3,"14":-12.6,"15":-9.3,"16":-6.3,"17":-4.8,"18":-2.9,"19":-0.6,"20":0.04,"21":1.7,"22":2.9,"23":-0.03},"はでっぱの香":{"3":-96,"4":-89,"5":-82,"6":-75,"7":-63,"8":-59,"9":-52,"10":-46,"11":-39,"12":-32,"13":-28.7,"14":-21.6,"15":-17,"16":-12.8,"17":-9.9,"18":-6.7,"19":-4.6,"20":-1.5,"21":2.5},"純米大吟醸":{"3":-62,"4":-59,"5":-64,"6":-62,"7":-56,"8":-49,"9":-42,"10":-36,"11":-30,"12":-24.5,"13":-19.1,"14":-16.2}};
+  const PY={pop:null, req:{}, show:true};
+  try{ PY.show=localStorage.getItem('py.show')!=='0'; }catch(e){}
+  /* 2026-12-05 泰広さん：「予測」スイッチを「上槽済」スイッチの隣に（端末に保存・初めは入） */
+  function pyTog(){
+    document.querySelectorAll('.yd-dtog').forEach(sw=>{
+      let b=sw.nextElementSibling; if(!(b&&b.classList&&b.classList.contains('py-tog'))){
+        document.querySelectorAll('.py-tog').forEach(x=>{ if(x.previousElementSibling!==sw && !(x.previousElementSibling&&x.previousElementSibling.classList.contains('yd-dtog'))) x.remove(); });
+        b=document.createElement('button'); b.type='button'; b.className='py-tog'; b.innerHTML='<i></i>予測';
+        b.onclick=e=>{ e.stopPropagation(); PY.show=!PY.show; try{ localStorage.setItem('py.show', PY.show?'1':'0'); }catch(x){} pyMark(); };
+        sw.after(b); }
+      b.classList.toggle('on', PY.show); b.classList.toggle('hd', sw.classList.contains('hd')); });
+  }
+  const N=v=>{ if(v===''||v==null) return null; const n=Number(String(v).replace(/[−－]/g,'-')); return isNaN(n)?null:n; };
+  const r1=v=>Math.round(v*10)/10;
+  const fSm=v=>{ const x=r1(v); return x>0?'+'+x.toFixed(1):x<0?'−'+Math.abs(x).toFixed(1):'0.0'; };
+  function pyKey(liq){
+    const s=String(liq||'').normalize('NFKC').replace(/\s/g,'');
+    if(/純米辛口|やわらか/.test(s)) return 'やわらか';
+    if(/ぽたり/.test(s)) return /越淡麗/.test(s)?'ぽたり越淡麗':'ぽたり五百万';
+    if(/kagayaki|輝/i.test(s)) return 'kagayaki';
+    if(/紅葉/.test(s)) return '紅葉純米';
+    if(PY_SM[s]) return s;
+    return Object.keys(PY_SM).find(k=>s.indexOf(k)>=0)||s;
+  }
+  /* 分析値 → {day:{sm,alc}}（Be は日本酒度に直す） */
+  function pySeries(no){
+    const b=RC.bun&&RC.bun[no]; if(!b||!b.days) return null;
+    const ds=b.days.slice().sort((a,c)=>a.day-c.day); let neg=false; const o={};
+    ds.forEach(d=>{ let v=N(d.be); const a=N(d.alc);
+      if(v!==null){ if(v<0) neg=true; v=neg?v:-v*10; }
+      if(v!==null||a!==null) o[d.day]={sm:v, alc:a}; });
+    return o;
+  }
+  function pyInterp(o){ const ks=Object.keys(o).map(Number).filter(k=>o[k]!=null).sort((a,c)=>a-c), r={};
+    for(let i=0;i<ks.length-1;i++){ const a=ks[i], c=ks[i+1]; for(let d=a;d<=c;d++) r[d]=o[a]+(o[c]-o[a])*(d-a)/(c-a); }
+    if(ks.length) r[ks[ks.length-1]]=o[ks[ks.length-1]]; return r; }
+  function pyDay(m, date){ return date?rcDays(m.tome, date)+1:null; }
+  /* 四段を入れる日（日程の四添 → 無ければ 四段のある液種は上槽予定の前日） */
+  function pyYodanDay(m){
+    try{ if(typeof ydSch==='function'){ const s=ydSch(m); if(s&&s.soe) return pyDay(m, s.soe); } }catch(e){}
+    if(N(m.yodan)>0 && m.joso) return pyDay(m, m.joso)-1;
+    return null;
+  }
+  /* 予測に使う曲線（四段の落ち込みより後は除く） */
+  function pyCurve(m){
+    const o=pySeries(m.no); if(!o) return null;
+    let cut=pyYodanDay(m); cut=cut?cut:999;
+    let prev=null; Object.keys(o).map(Number).sort((a,c)=>a-c).forEach(d=>{ const v=o[d].sm; if(v==null||d>cut) return;
+      if(prev!==null && o[prev].sm>-15 && v-o[prev].sm<=-4 && d<cut) cut=d-1; prev=d; });
+    const sm={}, al={}; Object.keys(o).forEach(k=>{ const d=Number(k); if(d>cut) return; if(o[d].sm!=null) sm[d]=o[d].sm; if(o[d].alc!=null) al[d]=o[d].alc; });
+    return {sm:pyInterp(sm), alc:pyInterp(al)};
+  }
+  function pyCalc(no){
+    const m=rcMaster(no); if(!m||!m.tome) return null;
+    const own=pySeries(no); if(!own) return null;
+    const smDays=Object.keys(own).map(Number).filter(d=>own[d].sm!=null).sort((a,c)=>a-c); if(!smDays.length) return null;
+    const L=smDays[smDays.length-1], smL=own[L].sm; if(!(smL>-30)) return null;
+    const alDays=Object.keys(own).map(Number).filter(d=>own[d].alc!=null&&d<=L).sort((a,c)=>a-c); if(!alDays.length) return null;
+    const alL=own[alDays[alDays.length-1]].alc, LA=alDays[alDays.length-1];
+    const today=rcMoromiDay(m, dtoday());
+    let end=today+5, why='5日後';
+    const jo=m.joso?pyDay(m, m.joso)+1:null; if(jo!=null && jo<end){ end=jo; why='上槽予定日の翌日'; }
+    const yd=pyYodanDay(m); if(yd!=null && yd<end){ end=yd; why='四段を入れる日'; }
+    if(end<=L) return null;
+    const key=pyKey(m.liquid);
+    const donors=((RC.state&&RC.state.master)||[]).filter(x=>String(x.no)!==String(no)&&x.tome&&pyKey(x.liquid)===key&&RC.bun&&RC.bun[x.no]).map(pyCurve).filter(Boolean);
+    const ls=PY_SM[key]||null, la=(typeof OI_STD!=='undefined'&&OI_STD[key])||null;
+    const lsI=ls?pyInterp(ls):{}, laI=la?pyInterp(Object.fromEntries(Object.entries(la).map(([k,v])=>[k,Number(v)]))):{};
+    let nUse=0;
+    const inc=(d,w)=>{ const t=[]; donors.forEach(c=>{ const s=c[w]; if(s[d]!=null&&s[d-1]!=null) t.push(s[d]-s[d-1]); });
+      const S=w==='sm'?lsI:laI; let p=(S[d]!=null&&S[d-1]!=null)?S[d]-S[d-1]:null; if(w==='sm'&&p!=null&&p<-1.5) p=null;
+      const tm=t.length?t.reduce((a,c)=>a+c,0)/t.length:null; if(w==='sm'&&d>L&&t.length>nUse) nUse=t.length;
+      if(tm!=null&&p!=null) return (2*tm+p)/3; return tm!=null?tm:p; };
+    /* ペース（直近3日） */
+    const oi=pyInterp(Object.fromEntries(smDays.map(d=>[d,own[d].sm]))); let a=0,e=0;
+    for(let d=L-2; d<=L; d++){ if(oi[d]!=null&&oi[d-1]!=null){ const x=inc(d,'sm'); if(x!=null){ a+=oi[d]-oi[d-1]; e+=x; } } }
+    const k=e>0?Math.min(1.25,Math.max(0.75,a/e)):1;
+    const out={}; let sm=smL, al=alL;
+    for(let d=LA+1; d<=end; d++){ const y=inc(d,'alc'); if(y==null) break; al+=y*k; if(d>L) (out[d]=out[d]||{}).alc=al; }
+    for(let d=L+1; d<=end; d++){ const x=inc(d,'sm'); if(x==null) break; sm+=x*k; (out[d]=out[d]||{}).sm=sm; }
+    if(!Object.keys(out).length) return null;
+    return {no, m, key, n:nUse, last:!!ls, k, end, why, L, out};
+  }
+  /* 同じ液種の今年の仕込み（上槽済も）の分析値を裏で読む */
+  function pyNeed(){
+    const ms=(RC.state&&RC.state.master)||[]; if(typeof shFetchMany!=='function') return;
+    const keys={}; ms.forEach(m=>{ const s=pySeries(m.no); if(!s) return; const v=Object.values(s).map(x=>x.sm).filter(x=>x!=null); if(v.length&&v[v.length-1]>-30&&rcMoromiDay(m,dtoday())>0) keys[pyKey(m.liquid)]=1; });
+    const t=dtoday(), nos=ms.filter(m=>m.tome&&m.tome<=t&&keys[pyKey(m.liquid)]&&!(RC.bun&&RC.bun[m.no])&&!PY.req[m.no]).map(m=>m.no);
+    if(!nos.length) return; nos.forEach(n=>PY.req[n]=1);
+    let tm=null; shFetchMany(nos,'bunseki_get',RC.bun,()=>{ clearTimeout(tm); tm=setTimeout(pyMark,300); });
+  }
+  function pyMark(){
+    try{
+      document.querySelectorAll('.kg-t .pyx').forEach(x=>{ const td=x.parentNode; x.remove(); if(td) td.classList.remove('pyc'); });
+      pyTog(); pyClose(); if(!PY.show) return;
+      const done={};
+      document.querySelectorAll('.kg-t tr[data-kg]').forEach(tr=>{
+        const f=tr.querySelector('td.f'); if(!f) return; const lab=f.textContent.trim(), w=lab==='Be/度'?'sm':lab==='alc'?'alc':null; if(!w) return;
+        const no=tr.dataset.kg; if(!(no in done)) done[no]=pyCalc(no); const P=done[no]; if(!P) return;
+        Object.keys(P.out).forEach(dk=>{ const d=Number(dk), v=P.out[d][w]; if(v==null) return;
+          const td=tr.querySelector(`td[data-i="${d}"]`); if(!td||td.querySelector('.kg-i')||td.textContent.trim()!=='') return;
+          td.classList.add('pyc'); td.insertAdjacentHTML('beforeend', `<span class="pyx" data-pyno="${esc(String(no))}" data-pyd="${d}">${w==='sm'?fSm(v):r1(v).toFixed(1)}</span>`); });
+      });
+      pyNeed();
+    }catch(e){ console.log('pyMark',e); }
+  }
+  window.pyMark=pyMark;
+  function pyClose(){ if(PY.pop){ PY.pop.remove(); PY.pop=null; } }
+  function pyOpen(no, d, anchor){
+    pyClose(); const P=pyCalc(no); if(!P||!P.out[d]) return;
+    const o=P.out[d], m=P.m, date=dadd(m.tome, d-1);
+    const src=P.n?`今年の${esc(P.key)}（${P.n}本）の平均×2${P.last?` ＋ 昨年（R7BY）の${esc(P.key)}の平均×1`:''}`:`昨年（R7BY）の${esc(P.key)}の平均だけ（今年の同じ液種がまだ無いため）`;
+    const pop=document.createElement('div'); pop.className='pyx-pop'; PY.pop=pop;
+    pop.innerHTML=`<div class="k">🔮 ${esc(String(no))}号 ${esc(m.liquid||'')}　${rcMD(date)}（${d}日目）の予測</div>
+      <div class="v">日本酒度 <b>${o.sm!=null?fSm(o.sm):'—'}</b>　alc <b>${o.alc!=null?r1(o.alc).toFixed(1):'—'}</b></div>
+      <div class="s">・もと：${src}<br>・この仕込みのペース：×${P.k.toFixed(2)}（直近3日の日本酒度の上がり方を平均と比べて）<br>・${rcMD(dadd(m.tome,P.end-1))}まで予測（${P.why}で止める）${m.joso?`<br>・上槽予定 ${rcMD(m.joso)}`:''}</div>
+      <div class="n">分析値を入れると、その日の予測は消えます</div>`;
+    document.body.appendChild(pop);
+    const r=anchor.getBoundingClientRect(), W=290; const left=Math.min(window.innerWidth-W-8, Math.max(8, r.left+r.width/2-W/2));
+    let top=r.bottom+8; if(window.innerHeight-r.bottom<200) top=Math.max(8, r.top-8-pop.offsetHeight);
+    pop.style.left=left+'px'; pop.style.top=top+'px';
+  }
+  document.addEventListener('click', e=>{ const t=e.target;
+    if(PY.pop && !PY.pop.contains(t)) pyClose();
+    const g=t.closest&&t.closest('.pyx[data-pyno]'); if(g){ e.stopPropagation(); e.preventDefault(); pyOpen(g.dataset.pyno, Number(g.dataset.pyd), g); }
+  }, true);
+  window.addEventListener('scroll', pyClose, true);
+  const oD=window.ydDoneUI; if(typeof oD==='function'){ window.ydDoneUI=function(){ const r=oD.apply(this, arguments); try{ pyTog(); }catch(e){} return r; }; }
+  const oB=window.kgBox; if(typeof oB==='function'){ window.kgBox=function(){ const r=oB.apply(this, arguments); setTimeout(pyMark,0); return r; }; }
+  const s=document.createElement('style'); s.textContent=`
+.py-tog{display:inline-flex;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:2px 2px 6px;margin-left:14px;cursor:pointer}
+.py-tog i{width:36px;height:20px;border-radius:10px;background:#c9c9c9;position:relative;display:inline-block;transition:.2s}
+.py-tog i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.py-tog.on i{background:#2f7d5d}.py-tog.on i::after{left:18px}
+#kgHd .py-tog.hd{margin-left:10px;padding:0;font-size:11px;gap:4px;flex:none;align-self:center}
+#kgHd .py-tog.hd i{width:26px;height:14px;border-radius:7px}#kgHd .py-tog.hd i::after{width:10px;height:10px;top:2px;left:2px}#kgHd .py-tog.hd.on i::after{left:14px}
+.kg-t td.pyc{position:relative}
+.kg-t .pyx{color:#b6ae9e;font-weight:400;cursor:pointer}
+.kg-t .pyx:hover{color:#8f8676}
+.pyx-pop{position:fixed;z-index:9999;width:290px;background:#fff;border:2px solid #b6ae9e;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 10px;font-size:12.5px;line-height:1.6}
+.pyx-pop .k{font-size:12px;font-weight:800;color:#1b2a41}
+.pyx-pop .v{font-size:15px;margin:2px 0;color:#4b5563}.pyx-pop .v b{font-size:18px}
+.pyx-pop .s{color:#4b5563}.pyx-pop .n{color:#9aa1ab;font-size:11px;margin-top:2px}
+`; document.head.appendChild(s);
+  setTimeout(pyMark, 3500);
+})();
+</script>
+<!-- /pyx1204 -->
 </body>
 </html>
