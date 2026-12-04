@@ -9805,6 +9805,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-04-3','🧹','清掃当番','清掃当番が全員同じ回数になるように直しました。休みなどで順番を飛ばした人は、次に出勤する日に先に当番になります。名前をタップして交代した日は、代わりにやった人の次の順番を1回飛ばします（同じ人ばかりにならないように）。12/5は神田さんの次からです。'],
   ['2026-12-04-2','⚗️','濾過・調合','調合の画面を表にしました。行が使うタンク（タンク番号の下に 順号・液種・上槽日と、日本酒度・alc・酸度・ｱﾐﾉ酸度）、列が移送先です。タンクの下の「全量→T○」を押すとそのタンクを全部その移送先へ（もう一度押すと取り消し）。緑のマスを押すと下の −100／＋100／残り全部／0 で量を直せます。表の下に移送先ごとの合計・見込み尺・成分の見込み（量ℓの加重平均）が出て、足し引きすると変わった分が青い小さな数字で出ます。成分は🍶仕込みの上槽後の分析から自動で入り、タンク名を押すと尺・成分を直せます。上槽済でまだ濾過していないタンクも候補に出ます。濾過（統合）の見込みにも成分を出します。'],
   ['2026-12-04-1','🍚','原料処理','吸水時間を長く（24時間まで）入れられるようにしました。スマホのリールは「時・分・秒」、PCは時・分・秒のマスです。1時間以上は「2時間30分」のように表示します。'],
   ['2026-12-03-3','🍚','原料処理（新しいアイコン）','ホームの米管理の右に「原料処理」を作りました。⚙機械洗米は、紙の機械洗米記録表と同じ並び（月日〜数量は洗米予定表から自動）で、吸水時間・吸水歩合・水温だけ入れます（スマホは行を押してリール、PCはマスに直接）。1,670kgの留は①②の2行。吸水歩合は目標との差で色が付き、小さい数字は昨年の同じ頃です。日付を押すと洗米日を変えられ、四段は🍶仕込みの四洗も一緒に変わります。✋手洗いのタブは今までの「米管理 › 洗米記録」を移したものです。機械洗米の行も「✋ 手洗いにする」で手洗いの洗米記録に移せます（入れてあった吸水も一緒に移ります）。入れた吸水は麹・仕込カルテ・解析に出ます。ホームの連絡先は ℹ 情報の中に移しました。紙の記入表はやめました。'],
@@ -14586,20 +14587,42 @@ function tbCan(v){ const w=String(v||'').normalize('NFKC').replace(/\s/g,'');
   if(TB_OUT.test(w)) return false;                       // 外の予定（清酒学校・企業見学 など）
   return true; }
 const TB_OUT=/清酒学校|企業見学|酒の会|公開講座|講座|講演|試験場|報告会|酒研|酒技研|研修|出張|持ち寄り|社内会議/;
-/* 順番どおりの当番（TB_START から1日ずつ数える）。返り値 {n, i} か null */
+/* 順番どおりの当番（TB_START から1日ずつ数える）。返り値 {n, i} か null
+   2026-12-04 泰広さん指示「私以外全員均等に順番に回る。休みの日は前後する」：
+   ・TB_NEW（12/5）から：休みなどで飛ばした人は「借り」にして、次にその人が出勤する日に優先して当番にする（順番の位置は動かさない）
+   ・TB_CREDIT（12/4）から：名前をタップして交代した日は、代わりにやった人を「貸し」にして、次にその人の順番が来たら1回飛ばす
+     （代わりにやった人が「借り」のある人なら、借りを消すだけ）。やってもらった人の順番はそのまま（交代しても順番は崩さない）
+   ・12/4 は神田さんの番を渡部さんが代わった → 12/5 は神田さんの次から（渡部さんは貸しで1回飛ばす） */
+const TB_NEW='2026-12-05', TB_CREDIT='2026-12-04';
 function tbRotation(date){
   if(!date || date<TB_START) return null;
-  let last=null, res=null;
+  let last=null, res=null, owe=[], cr={};
   for(let d=TB_START; d<=date; d=dadd(d,1)){
     const S=tbStaff(d); if(!S||!S.day){ if(d===date) return null; continue; }
     const L=S.list; if(!L.length) continue;
     let st;
     if(last===null){ st=L.findIndex(x=>x.n.indexOf(TB_FIRST)>=0); if(st<0) st=0; }
     else { const j=L.findIndex(x=>x.n===last); st=(j<0?0:j+1); }
-    let pick=null;
-    for(let t=0;t<L.length;t++){ const x=L[(st+t)%L.length]; if(tbCan(x.v)){ pick=x; break; } }
+    let pick=null, fromOwe=false;
+    if(d<TB_NEW){
+      for(let t=0;t<L.length;t++){ const x=L[(st+t)%L.length]; if(tbCan(x.v)){ pick=x; break; } }
+    }else{
+      for(const n of owe){ const x=L.find(y=>y.n===n); if(x && tbCan(x.v) && !(cr[x.n]>0)){ pick=x; fromOwe=true; break; } }
+      if(pick) owe=owe.filter(n=>n!==pick.n);
+      else{
+        const pass=[];
+        for(let t=0;t<L.length;t++){ const x=L[(st+t)%L.length];
+          if(cr[x.n]>0){ cr[x.n]--; continue; }                 // 交代で先にやった人は1回飛ばす
+          if(!tbCan(x.v)){ pass.push(x.n); continue; }          // 休みの人は借りにする
+          pick=x; break; }
+        if(pick) pass.forEach(n=>{ if(owe.indexOf(n)<0) owe.push(n); });
+      }
+    }
     if(!pick){ if(d===date) res=null; continue; }
-    last=pick.n; if(d===date) res=pick;
+    if(!fromOwe) last=pick.n;
+    if(d===date) res=pick;
+    if(d>=TB_CREDIT){ try{ const o=tbOverride(d); const p=o&&o.memo;
+      if(p && p!==pick.n){ if(owe.indexOf(p)>=0) owe=owe.filter(n=>n!==p); else cr[p]=(cr[p]||0)+1; } }catch(e){} }
   }
   return res;
 }
