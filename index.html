@@ -9805,6 +9805,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-04-1','🍚','原料処理','吸水時間を長く（24時間まで）入れられるようにしました。スマホのリールは「時・分・秒」、PCは時・分・秒のマスです。1時間以上は「2時間30分」のように表示します。'],
   ['2026-12-03-3','🍚','原料処理（新しいアイコン）','ホームの米管理の右に「原料処理」を作りました。⚙機械洗米は、紙の機械洗米記録表と同じ並び（月日〜数量は洗米予定表から自動）で、吸水時間・吸水歩合・水温だけ入れます（スマホは行を押してリール、PCはマスに直接）。1,670kgの留は①②の2行。吸水歩合は目標との差で色が付き、小さい数字は昨年の同じ頃です。日付を押すと洗米日を変えられ、四段は🍶仕込みの四洗も一緒に変わります。✋手洗いのタブは今までの「米管理 › 洗米記録」を移したものです。機械洗米の行も「✋ 手洗いにする」で手洗いの洗米記録に移せます（入れてあった吸水も一緒に移ります）。入れた吸水は麹・仕込カルテ・解析に出ます。ホームの連絡先は ℹ 情報の中に移しました。紙の記入表はやめました。'],
   ['2026-12-03-2','🌾','米管理（洗米記録）','米管理に「💧洗米記録」を追加しました。kagayakiや少量の手洗いの洗米を、1回ごと（10kgなど）に浸漬時間・吸水%・調整後%で記録します。昨年の同じ時期・同じ段の記録を横に並べて見比べられます（比べる仕込はチップで変更）。目標は麹米34〜35%、掛米 酛30・添29・仲28・留27%で、目標内は緑・低いと青・高いと赤。保存するとその段の平均が麹管理の洗米吸水にも入ります。「仕○の履歴」タブで、その仕込の記録を紙の洗米記録表と同じ形で見られ、右（スマホは下）に前の年の仕込を並べます。'],
   ['2026-12-03-1','📱','Pad','Padで上の時計・電池の表示に隠れて「‹ 戻る」が押せなかったのを直しました。'],
@@ -21768,7 +21769,7 @@ window.GR_ICON="<svg class=\"gr-ic\" viewBox=\"0 0 48 48\"><g fill=\"none\" stro
    見本2で決定：ホームの米管理の次に「原料処理」（アイコン＝候補4 湯気の立つ甑）。中は ⚙機械洗米｜✋手洗い（洗米記録）のタブ。
    ・機械洗米の表は、以前の紙「機械洗米 記録表（予定印字版）」と同じ並び（月日・順号・区分・段・銘柄（記号）・品種・精白・吸水時間・吸水歩合・水温・数量・備考）
      月日〜数量は「麹管理R8BY › 洗米吸水」（洗米予定表から自動で作られる行）。担当者は 吸水時間・吸水歩合・水温（・備考）だけ入れる
-   ・スマホ：行を押すと下から入力窓（分・秒(5秒きざみ)・吸水%・水温のリール）。PC：表のマスに直接入力（マスを離れたら保存）
+   ・スマホ：行を押すと下から入力窓（時・分・秒(5秒きざみ)・吸水%・水温のリール。2026-12-04 吸水時間は24時間まで）。PC：表のマスに直接入力（時・分・秒。マスを離れたら保存）
    ・1,500kg以上（伝辛の留 1,670kg）は2回に分けて洗うので①②の2行。回ごとの値は洗米吸水の列「回ごと」、平均を 浸漬分・吸水%・水温 に
    ・吸水歩合は目標（麹 34〜35、掛 酛30・添29・仲28・留27 ±0.5）との差で色。下の小さい数字＝昨年（R7BY 手書きの洗米浸漬管理表）の同じ頃・同じ品種・同じ段
    ・日付は押すと変えられる（2026-12-03 泰広さん「特に四段は日付が変更するので」）。洗米吸水の洗米日と仕込マスタの「◯◯ 洗米」も同じ日に。
@@ -21789,7 +21790,9 @@ const GR={ tab: lsGet('gr.tab','mech'), off:0, rows: lsGet('gr.rows',[]), range:
 window.GR_STATE=GR;
 const gn=v=>{ if(v===''||v===null||v===undefined) return null; const n=typeof pnum==='function'?pnum(String(v)):Number(v); return (n===null||isNaN(n))?null:n; };
 const f1=v=>{ const n=gn(v); return n===null?'':n.toFixed(1); };
-const tf=s=>{ if(s===null||s===undefined||s===''||isNaN(s)) return ''; s=Math.round(+s); return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0')+'″'; };
+const tf=s=>{ if(s===null||s===undefined||s===''||isNaN(s)) return ''; s=Math.round(+s);
+  if(s>=3600){ const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h+'時間'+(m||x?m+'分':'')+(x?String(x).padStart(2,'0')+'秒':''); }   /* 2026-12-04 20時間くらいまで */
+  return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0')+'″'; };
 const dsh=st=>String(st||'').replace('酒母','酛');
 function danOf(r){ const s=dsh(r.stage); return s==='四段'?'四段':s+(String(r.rice).indexOf('麹')>=0?'麹':'掛'); }
 function tgtOf(r){ const d=danOf(r); return /麹$/.test(d)?GR_TGT['麹']:(GR_TGT[d]||null); }
@@ -21911,16 +21914,16 @@ function phTable(L,t){
   return h+'</table>';
 }
 function pcTable(L,t){
-  let h='<table class="gr-pt"><tr><th style="width:96px">月日</th><th style="width:50px">順号<small>仕込番号</small></th><th>区分</th><th>段</th><th style="width:150px">銘柄<small>（記号）</small></th><th>米の品種</th><th>精白<small>(%)</small></th><th style="width:118px">吸水時間<small>(分・秒)</small></th><th style="width:96px">吸水歩合<small>(%)</small></th><th style="width:70px">水温<small>(℃)</small></th><th>数量<small>(kg)</small></th><th>備考</th></tr>', cur='';
+  let h='<table class="gr-pt"><tr><th style="width:96px">月日</th><th style="width:50px">順号<small>仕込番号</small></th><th>区分</th><th>段</th><th style="width:150px">銘柄<small>（記号）</small></th><th>米の品種</th><th>精白<small>(%)</small></th><th style="width:118px">吸水時間<small>(時・分・秒)</small></th><th style="width:96px">吸水歩合<small>(%)</small></th><th style="width:70px">水温<small>(℃)</small></th><th>数量<small>(kg)</small></th><th>備考</th></tr>', cur='';
   L.forEach(r=>{
     const hand=isHand(r), Ls=linesOf(r), p=prevOf(r), first=r._d!==cur, yd=danOf(r)==='四段'&&r._d!==r.date; if(first) cur=r._d;
     Ls.forEach((a,i)=>{ const c=cls(r,a[1]), sec=a[0];
-      const mm=sec===null?'':Math.floor(sec/60), ss=sec===null?'':String(sec%60).padStart(2,'0');
+      const hh=sec===null||sec<3600?'':Math.floor(sec/3600), mm=sec===null?'':Math.floor((sec>=3600?sec%3600:sec)/60), ss=sec===null?'':String(sec%60).padStart(2,'0');
       h+=`<tr class="${first&&i===0?'top':''} ${hand?'hand':''} ${r._d===t&&first&&i===0?'gr-today':''}" data-k="${esc(r.key)}" data-i="${i}">`+
         `<td class="dt">${i===0?(first?`<button type="button" class="gr-dt" data-gdate="${esc(r.key)}" title="この行の洗米日を変える">${md(r._d)}</button>`:`<button type="button" class="gr-dt sm" data-gdate="${esc(r.key)}" title="この行の洗米日を変える">📅</button>`):''}</td>`+
         `<td class="no">${esc(r.no)}</td><td><b>${esc(r.rice)}</b></td><td>${esc(dsh(r.stage))}${!hand&&danOf(r)!=='四段'?`<button type="button" class="gr-dt sm" data-tohand="${esc(r.key)}" title="手洗いにする（手洗いタブで記録）">✋</button>`:''}</td><td class="lq">${esc(r.liquid||'')}<span>${esc(r.sym||'')}</span>${yd?'<small class="yd">四段日程</small>':''}</td><td>${esc(r.kind||'')}</td><td>${esc(r.ratio||'')}</td>`+
         (hand?`<td colspan="3" class="hnd" data-hand="${esc(r.key)}">✋ ${a[1]!==null?`<b>${f1(a[1])}%</b>　${a[0]!==null?tf(a[0]):''}　${a[2]!==null?f1(a[2])+'℃':''}　`:''}手洗いタブで入力 ›</td>`:
-        `<td class="fx"><input class="gr-in s" data-f="m" inputmode="numeric" value="${mm}" placeholder="分">′<input class="gr-in s" data-f="s" inputmode="numeric" value="${ss}" placeholder="秒">″</td>`+
+        `<td class="fx"><input class="gr-in s" data-f="h" inputmode="numeric" value="${hh}" placeholder="時">:<input class="gr-in s" data-f="m" inputmode="numeric" value="${mm}" placeholder="分">′<input class="gr-in s" data-f="s" inputmode="numeric" value="${ss}" placeholder="秒">″</td>`+
         `<td class="fx ${c}"><input class="gr-in" data-f="k" inputmode="decimal" value="${a[1]===null?'':f1(a[1])}" placeholder=".">${p?`<small>昨${f1(p.ky)}</small>`:''}</td>`+
         `<td class="fx"><input class="gr-in" data-f="w" inputmode="decimal" value="${a[2]===null?'':f1(a[2])}" placeholder="."></td>`)+
         `<td><b>${esc(String(r.kg||'').replace(/\B(?=(\d{3})+(?!\d))/g,','))}</b>${Ls.length>1?circ[i]:''}</td>`+
@@ -21960,8 +21963,8 @@ function pcChange(inp){
   const f=inp.dataset.f;
   if(f==='b'){ grSave(r,{biko:inp.value},`${r.no}号 ${danOf(r)} 備考`); return; }
   const L=linesOf(r), a=L[i].slice();
-  if(f==='m'||f==='s'){ const m=tr.querySelector('[data-f="m"]').value.trim(), s=tr.querySelector('[data-f="s"]').value.trim();
-    if(m===''&&s==='') a[0]=null; else { const mn=gn(m)||0, sn=gn(s)||0; if(sn>=60){ rcToast('秒は0〜59で入れてください',true); return; } a[0]=Math.round(mn*60+sn); } }
+  if(f==='h'||f==='m'||f==='s'){ const h=tr.querySelector('[data-f="h"]').value.trim(), m=tr.querySelector('[data-f="m"]').value.trim(), s=tr.querySelector('[data-f="s"]').value.trim();
+    if(h===''&&m===''&&s==='') a[0]=null; else { const hn=gn(h)||0, mn=gn(m)||0, sn=gn(s)||0; if(sn>=60){ rcToast('秒は0〜59で入れてください',true); return; } a[0]=Math.round(hn*3600+mn*60+sn); } }
   if(f==='k'){ const v=gn(inp.value); if(inp.value.trim()!==''&&v===null){ rcToast('吸水歩合が数として読めません',true); return; }
     if(v!==null&&(v<20||v>45)&&!confirm(`吸水歩合 ${v}% でよいですか？`)){ inp.value=a[1]===null?'':f1(a[1]); return; } a[1]=v===null?null:Math.round(v*10)/10;
     const td=inp.closest('td'); td.classList.remove('c-ok','c-warn','c-ng'); const c=cls(r,a[1]); if(c) td.classList.add(c); }
@@ -21996,7 +21999,7 @@ function wheelInit(el, idx, onRead){
   let t; el.addEventListener('scroll',()=>{ paint(); clearTimeout(t); t=setTimeout(onRead,80); },{passive:true});
   el.querySelectorAll('div:not(.pad)').forEach((c,k)=>c.onclick=()=>el.scrollTo({top:k*GH,behavior:'smooth'}));
 }
-const MINS=Array.from({length:61},(_,i)=>i), SECS=Array.from({length:12},(_,i)=>i*5), KI=Array.from({length:21},(_,i)=>20+i), DEC=Array.from({length:10},(_,i)=>i), WI=Array.from({length:31},(_,i)=>i);
+const HRS=Array.from({length:25},(_,i)=>i), MINS=Array.from({length:60},(_,i)=>i), SECS=Array.from({length:12},(_,i)=>i*5), KI=Array.from({length:21},(_,i)=>20+i), DEC=Array.from({length:10},(_,i)=>i), WI=Array.from({length:31},(_,i)=>i);
 function grEdit(r, i0){
   const box=$('#grSheet'); if(!box) return;
   const L=linesOf(r).map(x=>x.slice()); let i=Math.min(i0||0,L.length-1);
@@ -22008,7 +22011,7 @@ function grEdit(r, i0){
     const sec=a[0]!==null?a[0]:(prevA&&prevA[0]!==null?prevA[0]:(lastL&&lastL[0]!==null?lastL[0]:600));
     const t=tgtOf(r), kyv=a[1]!==null?a[1]:(prevA&&prevA[1]!==null?prevA[1]:(t?(t[0]+t[1])/2:(p?p.ky:30)));
     const wtv=a[2]!==null?a[2]:(prevA&&prevA[2]!==null?prevA[2]:(lastL&&lastL[2]!==null?lastL[2]:12));
-    set.m=Math.min(60,Math.floor(sec/60)); set.s=Math.round((sec%60)/5); if(set.s>=12) set.s=11;
+    set.h=Math.min(24,Math.floor(sec/3600)); set.m=Math.floor(sec%3600/60); set.s=Math.round((sec%60)/5); if(set.s>=12) set.s=11;
     set.ki=Math.min(20,Math.max(0,Math.floor(kyv+1e-9)-20)); set.kd=Math.round((kyv-Math.floor(kyv+1e-9))*10)%10;
     set.wi=Math.min(30,Math.max(0,Math.floor(wtv+1e-9))); set.wd=Math.round((wtv-Math.floor(wtv+1e-9))*10)%10;
     const empty=a[0]===null&&a[1]===null&&a[2]===null;
@@ -22016,16 +22019,16 @@ function grEdit(r, i0){
       <div class="gr-sh-h"><b>${esc(r.no)}号</b><span class="dan">${esc(r.rice)}・${esc(dsh(r.stage))}</span><b>${esc(r.liquid||'')} ${esc(r.sym||'')}</b><small>${esc(r.kind||'')}${esc(r.ratio||'')}%・${esc(r.kg||'')}kg</small><button type="button" class="gr-x">×</button></div>
       ${L.length>1?`<div class="gr-lt">${L.map((_,j)=>`<button type="button" data-li="${j}" class="${j===i?'on':''}">${circ[j]}回目</button>`).join('')}</div>`:''}
       <div class="gr-pk"><div class="gr-band"></div><div class="gr-fd t"></div><div class="gr-fd b"></div>
-        <span class="gr-col">${wheel('m',MINS,46)}<span class="u">分</span>${wheel('s',SECS.map(x=>String(x).padStart(2,'0')),46)}<span class="u">秒</span></span><span class="gr-sep"></span>
+        <span class="gr-col">${wheel('h',HRS,34)}<span class="u">時</span>${wheel('m',MINS,38)}<span class="u">分</span>${wheel('s',SECS.map(x=>String(x).padStart(2,'0')),38)}<span class="u">秒</span></span><span class="gr-sep"></span>
         <span class="gr-col">${wheel('ki',KI,42)}<span class="dt">.</span>${wheel('kd',DEC,26)}<span class="u">%</span></span><span class="gr-sep"></span>
         <span class="gr-col">${wheel('wi',WI,40)}<span class="dt">.</span>${wheel('wd',DEC,26)}<span class="u">℃</span></span></div>
       <div class="gr-pv" id="grPv"></div>
       <div class="gr-ref">目標 <b>${esc(tgtTxt(r)||'—')}</b>${p?`　｜　昨年の同じ頃（R7BY ${rcMD(p.date)} 仕${esc(p.no)} ${esc(p.kind)}${esc(p.ratio)}%）：<b>${f1(p.ky)}%</b>（浸漬${esc(p.mn)}分${p.wt!==''?'・水温'+esc(p.wt)+'℃':''}）`:''}${last?`<br>今年のこの前（${rcMD(effDate(last))} ${esc(last.no)}号 ${esc(danOf(last))}）：${f1(last.kyusui)}%${gn(last.shinseki)!==null?`（${tf(gn(last.shinseki)*60)}）`:''}`:''}${empty?'<br><span class="mut">リールは前の回・この前の値の位置で開きます（保存するまで記録されません）</span>':''}</div>
       <div class="gr-row"><button type="button" class="btn gr-b" id="grDate">📅 ${md(effDate(r))}</button><button type="button" class="btn gr-b" id="grBiko">備考${r.biko?'✓':''}</button>${danOf(r)!=='四段'?'<button type="button" class="btn gr-b" id="grHand">✋ 手洗いにする</button>':''}${!empty?'<button type="button" class="btn gr-b" id="grClr" style="color:var(--ng)">消す</button>':''}<button type="button" class="btn p gr-ok" id="grOk">保存</button></div></div>`;
-    const pv=()=>{ const s=set.m*60+set.s*5, k=20+set.ki+set.kd/10, w=set.wi+set.wd/10, c=cls(r,k);
+    const pv=()=>{ const s=set.h*3600+set.m*60+set.s*5, k=20+set.ki+set.kd/10, w=set.wi+set.wd/10, c=cls(r,k);
       $('#grPv').innerHTML=`${tf(s)}　<b class="${c}">${k.toFixed(1)}%</b>　${w.toFixed(1)}℃${c==='c-ok'?'　<span class="ok">目標どおり</span>':c?`　<span class="ng">目標より${k<(tgtOf(r)||[0])[0]?'低い':'高い'}</span>`:''}`; };
     const W=(c,k)=>wheelInit(box.querySelector('.gr-wh.'+c), set[k], ()=>{ set[k]=Math.round(box.querySelector('.gr-wh.'+c).scrollTop/GH); pv(); });
-    W('m','m'); W('s','s'); W('ki','ki'); W('kd','kd'); W('wi','wi'); W('wd','wd');
+    W('h','h'); W('m','m'); W('s','s'); W('ki','ki'); W('kd','kd'); W('wi','wi'); W('wd','wd');
     const close=()=>{ GR.edit=null; box.innerHTML=''; grRender(false); };
     box.querySelector('.gr-x').onclick=close; box.querySelector('.gr-bg').onclick=close;
     box.querySelectorAll('[data-li]').forEach(b=>b.onclick=()=>{ i=+b.dataset.li; draw(); });
@@ -22034,7 +22037,7 @@ function grEdit(r, i0){
     const hb=$('#grHand'); if(hb) hb.onclick=()=>{ GR.edit=null; box.innerHTML=''; toHand(r); };
     const clr=$('#grClr'); if(clr) clr.onclick=()=>{ if(!confirm(`${L.length>1?circ[i]+'回目の':''}吸水時間・吸水歩合・水温を消しますか？`)) return; L[i]=[null,null,null]; GR.edit=null; box.innerHTML=''; grSaveLines(r,L); };
     $('#grOk').onclick=()=>{ const k=20+set.ki+set.kd/10;
-      L[i]=[set.m*60+set.s*5, Math.round(k*10)/10, Math.round((set.wi+set.wd/10)*10)/10];
+      L[i]=[set.h*3600+set.m*60+set.s*5, Math.round(k*10)/10, Math.round((set.wi+set.wd/10)*10)/10];
       if(L.length>1 && i<L.length-1 && L[i+1][1]===null){ grSaveLines(r,L,true); i++; draw(); return; }   /* ①を保存したら②へ */
       GR.edit=null; box.innerHTML=''; grSaveLines(r,L); };
   };
@@ -22154,7 +22157,7 @@ table.gr-pt td.bk{text-align:left;min-width:150px}
 table.gr-pt td.hnd{color:#5a3fb0;font-size:12px;cursor:pointer;text-align:left}
 table.gr-pt tr.hand td{background:#f6f3ff}
 .gr-in{width:56px;border:1px solid transparent;background:transparent;font:inherit;font-weight:700;text-align:center;padding:3px 2px;border-radius:5px;color:inherit}
-.gr-in.s{width:30px}.gr-in.bk{width:100%;text-align:left;font-weight:400;font-size:12px}
+.gr-in.s{width:28px;padding:3px 0}.gr-in.bk{width:100%;text-align:left;font-weight:400;font-size:12px}
 .gr-in:hover{border-color:#d8d2c2}.gr-in:focus{border-color:var(--blue,#0f8fd6);background:#fff;outline:0}
 .gr-dt{border:0;background:none;font:inherit;font-weight:700;cursor:pointer;color:inherit;padding:2px 0;text-decoration:underline dotted #999}
 .gr-dt.sm{font-size:12px;text-decoration:none;opacity:.45}.gr-dt.sm:hover{opacity:1}
@@ -22174,12 +22177,12 @@ table.gr-kt tr.gr-day td{cursor:default}
 .gr-fd{position:absolute;left:0;right:0;height:80px;z-index:3;pointer-events:none}
 .gr-fd.t{top:0;background:linear-gradient(#fff,rgba(255,255,255,.4))}.gr-fd.b{bottom:0;background:linear-gradient(rgba(255,255,255,.4),#fff)}
 .gr-col{position:relative;z-index:1;display:flex;align-items:center}
-.gr-col .u{position:relative;z-index:2;font-size:13px;color:var(--sub);margin:0 3px 0 1px}
+.gr-col .u{position:relative;z-index:2;font-size:12px;color:var(--sub);margin:0 2px 0 0}
 .gr-col .dt{position:relative;z-index:2;font-size:22px;font-weight:700}
-.gr-sep{position:relative;z-index:2;width:1px;height:110px;background:#e2ddd0;margin:0 5px}
+.gr-sep{position:relative;z-index:2;width:1px;height:110px;background:#e2ddd0;margin:0 3px}
 .gr-wh{position:relative;z-index:1;height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .gr-wh::-webkit-scrollbar{display:none}
-.gr-wh div{height:40px;line-height:40px;scroll-snap-align:center;font-size:22px;font-weight:700;text-align:center;cursor:pointer}
+.gr-wh div{height:40px;line-height:40px;scroll-snap-align:center;font-size:21px;font-weight:700;text-align:center;cursor:pointer}
 .gr-wh .pad{scroll-snap-align:none;cursor:default}
 .gr-pv{text-align:center;font-size:14px;margin:2px 0 6px}.gr-pv b{font-size:17px}.gr-pv .c-ok{color:var(--ok)}.gr-pv .c-warn{color:#b06a00}.gr-pv .c-ng{color:var(--ng)}
 .gr-pv .ok{color:var(--ok);font-size:12px}.gr-pv .ng{color:var(--ng);font-size:12px}
