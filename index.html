@@ -9805,6 +9805,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-05-2','🏷','酒母','🧫酒母の上段に「🏷 札」を足しました。仕込〇号〜〇号を選んで（最初はきょう酛立の順号から）、🖨印刷で事務所のプリンターの手差しトレイ（B5）に酒母の札を出します。中身は仕込経過表と同じです。一覧で酒母T（酒母タンク）も入れられます（酒母の表のTと同じ所に保存）。'],
   ['2026-12-05-1','🔮','仕込み','仕込みの表の上の「上槽済」スイッチ（名前を「上槽済も表示」から「上槽済」に）の隣に「予測」スイッチを置きました。切ると予測の薄い字を出しません（端末ごとに覚えます）。'],
   ['2026-12-04-4','🔮','仕込み','仕込みの表で、日本酒度が −30 より上になった仕込みは、次の日から「Be/度」と「alc」の行に予測を薄い字で出します。今年の同じ液種の動き（重み2）と昨年（R7BY）の同じ液種の平均（重み1）から、その仕込みのペースに合わせて計算します。5日後まで（上槽予定日の翌日・四段を入れる日が先ならそこまで）。薄い字を押すと予測のもとが出ます。分析値を入れるとその日の予測は消えます。'],
   ['2026-12-04-3','🧴','濾過','濾過の入力も調合と同じ表にしました。行が濾過する上槽タンク（順号・液種・上槽日・成分）、列が移送先です。「全量→T○」で全部、緑のマスで一部（−100／＋100／残り全部／0）。ぽたりのように何本かを1本へまとめ、1本の残りを別のタンクへ、もそのまま入れられます。表の下に合計・見込み尺・成分の見込み、濾過後の実際の尺を入れると量と見込みとの差が出ます（前の🔗統合・🔀別々はこの表に置きかえ）。'],
@@ -13243,6 +13244,217 @@ async function fdpcSend(list,btn){
 })();
 </script>
 <!-- /fudapc -->
+<!-- sbfuda1205 -->
+<script>
+/* ================= 🏷 酒母の札（2026-12-05 泰広さん指示） =================
+   今まで醪管理R8BY「仕込経過表」シートで手で作って印刷していた酒母の札を、製造ツールから作って刷る。
+   ・🧫酒母の上段アイコンに「🏷 札」。押すと札の画面に切り替わる（酒母の表は出さない。‹ で戻る）
+   ・仕込「〇号 〜 〇号」を選ぶ。最初は きょう酛立の順号から（無ければ次に酛立する順号）、4本先まで。▼で前の順号にも動かせる
+   ・一覧の順号ごとに「酒母T」の欄（shubo_save の shuboT → 仕込マスタ「酒母T」。酒母の表の T 欄と同じ所に保存）
+   ・中身・並びは「仕込経過表」の印刷範囲 B1:J35 と同じ（A列の大きな順号・日付は入れない）。順号は薄い大きな数字（透かし）
+     酵母は緑の字、酛卸の日（酛卸日 → 予定 → 添の前日）の月日のマスに色。留の日の横は「2」（シートのまま）
+   ・紙は B5縦・手差し、1枚に1札。🖨 印刷 → 麹の札と同じく 資材在庫に 資材名「酒母の札印刷」・区分「印刷待ち」・メモ＝札の中身（JSON）で1行
+     → 会社PCの「麹の札印刷.ps1」が受け取り、NEC 9160 の手差しトレイ・B5 で刷る（サーバーの変更なし）
+   ・データ：state の master（仕込マスタ：記号・液種・総米・タンク・酒母記号・酒母T・酵母・汲水・酛立日・留日・添日）、
+     shubo_get（乳酸・酛卸日）。酵母は酒母の表と同じ kgYeastNames
+   控え：seishu-workbook_github\_src_sbfuda1205.js（index.html の sbfuda1205 の目印の間） */
+const SBF_N='酒母の札印刷';
+const SBF={ from:null, to:null, off:{}, pv:false, t:0 };
+const SBF_PX=[41,41,41,41,57,57,82,67,103];   // B〜J の列幅（シートの px）
+const SBF_RH=[18,40,40,16,15].concat(Array(29).fill(26),[25]);   // 1〜35行の高さ
+const SBF_K=0.274;   // シートの 1px → 札の mm（B5 に収める）
+const SBF_F=pt=>(pt*0.365).toFixed(2)+'mm';   // シートの文字 pt → 札の mm
+function sbfMD(s){ if(!s) return ''; const d=dparse(String(s).slice(0,10)); return (d.getMonth()+1)+'/'+d.getDate(); }
+function sbfT(kg){ const t=(+kg||0)/1000; return t?(+t.toFixed(3))+'t':''; }
+function sbfOro(m){ const s=RC.shubo&&RC.shubo[m.no]; return (s&&(s.motooroshi||s.motooroshiPlan))||(m.soe?dadd(m.soe,-1):''); }
+function sbfYeast(m){ let ys=[]; try{ ys=kgYeastNames(m); }catch(e){} if(!ys.length&&m.yeast) ys=String(m.yeast).split(/[+＋]/).map(x=>x.trim()).filter(Boolean); return ys; }
+/* 札1枚分の中身（会社PCへもこの形で送る） */
+function sbfCard(m){
+  const s=RC.shubo&&RC.shubo[m.no], ku=m.kumi||{};
+  const nyu=String(m.nyusan||(s&&s.head&&s.head.nyusan)||'');
+  return { n:String(m.no), k:String(m.sym||''), lq:String(m.liquid||''), t:sbfT(m.soumai), tk:String(m.tank||''), mk:String(m.shuboSym||''),
+    mt:String(m.shuboT==null?'':m.shuboT).trim(), y:sbfYeast(m), soe:String(ku.soe??''), naka:String(ku.naka??''), tome:String(ku.tome??''),
+    moto:String(m.motodate||''), tomeD:String(m.tome||''), oro:String(sbfOro(m)||''), nyu };
+}
+/* 札（仕込経過表 B1:J35 と同じ形）を HTML の表で */
+function sbfHTML(c){
+  const C={}, put=(a,o)=>C[a]=o;
+  const ys=c.y||[], yl=Math.max(0,...ys.map(y=>y.length));
+  put('B1',{v:'R8BY',pt:6,b:1}); put('C1',{v:'液種',pt:11,cs:5,b:1}); put('H1',{v:'使　用　酵　母',pt:11,cs:3,b:1});
+  put('B2',{v:c.k,pt:22,b:1,w:700}); put('C2',{v:c.lq,pt:[...c.lq].length>8?14:18,rs:2,cs:5,b:1,w:700,cl:'fit'});
+  put('H2',{v:ys.map(esc).join('<br>'),raw:1,pt:yl>8||ys.length>2?16:ys.length>1?18:22,rs:2,cs:3,b:1,cl:'yst'});
+  put('B3',{v:c.t,pt:12,b:1});
+  put('B4',{v:'酒　母',pt:9,cs:5,b:1}); put('G4',{v:'仕込T',pt:11,rs:3,b:1}); put('H4',{v:c.tk,pt:22,rs:3,b:1,w:700});
+  put('I4',{v:'添',pt:16,rs:2,b:1}); put('J4',{v:c.soe!==''?c.soe+' L':'',pt:17,rs:2,b:1});
+  put('B5',{v:'記号',pt:14,rs:2,b:1}); put('C5',{v:c.mk,pt:16,rs:2,b:1,w:700}); put('D5',{v:'酒母T',pt:10,rs:2,b:1}); put('E5',{v:c.mt,pt:16,rs:2,cs:2,b:1,w:700});
+  put('I6',{v:'仲',pt:16,b:1}); put('J6',{v:c.naka!==''?c.naka+' L':'',pt:16,b:1});
+  put('B7',{v:'水麹',pt:14,cs:2,b:1}); put('D7',{v:'℃',pt:9,cs:2,b:1,cl:'r'}); put('F7',{v:'☐乳酸',pt:12,b:1}); put('G7',{v:'仕込',pt:14,b:1}); put('H7',{v:'mm',pt:11,b:1,cl:'r'});
+  put('I7',{v:'留',pt:16,b:1}); put('J7',{v:c.tome!==''?c.tome+' L':'',pt:16,b:1});
+  put('B8',{v:'蒸米',pt:14,cs:2,b:1}); put('D8',{v:'℃',pt:9,cs:2,b:1,cl:'r'}); put('F8',{v:c.nyu?c.nyu+'㎖':'',pt:11,b:1}); put('G8',{v:'払出',pt:14,b:1}); put('H8',{v:'mm',pt:11,b:1,cl:'r'});
+  put('B9',{v:'日目',pt:12,b:1}); put('C9',{v:'月日',pt:12,b:1}); put('D9',{v:'品温',pt:14,cs:2,b:1}); put('F9',{v:'ボーメ',pt:14,b:1}); put('G9',{v:'酸度',pt:14,b:1}); put('H9',{v:'備考',pt:14,b:1});
+  const memo={2:'☐冷器',3:'☐初暖器',4:'☐暖器',5:'☐暖器/行火',6:'☐暖器/行火',7:'☐暖器/行火'};
+  for(let d=1;d<=13;d++){ const r=10+(d-1)*2, dd=c.moto?dadd(c.moto,d-1):'';
+    put('B'+r,{v:d,pt:20,rs:2,b:1}); put('C'+r,{v:sbfMD(dd),pt:12,rs:2,b:1,cl:dd&&dd===c.oro?'oro':''});
+    put('D'+r,{v:'',rs:2,cs:2,b:1}); put('F'+r,{v:'',rs:2,b:1}); put('G'+r,{v:'',rs:2,b:1}); put('H'+r,{v:memo[d]||'',pt:11,rs:2,b:1}); }
+  /* 右の醪の日数：留日の横が 2（シートの J8＝留日 のまま） */
+  for(let r=8;r<=35;r++){ const k=r-6; put('I'+r,{v:k,pt:16,b:1}); put('J'+r,{v:c.tomeD?sbfMD(dadd(c.tomeD,k-2)):'',pt:16,b:1}); }
+  const used={}; let h=`<table class="sbf-t" style="width:${(SBF_PX.reduce((a,b)=>a+b)*SBF_K).toFixed(1)}mm"><colgroup>${SBF_PX.map(p=>`<col style="width:${(p*SBF_K).toFixed(2)}mm">`).join('')}</colgroup>`;
+  for(let ri=1;ri<=35;ri++){ h+=`<tr style="height:${(SBF_RH[ri-1]*SBF_K).toFixed(2)}mm">`;
+    for(let ci=1;ci<10;ci++){ const a=String.fromCharCode(65+ci)+ri; if(used[a]) continue;
+      const x=C[a]||{v:''}, rs=x.rs||1, cs=x.cs||1;
+      for(let i=0;i<rs;i++) for(let j=0;j<cs;j++) used[String.fromCharCode(65+ci+j)+(ri+i)]=1;
+      const cl=[x.b?'b':'',x.cl||''].join(' ').trim();
+      h+=`<td${cl?` class="${cl}"`:''}${rs>1?` rowspan="${rs}"`:''}${cs>1?` colspan="${cs}"`:''} style="font-size:${SBF_F(x.pt||11)}${x.w?';font-weight:'+x.w:''}">${x.raw?x.v:esc(String(x.v??''))}</td>`; }
+    h+='</tr>'; }
+  return `<div class="sbf-pg"><div class="sbf-w"><div class="sbf-wm">${esc(c.n)}</div>${h}</table></div></div>`;
+}
+/* ---- 画面 ---- */
+function sbfList(st){ return (st.master||[]).filter(m=>m.no!==''&&m.no!=null&&m.sym).slice().sort((a,b)=>(+a.no||0)-(+b.no||0)); }
+function sbfStart(L){
+  const t=dtoday(); let i=L.findIndex(m=>m.motodate===t);
+  if(i<0) i=L.findIndex(m=>m.motodate&&m.motodate>t);
+  if(i<0) i=L.length-1;
+  return i;
+}
+async function sbfScreen(){
+  head('酒母の札','B5縦・手差し・1枚に1札');
+  const me=nav[nav.length-1];
+  rcLoading('仕込の予定を読み込んでいます…');
+  const st=await recState(false); if(nav[nav.length-1]!==me) return;
+  if(!st||!st.master){ rcFail(); return; }
+  const L=sbfList(st); if(!L.length){ rcFail('仕込マスタに仕込がありません'); return; }
+  if(SBF.from==null||!L.some(m=>String(m.no)===String(SBF.from))){ const i=sbfStart(L); SBF.from=+L[i].no; SBF.to=+L[Math.min(i+3,L.length-1)].no; SBF.off={}; }
+  sbfDraw(L);
+  if(typeof zaiApi==='function') sbfPoll(0);
+}
+function sbfSel(L){ let a=+SBF.from, b=+SBF.to; if(a>b) [a,b]=[b,a]; return L.filter(m=>+m.no>=a&&+m.no<=b); }
+function sbfStage(m){ const t=dtoday();
+  if(!m.motodate) return ['','酛立 未定'];
+  if(m.motodate>t) return ['','酛立 '+sbfMD(m.motodate)];
+  if(m.motodate===t) return ['now','きょう酛立'];
+  const o=sbfOro(m); if(!o||t<=o) return ['now','酒母中'];
+  return ['done','酛卸済'];
+}
+function sbfDraw(L){
+  L=L||sbfList(RC.state||{});
+  const sel=sbfSel(L), on=sel.filter(m=>!SBF.off[m.no]);
+  const opt=v=>L.map(m=>`<option value="${esc(String(m.no))}"${String(m.no)===String(v)?' selected':''}>${esc(String(m.no))}</option>`).join('');
+  const tks=[...new Set((RC.state.master||[]).map(m=>String(m.shuboT==null?'':m.shuboT).trim()).filter(Boolean))].sort((a,b)=>(+a||0)-(+b||0));
+  let h=`<div class="card sbf-top"><div class="sbf-rng">仕込 <select id="sbfFrom">${opt(SBF.from)}</select> 号 〜 <select id="sbfTo">${opt(SBF.to)}</select> 号</div>
+    <div class="sbf-list">${sel.map(m=>{ const s=sbfStage(m), mt=String(m.shuboT==null?'':m.shuboT).trim();
+      return `<div class="sbf-row${SBF.off[m.no]?'':' on'}"><label class="sbf-ck"><input type="checkbox" data-no="${esc(String(m.no))}"${SBF.off[m.no]?'':' checked'}><b>${esc(String(m.no))}号</b></label>
+        <span class="sbf-lq">${esc(m.liquid||'')}<small>酒母 ${esc(m.shuboSym||'')}・仕込T ${esc(String(m.tank||''))}・${esc(sbfYeast(m).join('+')||'酵母 未定')}</small></span>
+        <span class="sbf-mtl">酒母T<input class="sbf-mt${mt?'':' e'}" data-no="${esc(String(m.no))}" value="${esc(mt)}" list="sbfTks" inputmode="numeric" autocomplete="off" placeholder="—" aria-label="${esc(String(m.no))}号の酒母タンク"></span>
+        <span class="sbf-tg ${s[0]}">${esc(s[1])}</span></div>`; }).join('')||'<div class="szi-none">この範囲に仕込はありません</div>'}</div>
+    <datalist id="sbfTks">${tks.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    <div class="sbf-cnt">${on.length}枚（B5縦・手差し ${on.length}枚）</div>
+    <div class="sbf-btns"><button type="button" class="sbf-pv${SBF.pv?' on':''}" id="sbfPv">👁 プレビュー</button><button type="button" class="sbf-pr" id="sbfPr"${on.length?'':' disabled'}>🖨 印刷</button></div>
+    <div id="sbfBox">${sbfBox()}</div></div>`;
+  if(SBF.pv) h+=`<div class="sbf-pvw">${on.map(m=>`<div class="sbf-pgbox">${sbfHTML(sbfCard(m))}</div>`).join('')}</div>`;
+  app.innerHTML=h;
+  $('#sbfFrom').onchange=e=>{ SBF.from=+e.target.value; sbfDraw(L); sbfLoad(L); };
+  $('#sbfTo').onchange=e=>{ SBF.to=+e.target.value; sbfDraw(L); sbfLoad(L); };
+  app.querySelectorAll('.sbf-ck input').forEach(c=>c.onchange=()=>{ if(c.checked) delete SBF.off[c.dataset.no]; else SBF.off[c.dataset.no]=1; sbfDraw(L); });
+  app.querySelectorAll('.sbf-mt').forEach(i=>i.onchange=()=>sbfSaveMt(i.dataset.no,i.value.trim(),L));
+  $('#sbfPv').onclick=()=>{ SBF.pv=!SBF.pv; sbfDraw(L); };
+  $('#sbfPr').onclick=()=>sbfSend(on,$('#sbfPr'));
+  sbfFit();
+}
+/* プレビューは画面の幅に合わせて縮める */
+function sbfFit(){ app.querySelectorAll('.sbf-pgbox').forEach(b=>{ const pg=b.firstElementChild; if(!pg) return;
+  pg.querySelectorAll('td.yst,td.fit').forEach(td=>{ const L=td.innerHTML.split(/<br\s*\/?>/i).filter(x=>x.trim()); if(!L.length) return;   /* 酵母・液種名は枠いっぱいに（太字。2026-12-05） */
+    const mm=px=>px*25.4/96, cw=mm(td.clientWidth)-3, ch=mm(td.clientHeight)-2, cs=getComputedStyle(td); const sp=document.createElement('span'); sp.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font-size:10mm;font-weight:700'; sp.style.fontFamily=cs.fontFamily; document.body.appendChild(sp);
+    let mw=0; L.forEach(x=>{ sp.innerHTML=x; mw=Math.max(mw,mm(sp.offsetWidth)); }); sp.remove();
+    td.style.fontSize=Math.min(10*cw/(mw||1), ch/(L.length*1.12)).toFixed(2)+'mm'; });
+  pg.querySelectorAll('td:not(.yst):not(.fit)').forEach(td=>{ if(td.textContent&&td.scrollWidth>td.clientWidth+1){ const f=parseFloat(td.style.fontSize)||3; td.style.fontSize=(f*td.clientWidth/td.scrollWidth*0.97).toFixed(2)+'mm'; } });   /* マスからはみ出す文字は小さく（会社PCの印刷と同じ） */
+  const w=b.clientWidth||300, s=Math.min(1,w/pg.offsetWidth); pg.style.transform=`scale(${s})`; b.style.height=(pg.offsetHeight*s)+'px'; }); }
+window.addEventListener('resize',()=>{ if(app.querySelector('.sbf-pgbox')) sbfFit(); });
+/* 範囲の乳酸・酛卸日を読む（届いたら描き直す） */
+function sbfLoad(L){
+  const me=nav[nav.length-1], need=sbfSel(L).filter(m=>!(RC.shubo&&RC.shubo[m.no])).map(m=>m.no);
+  if(!need.length) return;
+  RC.shubo=RC.shubo||{}; let tm=0;
+  shFetchMany(need,'shubo_get',RC.shubo,()=>{ if(nav[nav.length-1]!==me||!app.querySelector('.sbf-top')) return; clearTimeout(tm); tm=setTimeout(()=>{ if(app.querySelector('.sbf-top')){ const y=window.scrollY; const a=document.activeElement; if(a&&a.classList&&a.classList.contains('sbf-mt')) return; sbfDraw(L); window.scrollTo(0,y); } },300); });
+}
+/* 酒母T を保存（酒母の表の T 欄と同じ shubo_save） */
+async function sbfSaveMt(no,v,L){
+  const m=rcMaster(no); if(!m) return;
+  const old=String(m.shuboT==null?'':m.shuboT).trim(); if(old===v) return;
+  m.shuboT=v; try{ if(RC.state) lsSet('rec.state',RC.state); }catch(e){}
+  sbfDraw(L);
+  try{ const r=await recApi({action:'shubo_save',no:+no,shuboT:v},40000);
+    if(r&&r.ok){ if(typeof rcToast==='function') rcToast(`${no}号の酒母T を ${v||'空'} にしました`); }
+    else throw new Error((r&&r.error)||'保存できませんでした'); }
+  catch(e){ m.shuboT=old; try{ if(RC.state) lsSet('rec.state',RC.state); }catch(_){} sbfDraw(L); alert(`${no}号の酒母Tを保存できませんでした：`+(e&&e.message||e)); }
+}
+/* ---- 会社のプリンターへ（麹の札と同じしくみ。資材在庫に1行） ---- */
+function sbfJobs(){ return (ZAI.items||[]).filter(x=>x.name===SBF_N).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))); }
+function sbfBox(){
+  if(typeof fdpcState!=='function') return '';
+  const J=sbfJobs().slice(0,3); if(!J.length) return '';
+  return `<div class="fdpc-box">${J.map(x=>{ const [c,t]=fdpcState(x); let r=''; try{ r=(JSON.parse(x.memo||'[]').map(z=>z.n)); r=r.length?r[0]+(r.length>1?'〜'+r[r.length-1]:'')+'号 ':''; }catch(e){ r=''; }
+    return `<div class="fdpc-j ${c}"><span>${esc(String(x.at||'').slice(5).replace('-','/'))}　${esc(r)}${esc(x.qty||'')}枚</span><b>${esc(t)}</b></div>`; }).join('')}
+    ${J.some(x=>/^印刷(待ち|中)$/.test(x.kind||''))?'<small>会社PCの電源が入っていれば、1〜2分で事務所のプリンター（手差しトレイ）から出ます。</small>':''}</div>`;
+}
+function sbfPaint(){ const b=document.getElementById('sbfBox'); if(b) b.innerHTML=sbfBox(); }
+async function sbfPoll(n){
+  clearTimeout(SBF.t); SBF.t=1; if(!document.getElementById('sbfBox')){ SBF.t=0; return; }
+  try{ zaiKeep(await zaiApi({action:'list'})); sbfPaint(); }catch(e){}
+  SBF.t=0; if(n>0 && sbfJobs().some(x=>/^印刷(待ち|中)$/.test(x.kind||''))) SBF.t=setTimeout(()=>sbfPoll(n-1),15000);
+}
+async function sbfSend(list,btn){
+  if(!list.length) return;
+  const miss=list.filter(m=>!String(m.shuboT==null?'':m.shuboT).trim()).length;
+  const a=list[0].no, z=list[list.length-1].no;
+  if(!confirm(`${a}${a!==z?'〜'+z:''}号の札 ${list.length}枚を事務所のプリンター（B5・手差し）で印刷します。${miss?`\n酒母Tが空の札が ${miss}枚あります（手書きになります）。`:''}\n手差しトレイにB5の紙を入れてください。`)) return;
+  btn.disabled=true; btn.textContent='送っています…';
+  try{
+    zaiKeep(await zaiApi({action:'save', item:{ name:SBF_N, kind:'印刷待ち', qty:String(list.length), unit:'', date:dtoday(), memo:JSON.stringify(list.map(sbfCard)) }}));
+    btn.textContent='✅ 送りました'; sbfPaint(); SBF.t=setTimeout(()=>sbfPoll(20),15000);
+  }catch(e){ alert('送れませんでした：'+(e&&e.message||e)); btn.disabled=false; btn.textContent='🖨 印刷'; }
+}
+(function(){
+  const s=document.createElement('style'); s.textContent=`
+.sbf-top{margin-top:8px}
+.sbf-rng{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;margin-bottom:8px}
+.sbf-rng select{font:inherit;font-size:20px;font-weight:700;padding:4px 6px;border-radius:8px;border:2px solid var(--navy,#1f3f72);background:var(--card,#fff);color:inherit}
+.sbf-list{display:flex;flex-direction:column;gap:4px}
+.sbf-row{display:flex;align-items:center;gap:8px;background:var(--card,#fff);border:1px solid var(--line,#e4ded1);border-radius:8px;padding:6px 8px;font-size:13px;opacity:.55}
+.sbf-row.on{opacity:1;border-color:#1f6fa8}
+.sbf-ck{display:flex;align-items:center;gap:6px;white-space:nowrap}.sbf-ck input{width:18px;height:18px}.sbf-ck b{font-size:16px;min-width:38px}
+.sbf-lq{flex:1;min-width:0}.sbf-lq small{display:block;color:var(--sub,#6b6b6b);font-size:11px}
+.sbf-mtl{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--sub,#6b6b6b)}
+.sbf-mt{width:54px;font:inherit;font-size:15px;font-weight:700;text-align:center;border:1.5px solid var(--navy,#1f3f72);border-radius:6px;padding:3px 2px;color:inherit;background:var(--card,#fff)}
+.sbf-mt.e{border-color:#e0a800;background:#fffbea}
+.sbf-tg{font-size:10px;padding:1px 6px;border-radius:8px;background:#eee;color:#666;white-space:nowrap}
+.sbf-tg.now{background:#dff0d8;color:#2d6a2d}.sbf-tg.done{background:#e8e0f5;color:#6a4a9a}
+.sbf-cnt{font-size:12px;color:var(--sub,#6b6b6b);margin:8px 0}
+.sbf-btns{display:flex;gap:8px}.sbf-btns button{flex:1;font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px;cursor:pointer}
+.sbf-pv{background:var(--card,#fff);border:2px solid #1f6fa8;color:#1f6fa8}.sbf-pv.on{background:#eef3fb}
+.sbf-pr{background:#1f6fa8;border:2px solid #1f6fa8;color:#fff}.sbf-pr:disabled{opacity:.5}
+.sbf-pvw{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0 20px}
+.sbf-pgbox{width:100%;max-width:520px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.sbf-pg{width:182mm;height:256mm;background:#fff;box-sizing:border-box;padding:5mm 0 0;transform-origin:0 0;color:#000}
+.sbf-w{position:relative;width:fit-content;margin:0 auto}
+.sbf-wm{position:absolute;left:24%;right:0;bottom:1%;text-align:center;font-size:62mm;color:#9a9a9a;opacity:.75;line-height:1;pointer-events:none;font-family:Arial,"BIZ UDPGothic",sans-serif}
+table.sbf-t{position:relative;border-collapse:collapse;table-layout:fixed;font-family:"BIZ UDPGothic","Yu Gothic","Hiragino Sans",sans-serif;color:#000;background:transparent}
+table.sbf-t td{box-sizing:border-box;padding:0 .7mm;text-align:center;vertical-align:middle;overflow:hidden;white-space:nowrap;line-height:1.05}
+table.sbf-t td.b{border:.3mm solid #000}table.sbf-t td.r{text-align:right}
+table.sbf-t td.yst{color:#1e6b1e;font-family:"Courier New",monospace;font-weight:700;line-height:1.12}
+table.sbf-t td.fit{line-height:1.12}
+table.sbf-t td.oro{background:#d5e8d4;font-weight:800}`;
+  document.head.appendChild(s);
+  /* 🧫酒母の上段アイコンに 🏷 札 */
+  if(typeof stiHTML==='function'){ const _h=stiHTML;
+    stiHTML=function(){ const x=_h.apply(this,arguments); return x.replace(/<\/div>\s*$/, `<button class="st-ic" data-sbf="1" type="button" title="酒母の札を印刷" aria-label="酒母の札を印刷"><span class="e">🏷</span><small>札</small></button></div>`); }; }
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#app .st-ic[data-sbf]'); if(!b) return; e.preventDefault(); go(sbfScreen); });
+  /* 資材の在庫の計算には入れない */
+  const zc=window.zaiCalc; if(typeof zc==='function') window.zaiCalc=function(...a){ const keep=ZAI.items; ZAI.items=(keep||[]).filter(x=>x.name!==SBF_N); try{ return zc.apply(this,a); } finally{ ZAI.items=keep; } };
+  /* 範囲を変えた・開いたときに乳酸・酛卸日を読む */
+  const d0=sbfDraw; sbfDraw=function(L){ const r=d0.apply(this,arguments); try{ if(!SBF._ld){ SBF._ld=1; setTimeout(()=>{ SBF._ld=0; sbfLoad(L||sbfList(RC.state||{})); },0); } }catch(e){} return r; };
+})();
+</script>
+<!-- /sbfuda1205 -->
 <!-- moromiwork -->
 <script>
 /* ================= 🕳 留後の作業（穴あけ・泡消し器）2026-10-17 =================
