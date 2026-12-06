@@ -1385,6 +1385,7 @@ const MFG_CSS = `
 .kn td.c.long>div{font-size:8.5px;letter-spacing:-.3px}
 .kn .kn-tm{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#111;color:#fff;font-weight:700;font-size:11px;line-height:1}   /* 2026-12-05 泊は黒丸に白抜き */
 .kn .red .kn-tm{background:#d11a1a}
+.kn .kn-tm.s{width:13px;height:13px;font-size:9px;letter-spacing:0;vertical-align:middle}   /* 2026-12-07 「３F 泊」など一緒のマス */
 .kn td.nt{text-align:left;min-width:120px;max-width:180px;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:11px}
 .kn tr.hol td.dt{color:#c62828}
 .kn tr.hol td{background:#fdf1f0}
@@ -3139,7 +3140,7 @@ function kinmuScreen(){
         const act = rs.find(reqActive);
         if(act && act.excel!==reqWant(act)){ v = act.mark; cls = (act.status==='申請中'?'red ':'')+'pend'; }
         else if(!act && rs.some(r=>(r.excel==='赤'||r.excel==='黒'))){ cls += ' gone'; }
-        h += `<td class="c ${k===mine?'me':''} ${v.length>2?'long':''} ${d.f&&d.f[k]?'chg':''}"><div><span class="${cls}">${v==='泊'?'<b class="kn-tm">泊</b>':esc(v)}</span></div></td>`;   /* 2026-12-05 泊は黒丸に白抜き（粕と見分ける）／2026-10-17：出勤表Excelで薄い赤に塗ったマス（直したところ）は同じ色で出す */
+        h += `<td class="c ${k===mine?'me':''} ${v.length>2?'long':''} ${d.f&&d.f[k]?'chg':''}"><div><span class="${cls}">${esc(v).replace(/泊/g, v.trim()==='泊'?'<b class="kn-tm">泊</b>':'<b class="kn-tm s">泊</b>')}</span></div></td>`;   /* 2026-12-05 泊は黒丸に白抜き（粕と見分ける。12-07「３F 泊」など他の字と一緒のマスも小さめの丸で）／2026-10-17：出勤表Excelで薄い赤に塗ったマス（直したところ）は同じ色で出す */
       });
       h += `<td class="nt"><div class="knn">${esc(d.n||'')}</div></td></tr>`;   /* knall1201：縦向きでは2行まで */
     }
@@ -9807,6 +9808,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-07-1','📅','出勤表','「３F 泊」「分 泊」のように、ほかの作業と一緒に書いた「泊」も黒い丸で出すようにしました。'],
   ['2026-12-05-3','📅','出勤表','出勤表の「泊」を黒い丸の中に白い字で出すようにしました（「粕」と見分けやすく）。出勤表Excelはそのままです。'],
   ['2026-12-05-2','🏷','酒母','🧫酒母の上段に「🏷 札」を足しました。仕込〇号〜〇号を選んで（最初はきょう酛立の順号から）、🖨印刷で事務所のプリンターの手差しトレイ（B5）に酒母の札を出します。中身は仕込経過表と同じです。一覧で酒母T（酒母タンク）も入れられます（酒母の表のTと同じ所に保存）。'],
   ['2026-12-05-1','🔮','仕込み','仕込みの表の上の「上槽済」スイッチ（名前を「上槽済も表示」から「上槽済」に）の隣に「予測」スイッチを置きました。切ると予測の薄い字を出しません（端末ごとに覚えます）。'],
