@@ -9808,6 +9808,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-07-3','✂','酒母・仕込み','酒母を酛卸で分けられるようにしました（輝の酒母を輝の添と伝辛へ など）。伊藤が前日に🧫酒母の表の順号の下の ✂ から「添へ ●●ℓ、残りを ●号へ」と指示 → 酛卸の日のマス・✂・ホームの🧫が紫に点滅 → 押して「了承しました」で点滅が止まります。酛卸の日は全量（最初は仕込時の尺）と添へ入れた量を確かめて直し、「酛卸 済」。残りは自動で計算し、🍶仕込みの表の受け取る号に「＋●号の酒母 ●●ℓ」と出ます。'],
   ['2026-12-07-1','📅','出勤表','「３F 泊」「分 泊」のように、ほかの作業と一緒に書いた「泊」も黒い丸で出すようにしました。'],
   ['2026-12-05-3','📅','出勤表','出勤表の「泊」を黒い丸の中に白い字で出すようにしました（「粕」と見分けやすく）。出勤表Excelはそのままです。'],
   ['2026-12-05-2','🏷','酒母','🧫酒母の上段に「🏷 札」を足しました。仕込〇号〜〇号を選んで（最初はきょう酛立の順号から）、🖨印刷で事務所のプリンターの手差しトレイ（B5）に酒母の札を出します。中身は仕込経過表と同じです。一覧で酒母T（酒母タンク）も入れられます（酒母の表のTと同じ所に保存）。'],
@@ -22764,5 +22765,271 @@ table.gr-kt tr.gr-day td{cursor:default}
 })();
 </script>
 <!-- /pyx1204 -->
+<!-- oroway1207 -->
+<script>
+/* ================= ✂ 🧫 酒母：酛卸で酒母を分ける（輝の酒母を 輝の添 と 伝辛（タ号・ノ号など）へ）2026-12-07 =================
+   泰広さん指示：輝の酒母は酛卸の時に分けて、一方は輝の添仕込みとして通常通り使用、もう一方はタ号やノ号の伝辛に入れる。
+   輝の添タンクにどの位入れたか分かるように。指示もそこに入れて確認できるように。→ 見本の案4に決定（Claude outputs 会話で送付
+   「製造ツール_輝の酒母を分ける_案4_見本.html」）。
+   ・指示は「（この酒母の液種）の添へ ●●ℓ、残りを ●号へ」。伊藤（stoBoss）が酒母の表の順号の下の ✂ から出す。指示は前日に出す
+   ・指示すると 酛卸の日のマスの指示の枠・✂・ホームの🧫 が紫に点滅。現場が押して「了承しました」で点滅が止まる（2026-12-07 泰広さん指示）
+   ・全量は 酛卸の尺がまだ無ければ 酒母の仕込時の尺（setup.shaku）を表示し、量は今までどおり酒母Tの早見表で自動。
+     酛卸のときに確かめて違えば打ち直す（「訂正 430→●●mm」と表示）。打ち直したら今までどおり酛卸の尺・量として保存
+   ・添へ入れた量は指示の量が最初から入っていて、実際と違えば直せる（「指示 360ℓ → 実際 ●●ℓ」）。残り＝全量−添 で指示した号へ自動
+   ・「酛卸 済」で記録（仕込時の尺のままなら、その尺・量を酛卸の尺・量として保存）
+   ・🍶仕込みの表：分けた酒母の順号の下に「酒母 ●●ℓ（全●●ℓのうち）」、受け取る号の下に「＋●号の酒母 ●●ℓ」
+   ・記録先：Apps Script「製造ツール 共有データ」の表「醪作業」に相乗り（サーバーの変更なし）
+     name＝'酛卸分け'、no＝酒母の順号、kind＝'指示'（点滅）／'了承'／'済'、plan＝指示した日、date＝酛卸 済の日、
+     memo＝「添へのℓ→残りの号｜ひとこと｜実際の添へのℓ」
+   ・指示の無い酒母は今までどおり（何も変えない）
+   控え：seishu-workbook_github\_src_oroway1207.js（index.html の <!-- oroway1207 --> の間、</body> の直前）。差し込み _酛卸で分ける_20261207.py */
+const OW_JOB='酛卸分け';
+function owItem(no){ const L=(MW.items||[]).filter(x=>!x.deleted && x.name===OW_JOB && String(x.no)===String(no))
+  .sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))); return L.length?L[L.length-1]:null; }
+function owParse(it){ const a=String((it&&it.memo)||'').split('｜'), b=String(a[0]||'').split('→');
+  const n=v=>{ const x=Number(String(v==null?'':v).trim()); return String(v==null?'':v).trim()===''||isNaN(x)?null:x; };
+  return { k:n(b[0]), to:String(b[1]||'').trim(), note:a[1]||'', act:n(a[2]) }; }
+function owMemo(k,to,note,act){ return `${k==null?'':k}→${to}｜${String(note||'').replace(/[｜|]/g,'/')}｜${act==null?'':act}`; }
+function owLq(m){ return String((m&&m.liquid)||'').trim()||'この仕込'; }
+function owOroDate(m){ const s=RC.shubo&&RC.shubo[m.no]; return (s&&(s.motooroshi||s.motooroshiPlan))||(m.soe?dadd(m.soe,-1):''); }
+/* 全量：酛卸の量 → 酛卸の尺がまだ無ければ 仕込時の量 */
+function owTotal(no){ const o=(typeof oroOf==='function')?oroOf(no):{}, s=RC.shubo&&RC.shubo[no], u=(s&&s.setup)||{};
+  const a=Number(o.ryo); if(String(o.ryo||'').trim()!==''&&!isNaN(a)) return a;
+  const b=Number(u.ryo); return (u.ryo!==''&&u.ryo!=null&&!isNaN(b))?b:null; }
+function owKg(it){ const q=owParse(it); return q.act!=null?q.act:q.k; }
+/* 残りを入れる号の候補：添の日が酛卸の前後7日の仕込（自分は除く）。添の日が近い順 */
+function owCand(m){
+  const st=RC.state||{}, T=st.today||{}, base=owOroDate(m)||dtoday();
+  const L=(st.master||[]).filter(x=>String(x.no)!==String(m.no) && x.soe && (T[x.no]||{}).state!=='上槽済')
+    .map(x=>({x, d:Math.abs((dparse(x.soe)-dparse(dadd(base,1)))/86400000)})).filter(y=>y.d<=7)
+    .sort((a,b)=>a.d-b.d||a.x.no-b.x.no);
+  return L.map(y=>y.x);
+}
+function owLabel(no){ const x=rcMaster(no); return x?`${x.no}号（${esc(x.liquid||'')}${x.sym?' '+esc(x.sym):''}）`:`${esc(String(no))}号`; }
+/* ✂ のボタン（酒母の表の順号の下）。伊藤はいつも、ほかの人は指示があるときだけ */
+function owBtnHTML(no){ const it=owItem(no); if(!it && !stoBoss()) return '';
+  const c=!it?'':it.kind==='指示'?' on bl':' on';
+  return `<button type="button" class="ow-b${c}" data-owno="${esc(String(no))}" title="酛卸の分け方" aria-label="順号${esc(String(no))} 酛卸の分け方">✂</button>`; }
+/* 酛卸の日のマスに足す枠 */
+function owBoxHTML(no){
+  const it=owItem(no); if(!it) return '';
+  const q=owParse(it), m=rcMaster(no)||{}, tot=owTotal(no), kg=owKg(it), rest=(tot!=null&&kg!=null)?Math.round(tot-kg):null;
+  const st=it.kind==='指示'?'':it.kind==='済'?`<span class="ow-st ok">済 ${esc(it.updBy||'')}</span>`:`<span class="ow-st">了承 ${esc(it.updBy||'')}</span>`;
+  const T=(typeof oroTo==='function')?oroTo(m):'';
+  return `<div class="ow-box ow-top" data-no="${esc(String(no))}">
+    <div class="ow-ins${it.kind==='指示'?' bl':''}" data-owack="${esc(String(no))}"><b>✂ 指示</b>　${esc(owLq(m))}の添へ <b>${q.k==null?'—':q.k}ℓ</b>、残りを <b>${owLabel(q.to)}</b> へ${q.note?`<br><small>「${esc(q.note)}」</small>`:''}${it.kind==='指示'?'<br><small class="ow-tap">押して了承</small>':''}${st}</div></div>
+    <div class="ow-box ow-bot" data-no="${esc(String(no))}"><div class="ow-r ow-sh"></div>
+    <div class="ow-r"><span class="ow-tg kg">${esc(owLq(m))}の添${T?' T'+esc(T):''}</span><input class="ow-i" data-k="act" type="text" inputmode="numeric" autocomplete="off" value="${kg==null?'':kg}" aria-label="順号${esc(String(no))} 添へ入れた量">ℓ <span class="ow-nt${q.act!=null&&q.act!==q.k?' fx':''}">${q.act!=null&&q.act!==q.k?`指示 ${q.k}ℓ → 実際 ${q.act}ℓ`:'指示どおり'}</span></div>
+    <div class="ow-r"><span class="ow-tg dn">残り → ${esc(String(q.to||'—'))}号</span><b class="ow-rest${rest!=null&&rest<0?' ng':''}">${rest==null?'—':rest}</b>ℓ <span class="ow-au">自動（全量−添）</span></div>
+    ${it.kind==='済'?'':`<div class="ow-r" style="justify-content:flex-end"><button type="button" class="ow-done" data-owdone="${esc(String(no))}">酛卸 済</button></div>`}
+  </div>`;
+}
+function owSave(it0, patch){ const it=owItem(it0.no)||it0; const item=Object.assign({ id:it.id, name:OW_JOB, no:String(it.no), liquid:it.liquid||'', tank:it.tank||'', plan:it.plan||'', date:it.date||'', kind:it.kind, memo:it.memo||'' }, patch||{});
+  stoQ({action:'save', item}); }
+/* 酛卸のマス：尺が空なら仕込時の尺を入れておく（量は oroBind が早見表で出す） */
+(function(){
+  const o=window.oroBoxHTML; if(typeof o!=='function') return;
+  window.oroBoxHTML=oroBoxHTML=function(m){ let h=o.apply(this, arguments);
+    try{ if(!owItem(m.no)) return h; const s=RC.shubo&&RC.shubo[m.no], u=(s&&s.setup)||{}, pre=u.shaku==null?'':String(u.shaku).trim();
+      if(oroOf(m.no).shaku===''&&pre!=='') h=h.replace('placeholder="mm" value=""', `placeholder="mm" value="${esc(pre)}" data-pre="${esc(pre)}"`);
+      else if(pre!=='') h=h.replace('placeholder="mm" value="', `placeholder="mm" data-pre="${esc(pre)}" value="`);
+    }catch(e){ console.log('ow-pre',e); }
+    return h; };
+})();
+/* 枠の動き：尺・量が変わったら残りを計算し直す、添の量を直したら保存 */
+function owBind(td, no){
+  const ob=td.querySelector('.ow-bot'), ro=td.querySelector('.oro-box'); if(!ob) return;
+  const sk=ro&&ro.querySelector('[data-k=shaku]'), ry=ro&&ro.querySelector('[data-k=ryo]'), ac=ob.querySelector('[data-k=act]');
+  const shNote=ob.querySelector('.ow-sh');
+  const upd=()=>{ const it=owItem(no); if(!it) return; const q=owParse(it);
+    const tot=ry&&String(ry.value).trim()!==''&&!isNaN(Number(ry.value))?Number(ry.value):owTotal(no);
+    const kg=String(ac.value).trim()===''?null:Number(ac.value), rest=(tot!=null&&kg!=null&&!isNaN(kg))?Math.round(tot-kg):null;
+    const r=ob.querySelector('.ow-rest'); r.textContent=rest==null?'—':rest; r.classList.toggle('ng', rest!=null&&rest<0);
+    const nt=ob.querySelector('.ow-nt'), fx=kg!=null&&q.k!=null&&kg!==q.k; nt.classList.toggle('fx',fx); nt.textContent=fx?`指示 ${q.k}ℓ → 実際 ${kg}ℓ`:'指示どおり';
+    if(sk&&shNote){ const pre=sk.dataset.pre||'', v=String(sk.value).trim();
+      shNote.className='ow-r ow-sh'+(pre&&v!==pre?' fx':'');
+      shNote.textContent=!pre?'':v===pre?(oroOf(no).shaku===''?`全量は仕込時の尺 ${pre}mm（確かめて違えば尺を打ち直す）`:`酛卸の尺 ${v}mm（仕込時と同じ）`):`訂正 ${pre}→${v||'—'}mm`; }
+  };
+  [sk,ry].forEach(el=>{ if(el) el.addEventListener('input',()=>setTimeout(upd,0)); });
+  ac.dataset.igSkip='1';
+  ac.addEventListener('input',upd);
+  ac.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); ac.blur(); } });
+  ac.addEventListener('change',()=>{ const it=owItem(no); if(!it) return; const q=owParse(it), v=String(ac.value).trim(), n=v===''?null:Number(v);
+    if(n!=null&&isNaN(n)){ rcToast('添へ入れた量は数字で入れてください', true); return; }
+    owSave(it,{memo:owMemo(q.k,q.to,q.note,n)}); rcToast(`順号${no} 添へ入れた量を保存しています（裏で送ります）`); });
+  setTimeout(upd,0);
+  if(typeof TANKS!=='undefined'&&!TANKS&&typeof loadTanks==='function') loadTanks().then(()=>setTimeout(upd,60)).catch(()=>{});
+}
+/* 🧫酒母の表：✂ と 酛卸の日のマスの枠 */
+function owPaintShubo(box, rows){
+  if(!box) return;
+  box.querySelectorAll('.kg-t td.n[data-kgno]').forEach(td=>{ const no=td.dataset.kgno; if(!rcMaster(no)) return;
+    let w=td.querySelector('.ow-w'); const h=owBtnHTML(no);
+    if(!h){ if(w) w.remove(); return; }
+    if(!w){ w=document.createElement('div'); w.className='ow-w'; td.appendChild(w); }
+    if(w.innerHTML!==h) w.innerHTML=h; });
+  (rows||[]).forEach(r=>{ if(!r||!r.jo) return;
+    const tr=[...box.querySelectorAll(`.kg-t tr[data-kg="${CSS.escape(String(r.no))}"]`)].find(t=>{ const f=t.querySelector('td.f'); return f&&f.textContent.trim()==='備考'; });
+    const td=tr&&tr.querySelector(`td[data-i="${r.jo}"]`); if(!td||!td.classList.contains('oro-c')) return;
+    td.querySelectorAll('.ow-box').forEach(x=>x.remove());
+    const h=owBoxHTML(r.no); if(!h){ td.classList.remove('ow-c'); return; }
+    const k=h.indexOf('<div class="ow-box ow-bot"');
+    td.classList.add('ow-c'); td.insertAdjacentHTML('afterbegin', h.slice(0,k)); td.insertAdjacentHTML('beforeend', h.slice(k)); owBind(td, r.no); });
+}
+/* 🍶仕込みの表：分けた酒母の号・受け取る号 */
+function owPaintMoromi(box){
+  if(!box) return;
+  const L=(MW.items||[]).filter(x=>!x.deleted && x.name===OW_JOB);
+  const last={}; L.sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))).forEach(x=>last[String(x.no)]=x);
+  box.querySelectorAll('.kg-t.mk td.n[data-kgno]').forEach(td=>{ const no=String(td.dataset.kgno);
+    td.querySelectorAll('.ow-mk').forEach(x=>x.remove());
+    let h='';
+    const it=last[no]; if(it){ const kg=owKg(it), tot=owTotal(no);
+      h+=`<span class="ow-mk src">酒母 ${kg==null?'—':kg}ℓ<small>（${esc(no)}号の酒母 全${tot==null?'—':Math.round(tot)}ℓのうち）</small></span>`; }
+    Object.values(last).forEach(x=>{ const q=owParse(x); if(String(q.to)!==no) return; const kg=owKg(x), tot=owTotal(x.no), rest=(tot!=null&&kg!=null)?Math.round(tot-kg):null;
+      h+=`<span class="ow-mk dst">＋${esc(String(x.no))}号の酒母 ${rest==null?'—':rest}ℓ${x.kind==='済'?'':'<small>（予定）</small>'}</span>`; });
+    if(!h) return;
+    const ref=td.querySelector('.soe-tk')||td.querySelector('.tk'); ref?ref.insertAdjacentHTML('afterend',h):td.insertAdjacentHTML('beforeend',h);
+  });
+}
+/* ホームの🧫：指示があって了承されていない本数 */
+function owHome(){
+  const b=document.getElementById('bShubo'); if(!b) return;
+  const seen={}; (MW.items||[]).forEach(x=>{ if(!x.deleted && x.name===OW_JOB) seen[x.no]=x; });
+  const n=Object.values(seen).filter(x=>{ const y=owItem(x.no); return y&&y.kind==='指示'; }).length;
+  b.classList.toggle('ow-home', n>0);
+  let g=b.querySelector('.ow-tg2');
+  if(n>0){ const t=`分け ${n}`; if(!g) b.insertAdjacentHTML('beforeend',`<span class="ow-tg2">${t}</span>`); else if(g.textContent!==t) g.textContent=t; }
+  else if(g) g.remove();
+}
+function owPaint(){
+  try{ if(OW.last&&document.body.contains(OW.last.box)) owPaintShubo(OW.last.box, OW.last.rows);
+    document.querySelectorAll('.kg-t.mk').forEach(t=>owPaintMoromi(t.closest('.kg-tw')||t.parentElement));
+    owHome(); }catch(e){ console.log('owPaint',e); }
+}
+const OW={ last:null };
+(function(){
+  const o=window.kgBox; if(typeof o!=='function') return;
+  window.kgBox=function(box, fields, rows, opt, open){
+    const r=o.apply(this, arguments);
+    try{ if(box&&opt&&opt.shubo&&opt.edit){ OW.last={box, rows}; owPaintShubo(box, rows);
+      if(!OW.ld){ OW.ld=1; mwLoad(false).then(()=>{ OW.ld=0; owPaint(); }).catch(()=>{ OW.ld=0; }); } } }catch(e){ console.log('ow',e); }
+    try{ if(box&&box.querySelector&&box.querySelector('.kg-t.mk')) owPaintMoromi(box); }catch(e){ console.log('ow-mk',e); }
+    return r;
+  };
+})();
+(function(){ const o=window.stoPaint; if(typeof o!=='function') return;
+  window.stoPaint=stoPaint=function(){ const r=o.apply(this, arguments); owPaint(); return r; }; })();
+(function(){ const o=window.home; if(typeof o!=='function') return;
+  window.home=function(){ const r=o.apply(this, arguments); try{ owHome(); mwLoad(false).then(owHome); }catch(e){} return r; }; })();
+setInterval(()=>{ try{ if(!(ST&&ST.token)) return; if(!document.getElementById('bShubo') && !document.querySelector('.ow-b,.ow-box')) return;
+  mwLoad(false).then(owPaint); }catch(e){} }, 60000);
+/* 窓 */
+function owOpen(no, mode){
+  const m=rcMaster(no)||{}, boss=stoBoss(), it=owItem(no);
+  const mask=document.createElement('div'); mask.className='o2-mask'; document.body.appendChild(mask);
+  const close=()=>mask.remove(); mask.onclick=e=>{ if(e.target===mask) close(); };
+  const ttl=`${esc(String(no))}号 ${esc(m.liquid||'')}　酒母T${esc(m.shuboT||'')}`;
+  const edit=()=>{
+    const q=it?owParse(it):{k:null,to:'',note:''}, cand=owCand(m), tot=owTotal(no);
+    if(q.to&&!cand.some(x=>String(x.no)===String(q.to))){ const x=rcMaster(q.to); if(x) cand.unshift(x); }
+    const def=q.to||(cand.find(x=>!(typeof odoriNeed==='function'?odoriNeed(x):true))||cand[0]||{}).no||'';
+    mask.innerHTML=`<div class="o2-sheet sto-sh"><div class="sto-in">
+      <h3>✂ 酛卸の分け方の指示　${ttl}</h3>
+      <div class="ow-mi">酛卸 ${rcMD(owOroDate(m))}${tot!=null?`　全量の見込み <b>${Math.round(tot)}ℓ</b>（仕込時の量／酛卸の量）`:''}</div>
+      <div class="ow-fr"><span>${esc(owLq(m))}の添へ</span><input class="ow-in" id="owK" type="text" inputmode="numeric" autocomplete="off" value="${q.k==null?'':q.k}"> ℓ</div>
+      <div class="ow-fr"><span>残りを</span><select class="ow-in sel" id="owTo">${cand.map(x=>`<option value="${esc(String(x.no))}"${String(x.no)===String(def)?' selected':''}>${esc(String(x.no))}号（${esc(x.liquid||'')}${x.sym?' '+esc(x.sym):''}　添 ${rcMD(x.soe)}）</option>`).join('')}<option value="__o">その他（号を入れる）</option></select> へ</div>
+      <div class="ow-fr" id="owOw" style="display:none"><span>号</span><input class="ow-in" id="owOt" type="text" inputmode="numeric" autocomplete="off"></div>
+      <div class="ow-fr"><span>残りの見込み</span><b id="owR">—</b> ℓ</div>
+      <input class="sto-memo" id="owN" type="text" maxlength="60" placeholder="ひとこと（任意）" value="${esc(q.note||'')}">
+      <div class="sto-row">${it?'<button type="button" class="sto-x ng" data-a="cancel">指示を取り消す</button>':'<button type="button" class="sto-x" data-a="close">やめる</button>'}<button type="button" class="sto-go ow-go" data-a="go">指示する</button></div>
+      <div class="sto-msg"></div></div></div>`;
+    const K=mask.querySelector('#owK'), S=mask.querySelector('#owTo'), O=mask.querySelector('#owOt'), R=mask.querySelector('#owR');
+    const calc=()=>{ const k=Number(K.value); R.textContent=(tot!=null&&String(K.value).trim()!==''&&!isNaN(k))?Math.round(tot-k):'—'; };
+    K.addEventListener('input',calc); calc();
+    S.onchange=()=>{ mask.querySelector('#owOw').style.display=S.value==='__o'?'':'none'; if(S.value==='__o') O.focus(); };
+    mask.querySelector('[data-a="go"]').onclick=()=>{
+      const k=Number(K.value), to=S.value==='__o'?String(O.value).replace(/[^0-9]/g,''):S.value;
+      if(String(K.value).trim()===''||isNaN(k)||k<0){ mask.querySelector('.sto-msg').textContent='添へ入れる量（ℓ）を数字で入れてください'; return; }
+      if(!to){ mask.querySelector('.sto-msg').textContent='残りを入れる号を選んでください'; return; }
+      const note=mask.querySelector('#owN').value;
+      const item={ name:OW_JOB, kind:'指示', no:String(no), liquid:m.liquid||'', tank:m.shuboT||'', plan:dtoday(), date:'', memo:owMemo(k,to,note,null) };
+      if(it) item.id=it.id;
+      stoQ({action:'save', item}); close(); owPaint(); rcToast(`順号${no} 酛卸の分け方を指示しました`);
+    };
+    const c=mask.querySelector('[data-a="cancel"]'); if(c) c.onclick=()=>{ if(!confirm('この酒母の分け方の指示を取り消しますか？')) return; stoQ({action:'delete', id:it.id}); close(); owPaint(); };
+    const x=mask.querySelector('[data-a="close"]'); if(x) x.onclick=close;
+  };
+  const ack=()=>{
+    const q=owParse(it);
+    mask.innerHTML=`<div class="o2-sheet sto-sh"><div class="sto-in">
+      <h3>✂ 酛卸の分け方　${ttl}</h3>
+      <div class="ow-big">酛卸 ${rcMD(owOroDate(m))}<br>${esc(owLq(m))}の添へ <b>${q.k==null?'—':q.k}ℓ</b><br>残りを <b>${owLabel(q.to)}</b> へ</div>
+      ${q.note?`<div class="sto-by">「${esc(q.note)}」</div>`:''}
+      <div class="sto-by">${esc(it.by||'')} ${esc(String(it.at||'').slice(5,16))}${it.kind!=='指示'?`　${esc(it.kind)} ${esc(it.updBy||'')}`:''}</div>
+      ${it.kind==='指示'?'<div class="sto-row"><button type="button" class="sto-go ow-go" data-a="ok">✓ 了承しました</button></div>':''}
+      <div class="sto-row"><button type="button" class="sto-x" data-a="close">閉じる</button></div>
+      ${boss?'<div class="sto-row"><button type="button" class="sto-x sm" data-a="edit">指示を直す・取り消す</button></div>':''}
+    </div></div>`;
+    mask.querySelector('[data-a="close"]').onclick=close;
+    const ok=mask.querySelector('[data-a="ok"]'); if(ok) ok.onclick=()=>{ owSave(it,{kind:'了承'}); close(); owPaint(); rcToast(`順号${no} の分け方を了承しました`); };
+    const ed=mask.querySelector('[data-a="edit"]'); if(ed) ed.onclick=edit;
+  };
+  if(!it) { if(boss) edit(); else close(); }
+  else if(mode==='edit'&&boss) edit();
+  else ack();
+}
+document.addEventListener('click', e=>{
+  const t=e.target.closest&&e.target.closest('.ow-b[data-owno], .ow-ins[data-owack], .ow-done[data-owdone]'); if(!t) return;
+  e.stopPropagation(); e.preventDefault();
+  if(t.dataset.owdone){ const no=t.dataset.owdone, it=owItem(no); if(!it) return;
+    const td=t.closest('td'), ro=td&&td.querySelector('.oro-box'), sk=ro&&ro.querySelector('[data-k=shaku]'), ry=ro&&ro.querySelector('[data-k=ryo]'), ac=td&&td.querySelector('.ow-bot [data-k=act]');
+    const q=owParse(it), v=ac&&String(ac.value).trim()!==''?Number(ac.value):q.k;
+    if(sk&&ry&&oroOf(no).shaku===''&&String(sk.value).trim()!=='') oroSave(no,{shaku:String(sk.value).trim(), ryo:String(ry.value).trim()});
+    owSave(it,{kind:'済', date:dtoday(), memo:owMemo(q.k,q.to,q.note,isNaN(v)?q.k:v)});
+    owPaint(); rcToast(`順号${no} 酛卸の分け方を「済」にしました`); return; }
+  const no=t.dataset.owno||t.dataset.owack;
+  owOpen(no, t.dataset.owno&&stoBoss()?'edit':'');
+  mwLoad(true).then(owPaint);
+}, true);
+(function(){ const s=document.createElement('style'); s.textContent=`
+.kg-t td.n .ow-w{margin-top:4px;text-align:center}
+.ow-b{width:30px;height:30px;border:0;border-radius:50%;background:#8b7aa8;color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}
+.ow-b.on{background:#7b4fc8}
+.ow-b.bl,.ow-ins.bl{animation:owBl 1s ease-in-out infinite}
+@keyframes owBl{50%{box-shadow:0 0 0 4px rgba(123,79,200,.55);background:#efe5ff;color:#7b4fc8}}
+.kg-t td.oro-c.ow-c{min-width:200px;white-space:normal}
+.ow-box{margin:0 0 4px;font-size:11px;color:#4b2f7a}
+.ow-box.ow-bot{margin:4px 0 0;border-top:1px dashed #d9c9ef;padding-top:3px}
+.ow-ins{border:2px solid #7b4fc8;border-radius:8px;padding:3px 6px;background:#faf6ff;cursor:pointer;line-height:1.4;margin-bottom:3px}
+.ow-ins b{color:#7b4fc8}
+.ow-ins small{color:#6b7280;font-size:10px}
+.ow-ins .ow-tap{color:#7b4fc8;font-weight:700}
+.ow-st{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:#fff;background:#8b7aa8;border-radius:4px;padding:0 4px}
+.ow-st.ok{background:#2f7d5d}
+.ow-r{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:2px 0}
+.ow-tg{display:inline-block;border-radius:4px;padding:0 5px;font-size:10.5px;font-weight:800;color:#fff}
+.ow-tg.kg{background:#b8860b}.ow-tg.dn{background:#1f5fa8}
+.ow-i{width:58px;height:22px;box-sizing:border-box;border:1px solid rgba(150,140,115,.45);border-radius:5px;padding:1px 3px;font:inherit;font-size:12px;font-weight:700;text-align:right;background:#fff;color:var(--navy);margin:0}
+.ow-nt{font-size:10px;color:#6b7280}.ow-nt.fx,.ow-sh.fx{color:#a26b00;font-weight:800}
+.ow-sh{font-size:10px;color:#6b7280}
+.ow-rest{font-size:13px;color:var(--navy)}.ow-rest.ng{color:var(--ng,#c62828)}
+.ow-au{font-size:9.5px;color:#2f7d5d;font-weight:700}
+.ow-done{border:0;border-radius:7px;background:#2f7d5d;color:#fff;font-weight:800;font-size:12px;padding:3px 10px;cursor:pointer}
+.kg-t td.n .ow-mk{display:block;margin-top:3px;font-size:11px;font-weight:800;color:#fff;background:#b8860b;border-radius:5px;padding:1px 5px;line-height:1.35;white-space:normal}
+.kg-t td.n .ow-mk small{display:block;font-size:9.5px;font-weight:400;opacity:.9;color:inherit}
+.ow-mi{font-size:13px;margin:4px 0 8px}
+.ow-fr{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:15px}
+.ow-fr>span{min-width:96px;font-weight:800;color:var(--navy)}
+.ow-in{width:90px;height:34px;border:1px solid #c9c0ad;border-radius:8px;font:inherit;font-size:17px;font-weight:800;text-align:right;padding:0 6px}
+.ow-in.sel{width:auto;max-width:100%;text-align:left;font-size:14px}
+.sto-go.ow-go{background:#7b4fc8}
+.ow-big{font-size:18px;font-weight:800;line-height:1.7;margin:8px 0;color:var(--navy)}
+.ow-big b{color:#7b4fc8;font-size:22px}
+#bShubo.ow-home .ico{animation:owHm 1s ease-in-out infinite}
+@keyframes owHm{0%,100%{box-shadow:0 0 0 0 rgba(123,79,200,0)}50%{box-shadow:0 0 0 4px rgba(123,79,200,.75);filter:saturate(1.4) brightness(1.08)}}
+.dp-ic .ow-tg2,.ow-tg2{background:#7b4fc8;color:#fff;font-size:9.5px;font-weight:700;border-radius:4px;padding:1px 4px;margin-top:-2px}`; document.head.appendChild(s); })();
+</script>
+<!-- /oroway1207 -->
 </body>
 </html>
