@@ -9808,7 +9808,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
-  ['2026-12-07-3','✂','酒母・仕込み','酒母を酛卸で分けられるようにしました（輝の酒母を輝の添と伝辛へ など）。伊藤が前日に🧫酒母の表の順号の下の ✂ から「添へ ●●ℓ、残りを ●号へ」と指示 → 酛卸の日のマス・✂・ホームの🧫が紫に点滅 → 押して「了承しました」で点滅が止まります。酛卸の日は全量（最初は仕込時の尺）と添へ入れた量を確かめて直し、「酛卸 済」。残りは自動で計算し、🍶仕込みの表の受け取る号に「＋●号の酒母 ●●ℓ」と出ます。'],
+  ['2026-12-07-3','⚙','酒母・仕込み','酒母を酛卸で分けられるようにしました（輝の酒母を輝の添と伝辛へ など）。伊藤が前日に🧫酒母の表の順号の下の ⚙ から「添へ ●●ℓ、残りを ●号へ」と指示 → 酛卸の日のマス・⚙・ホームの🧫が紫に点滅 → 押して「了承しました」で点滅が止まります。酛卸の日は全量（最初は仕込時の尺）と添へ入れた量を確かめて直し、「酛卸 済」。残りは自動で計算し、🍶仕込みの表の受け取る号に「＋●号の酒母 ●●ℓ」と出ます。'],
   ['2026-12-07-1','📅','出勤表','「３F 泊」「分 泊」のように、ほかの作業と一緒に書いた「泊」も黒い丸で出すようにしました。'],
   ['2026-12-05-3','📅','出勤表','出勤表の「泊」を黒い丸の中に白い字で出すようにしました（「粕」と見分けやすく）。出勤表Excelはそのままです。'],
   ['2026-12-05-2','🏷','酒母','🧫酒母の上段に「🏷 札」を足しました。仕込〇号〜〇号を選んで（最初はきょう酛立の順号から）、🖨印刷で事務所のプリンターの手差しトレイ（B5）に酒母の札を出します。中身は仕込経過表と同じです。一覧で酒母T（酒母タンク）も入れられます（酒母の表のTと同じ所に保存）。'],
@@ -22767,12 +22767,12 @@ table.gr-kt tr.gr-day td{cursor:default}
 <!-- /pyx1204 -->
 <!-- oroway1207 -->
 <script>
-/* ================= ✂ 🧫 酒母：酛卸で酒母を分ける（輝の酒母を 輝の添 と 伝辛（タ号・ノ号など）へ）2026-12-07 =================
+/* ================= ⚙ 🧫 酒母：酛卸で酒母を分ける（輝の酒母を 輝の添 と 伝辛（タ号・ノ号など）へ）2026-12-07 =================
    泰広さん指示：輝の酒母は酛卸の時に分けて、一方は輝の添仕込みとして通常通り使用、もう一方はタ号やノ号の伝辛に入れる。
    輝の添タンクにどの位入れたか分かるように。指示もそこに入れて確認できるように。→ 見本の案4に決定（Claude outputs 会話で送付
    「製造ツール_輝の酒母を分ける_案4_見本.html」）。
-   ・指示は「（この酒母の液種）の添へ ●●ℓ、残りを ●号へ」。伊藤（stoBoss）が酒母の表の順号の下の ✂ から出す。指示は前日に出す
-   ・指示すると 酛卸の日のマスの指示の枠・✂・ホームの🧫 が紫に点滅。現場が押して「了承しました」で点滅が止まる（2026-12-07 泰広さん指示）
+   ・指示は「（この酒母の液種）の添へ ●●ℓ、残りを ●号へ」。伊藤（stoBoss）が酒母の表の順号の下の ⚙ から出す。指示は前日に出す
+   ・指示すると 酛卸の日のマスの指示の枠・⚙・ホームの🧫 が紫に点滅。現場が押して「了承しました」で点滅が止まる（2026-12-07 泰広さん指示）
    ・全量は 酛卸の尺がまだ無ければ 酒母の仕込時の尺（setup.shaku）を表示し、量は今までどおり酒母Tの早見表で自動。
      酛卸のときに確かめて違えば打ち直す（「訂正 430→●●mm」と表示）。打ち直したら今までどおり酛卸の尺・量として保存
    ・添へ入れた量は指示の量が最初から入っていて、実際と違えば直せる（「指示 360ℓ → 実際 ●●ℓ」）。残り＝全量−添 で指示した号へ自動
@@ -22782,6 +22782,7 @@ table.gr-kt tr.gr-day td{cursor:default}
      name＝'酛卸分け'、no＝酒母の順号、kind＝'指示'（点滅）／'了承'／'済'、plan＝指示した日、date＝酛卸 済の日、
      memo＝「添へのℓ→残りの号｜ひとこと｜実際の添へのℓ」
    ・指示の無い酒母は今までどおり（何も変えない）
+   2026-12-07 泰広さん指示：指示のハサミ（✂）を設定マーク（⚙）に変更（ボタン・指示の枠・窓の見出し）
    控え：seishu-workbook_github\_src_oroway1207.js（index.html の <!-- oroway1207 --> の間、</body> の直前）。差し込み _酛卸で分ける_20261207.py */
 const OW_JOB='酛卸分け';
 function owItem(no){ const L=(MW.items||[]).filter(x=>!x.deleted && x.name===OW_JOB && String(x.no)===String(no))
@@ -22806,10 +22807,10 @@ function owCand(m){
   return L.map(y=>y.x);
 }
 function owLabel(no){ const x=rcMaster(no); return x?`${x.no}号（${esc(x.liquid||'')}${x.sym?' '+esc(x.sym):''}）`:`${esc(String(no))}号`; }
-/* ✂ のボタン（酒母の表の順号の下）。伊藤はいつも、ほかの人は指示があるときだけ */
+/* ⚙ のボタン（酒母の表の順号の下）。伊藤はいつも、ほかの人は指示があるときだけ */
 function owBtnHTML(no){ const it=owItem(no); if(!it && !stoBoss()) return '';
   const c=!it?'':it.kind==='指示'?' on bl':' on';
-  return `<button type="button" class="ow-b${c}" data-owno="${esc(String(no))}" title="酛卸の分け方" aria-label="順号${esc(String(no))} 酛卸の分け方">✂</button>`; }
+  return `<button type="button" class="ow-b${c}" data-owno="${esc(String(no))}" title="酛卸の分け方" aria-label="順号${esc(String(no))} 酛卸の分け方">⚙</button>`; }
 /* 酛卸の日のマスに足す枠 */
 function owBoxHTML(no){
   const it=owItem(no); if(!it) return '';
@@ -22817,7 +22818,7 @@ function owBoxHTML(no){
   const st=it.kind==='指示'?'':it.kind==='済'?`<span class="ow-st ok">済 ${esc(it.updBy||'')}</span>`:`<span class="ow-st">了承 ${esc(it.updBy||'')}</span>`;
   const T=(typeof oroTo==='function')?oroTo(m):'';
   return `<div class="ow-box ow-top" data-no="${esc(String(no))}">
-    <div class="ow-ins${it.kind==='指示'?' bl':''}" data-owack="${esc(String(no))}"><b>✂ 指示</b>　${esc(owLq(m))}の添へ <b>${q.k==null?'—':q.k}ℓ</b>、残りを <b>${owLabel(q.to)}</b> へ${q.note?`<br><small>「${esc(q.note)}」</small>`:''}${it.kind==='指示'?'<br><small class="ow-tap">押して了承</small>':''}${st}</div></div>
+    <div class="ow-ins${it.kind==='指示'?' bl':''}" data-owack="${esc(String(no))}"><b>⚙ 指示</b>　${esc(owLq(m))}の添へ <b>${q.k==null?'—':q.k}ℓ</b>、残りを <b>${owLabel(q.to)}</b> へ${q.note?`<br><small>「${esc(q.note)}」</small>`:''}${it.kind==='指示'?'<br><small class="ow-tap">押して了承</small>':''}${st}</div></div>
     <div class="ow-box ow-bot" data-no="${esc(String(no))}"><div class="ow-r ow-sh"></div>
     <div class="ow-r"><span class="ow-tg kg">${esc(owLq(m))}の添${T?' T'+esc(T):''}</span><input class="ow-i" data-k="act" type="text" inputmode="numeric" autocomplete="off" value="${kg==null?'':kg}" aria-label="順号${esc(String(no))} 添へ入れた量">ℓ <span class="ow-nt${q.act!=null&&q.act!==q.k?' fx':''}">${q.act!=null&&q.act!==q.k?`指示 ${q.k}ℓ → 実際 ${q.act}ℓ`:'指示どおり'}</span></div>
     <div class="ow-r"><span class="ow-tg dn">残り → ${esc(String(q.to||'—'))}号</span><b class="ow-rest${rest!=null&&rest<0?' ng':''}">${rest==null?'—':rest}</b>ℓ <span class="ow-au">自動（全量−添）</span></div>
@@ -22860,7 +22861,7 @@ function owBind(td, no){
   setTimeout(upd,0);
   if(typeof TANKS!=='undefined'&&!TANKS&&typeof loadTanks==='function') loadTanks().then(()=>setTimeout(upd,60)).catch(()=>{});
 }
-/* 🧫酒母の表：✂ と 酛卸の日のマスの枠 */
+/* 🧫酒母の表：⚙ と 酛卸の日のマスの枠 */
 function owPaintShubo(box, rows){
   if(!box) return;
   box.querySelectorAll('.kg-t td.n[data-kgno]').forEach(td=>{ const no=td.dataset.kgno; if(!rcMaster(no)) return;
@@ -22935,7 +22936,7 @@ function owOpen(no, mode){
     if(q.to&&!cand.some(x=>String(x.no)===String(q.to))){ const x=rcMaster(q.to); if(x) cand.unshift(x); }
     const def=q.to||(cand.find(x=>!(typeof odoriNeed==='function'?odoriNeed(x):true))||cand[0]||{}).no||'';
     mask.innerHTML=`<div class="o2-sheet sto-sh"><div class="sto-in">
-      <h3>✂ 酛卸の分け方の指示　${ttl}</h3>
+      <h3>⚙ 酛卸の分け方の指示　${ttl}</h3>
       <div class="ow-mi">酛卸 ${rcMD(owOroDate(m))}${tot!=null?`　全量の見込み <b>${Math.round(tot)}ℓ</b>（仕込時の量／酛卸の量）`:''}</div>
       <div class="ow-fr"><span>${esc(owLq(m))}の添へ</span><input class="ow-in" id="owK" type="text" inputmode="numeric" autocomplete="off" value="${q.k==null?'':q.k}"> ℓ</div>
       <div class="ow-fr"><span>残りを</span><select class="ow-in sel" id="owTo">${cand.map(x=>`<option value="${esc(String(x.no))}"${String(x.no)===String(def)?' selected':''}>${esc(String(x.no))}号（${esc(x.liquid||'')}${x.sym?' '+esc(x.sym):''}　添 ${rcMD(x.soe)}）</option>`).join('')}<option value="__o">その他（号を入れる）</option></select> へ</div>
@@ -22963,7 +22964,7 @@ function owOpen(no, mode){
   const ack=()=>{
     const q=owParse(it);
     mask.innerHTML=`<div class="o2-sheet sto-sh"><div class="sto-in">
-      <h3>✂ 酛卸の分け方　${ttl}</h3>
+      <h3>⚙ 酛卸の分け方　${ttl}</h3>
       <div class="ow-big">酛卸 ${rcMD(owOroDate(m))}<br>${esc(owLq(m))}の添へ <b>${q.k==null?'—':q.k}ℓ</b><br>残りを <b>${owLabel(q.to)}</b> へ</div>
       ${q.note?`<div class="sto-by">「${esc(q.note)}」</div>`:''}
       <div class="sto-by">${esc(it.by||'')} ${esc(String(it.at||'').slice(5,16))}${it.kind!=='指示'?`　${esc(it.kind)} ${esc(it.updBy||'')}`:''}</div>
