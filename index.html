@@ -9810,6 +9810,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-09-5','🧴','濾過','濾過の「要注意」に、まだ上槽していない仕込みが出ないようにしました。濾過の一覧で仕込み番号を押すと、窓の上に「🚫 濾過無」が出ます。押すと濾過をしない仕込みにでき、一覧では「済」の並びに灰色の「🚫 濾過無」の札で出ます（もう一度押すと取り消し）。濾過無の仕込みの火入は上槽日から数えます。'],
+  ['2026-12-09-4','🧴','濾過','濾過の予定・記録の窓を直しました。保存ボタンは表の右下へ。表の右上の「＋移送先」で番号を入れて移送先を足し、表の一番下の「＋元タンク」でまだ濾過していない上槽済のタンクを足します（下の一覧と説明文はなくしました）。済んだ日の横に「取消」：押して保存すると濾過済が予定に戻ります。まとめた濾過から外した順号は済が消え、「消す」はまとめた順号ぜんぶを消します。'],
   ['2026-12-09-3','🧾','酒母','🧫酒母の順号のマスの ℹ にも、一番上にその仕込みの酒母の配合（酒母・酒母四段 × 総米・麹米・掛米・汲水）と、酒母で入れる資材（乳酸など）を出すようにしました。'],
   ['2026-12-09-2','🧾','仕込み','🍶仕込みの順号のマスの ℹ を押すと、一番上にその記号の配合（配合表と同じ表：酒母・添・仲・留・追水・四段・アル添 × 総米・麹米・掛米・汲水・酵素剤・アルコール）が出るようにしました。きょうの段は黄色、済んだ段は薄く。その下に「酵素剤など」（入れる日・名前・量）を日の順に出します。'],
   ['2026-12-09-1','🍶','仕込み','📝記録 ③アルコール添加の「添加アルコール」の「空になった」を「全ℓ」にしました。チェックすると、後尺を入れなくてもそのタンクの残り全部（前尺の量）が添加量に入るようにしました。合計とアル添量にもすぐ反映されます。'],
@@ -19420,14 +19422,15 @@ async function rkfDialog(nos,pre){
   const d=document.createElement('div'); d.className='rk-dlg';
   d.innerHTML=`<div class="rk-in"><div class="rk-hd">🧴 濾過の予定・記録<button class="x" data-x>×</button></div>
     <div id="rkmvBox"></div>
+    <div class="rk-svr"><button class="rc-btn" id="rkSave">保存</button></div>
     <label class="rk-f">予定日<input type="date" id="rkPlan" value="${first&&first.plan||pre&&pre.plan||''}"></label>
-    <label class="rk-f">済んだ日<input type="date" id="rkDate" value="${first&&first.date||''}"><button type="button" class="rc-ghost" id="rkToday">きょう</button></label>
+    <label class="rk-f">済んだ日<input type="date" id="rkDate" value="${first&&first.date||''}"><button type="button" class="rc-ghost" id="rkToday">きょう</button><button type="button" class="rc-ghost" id="rkUndo">取消</button></label>
     <label class="rk-f">担当<select id="rkStaff"><option value="">（出勤表に入れない）</option>${rkStaffList().map(x=>`<option ${nrmS(x)===nrmS(first&&first.staff||lsGet('rk.staff',''))?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
     <div class="rk-lim" id="rkSh"></div>
     <label class="rk-f">炭 kg<input id="rkNum" inputmode="decimal" value="${esc(num0)}"></label>
     <label class="rk-f">メモ<input id="rkMemo" value="${esc(rest0)}"></label>
     <div class="rk-lim" id="rkLim"></div>
-    <div class="rc-actions"><button class="rc-btn" id="rkSave">保存</button>${first?`<button class="rc-ghost" id="rkDel" style="color:var(--ng)">消す</button>`:''}</div></div>`;
+    ${first?`<div class="rc-actions"><button class="rc-ghost" id="rkDel" style="color:var(--ng)">消す</button></div>`:''}</div>`;
   document.body.appendChild(d);
   const box=d.querySelector('#rkmvBox');
   const close=()=>d.remove();
@@ -19439,7 +19442,8 @@ async function rkfDialog(nos,pre){
   const selNos=()=>{ const a=[]; S.sel.forEach(k=>{ const n=SRC[k].no; if(!a.includes(n)) a.push(n); }); return a; };
   /* 2026-11-16 泰広さん指示（案A）：予定日・済んだ日は上の📅予定から日にちを選ぶ（下の欄は隠す） */
   let MID=null;   /* 途中の尺のスイッチ（null＝まだ決めていない） */
-  let RSEL=null, REDK=null; const RPREV={};   /* 2026-12-04 表：押した緑のマス／タンク名、前の見込み */
+  let RSEL=null, REDK=null; const RPREV={};
+  let ADDD=false, ADDS=false;   /* 2026-12-09 泰広さん指示（案1）：＋移送先・＋元タンク の小窓 */   /* 2026-12-04 表：押した緑のマス／タンク名、前の見込み */
   S.cs=S.cs||{}; const cOf=k=>{ const o=SRC[k]; const a=o?csAna(o.no,o.t||S.preT[k]||''):null; return Object.assign({}, a||{}, S.cs[k]||{}); };
   /* 2026-12-01 泰広さん指示：予定日・済んだ日は火入と同じく下の欄（カレンダー）で選ぶ。過去の日も選べる。上の📅予定のボタンと日にちの横並びはやめた */
   const CAL={ open:false, kind:(first&&first.date)?'done':'plan' };
@@ -19475,7 +19479,9 @@ async function rkfDialog(nos,pre){
     const restK=k=>{ const o=srcOf(k); return o&&o.L!==null?o.L-usedK(k):null; };
     const sgn=(k,v)=>{ v=rkN(v); if(v===null) return '—'; return k==='smv'?(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(1):v.toFixed(1); };
     const dTot=D=>D.rows.reduce((a,r)=>a+(rkN(r.L)||0),0);
-    h+=`<div class="rk-lb">移送先（押して足す）</div><div class="ch-add">${recent.slice(0,10).filter(t=>!S.tb.some(D=>D.t===t)).map(t=>`<button type="button" class="mini" data-adt="${t}">＋T${t}</button>`).join('')}<span class="ch-in"><input id="rkDstNo" inputmode="numeric" placeholder="番号"><button type="button" class="mini" id="rkDstAdd">＋移送先タンク</button></span></div>`;
+    /* 2026-12-09 泰広さん指示（案1）：「移送先（押して足す）」と候補のボタンをやめ、表の右上に ＋移送先（番号を入れて足す） */
+    h+=`<div class="rk-tb2"><button type="button" class="rk-pl" data-addd>＋移送先</button></div>`;
+    if(ADDD) h+=`<div class="ch2-pad rk-addp"><div class="h">＋移送先<button type="button" class="x" data-addx>×</button></div><span class="ch-in"><input id="rkDstNo" inputmode="numeric" placeholder="番号"><button type="button" class="mini" id="rkDstAdd">足す</button></span></div>`;
     if(sel.length||S.tb.length){
       h+=`<div class="ch2-wrap"><table class="ch2"><tr><th class="l">上槽タンク</th><th>いま<small>L</small></th>${S.tb.map((D,di)=>`<th>→T${esc(D.t)}<small>${rkFull(D.t)!==null?'満 '+rkL0(rkFull(D.t)):'早見表なし'}</small><button class="x" data-rdt="${di}">✕</button></th>`).join('')}<th>残り<small>L</small></th></tr>`;
       sel.forEach(x=>{ const o=SRC[x.k], c=cOf(x.k), r=restK(x.k);
@@ -19485,6 +19491,7 @@ async function rkfDialog(nos,pre){
           <td class="v">${x.L===null?'<span class="ng">尺？</span>':rkL0(x.L)}<small>${x.mm?'尺'+esc(x.mm):''}</small></td>
           ${S.tb.map((D,di)=>{ const v=getQ(di,x.k); return `<td class="in ${RSEL===di+'|'+x.k?'on':''}" data-rck="${di}|${x.k}">${v?rkL0(v):''}</td>`; }).join('')}
           <td class="rest ${r!==null&&r<0?'ng':''}">${r===null?'—':rkL0(r)}</td></tr>`; });
+      h+=`<tr class="rk-addr"><td colspan="${3+S.tb.length}"><button type="button" class="rk-pl" data-adds>＋元タンク</button></td></tr>`;
       const e='<td></td>', M={};
       S.tb.forEach(D=>{ M[D.t]=csMix(D.rows.map(r=>({L:rkN(r.L), c:cOf(r.k)}))); });
       h+=`<tr class="sum l"><td class="k" colspan="2">合計</td>${S.tb.map(D=>`<td>${rkL0(dTot(D))}</td>`).join('')}${e}</tr>`;
@@ -19494,10 +19501,10 @@ async function rkfDialog(nos,pre){
       h+=`<tr class="sum act"><td class="k" colspan="2">濾過後の実際の尺</td>${S.tb.map((D,di)=>{ const AL=rkVol(D.t,D.act), T=dTot(D); return `<td><input class="in" inputmode="numeric" data-k="ra${di}" data-ract="${di}" value="${esc(D.act||'')}">${AL!==null?`<small>${rkL0(AL)}L・差${rkL0(AL-T)}</small>`:''}</td>`; }).join('')}${e}</tr>`;
       h+=`</table></div>`;
       S.tb.forEach(D=>{ RPREV[D.t]=M[D.t]; });
-      if(!sel.length) h+=`<div class="rk-lim">下の「濾過する上槽済のタンク」を押すと、表に行が出ます。</div>`;
-      else if(!S.tb.length) h+=`<div class="rk-lim">移送先のタンクを足すと「全量→T○」が出ます。</div>`;
-      else { const un=sel.filter(x=>!usedK(x.k)); if(un.length) h+=`<div class="rk-lim">まだ移送先を決めていない：${un.map(x=>x.t?'T'+esc(x.t):esc(x.no)+'号').join('・')}</div>`; }
-    }
+    } else h+=`<div class="rk-tb2 l"><button type="button" class="rk-pl" data-adds>＋元タンク</button></div>`;
+    /* 2026-12-09 ＋元タンク：まだ濾過していない上槽済のタンクだけ（この記録の順号・選んでいる分は濾過済でも出す） */
+    if(ADDS){ const mine=nos.map(String), L=G.filter(g=>!g.done||mine.includes(g.no)||g.keys.some(k=>S.sel.includes(k))).map(g=>({g, ks:g.keys.filter(k=>!S.sel.includes(k))})).filter(x=>x.ks.length);
+      h+=`<div class="ch2-pad rk-addp"><div class="h">＋元タンク<button type="button" class="x" data-addx>×</button></div>${L.length?L.map(({g,ks})=>ks.map(k=>{ const o=SRC[k]; return `<button type="button" class="rk-sli" data-sk="${k}"><b>${esc(g.no)}号 ${esc(g.liq)}</b><span>${o.t?'T'+esc(o.t):'上槽先 未入力'}</span><span>上槽 ${rcMD(g.J)}</span><span class="q">${o.L!==null?rkL0(o.L)+'L':'—'}</span></button>`; }).join('')).join(''):'<div class="rk-none">足せる上槽済のタンクはありません</div>'}</div>`; }
     if(RSEL){ const [di,k]=RSEL.split('|'), D=S.tb[+di], x=srcOf(k);
       if(D&&x){ const r=restK(k); h+=`<div class="ch2-pad"><div class="h">${x.t?'T'+esc(x.t):'—'}（${esc(x.no)}号 ${esc(x.liq||'')}）→ T${esc(D.t)}　<input class="in L" inputmode="numeric" id="rkPv" value="${getQ(+di,k)||''}"> L<br><small>残り ${r===null?'—':rkL0(r)} L</small></div>
         <div class="bt"><button type="button" data-rp="-100">−100</button><button type="button" data-rp="100">＋100</button><button type="button" data-rp="all">残り全部</button><button type="button" data-rp="0">0</button></div></div>`; } }
@@ -19505,12 +19512,15 @@ async function rkfDialog(nos,pre){
       if(x) h+=`<div class="ch2-pad ed"><div class="h">${o.t?'T'+esc(o.t):`<input class="in t" inputmode="numeric" placeholder="タンク" data-k="pt${REDK}" data-pret="${REDK}" value="${esc(S.preT[REDK]||'')}">`}（${esc(x.no)}号）の移動前の尺・成分<button type="button" class="x" data-edx>×</button></div>
         <div class="ch2-mm">移動前の尺 <input class="in" inputmode="numeric" placeholder="尺" data-k="pr${REDK}" data-pre="${REDK}" value="${esc(x.mm)}"> → <b>${rkL0(x.L)} L</b> <small>${x.pre&&o.L!==null&&x.L!==null?'記録 '+rkL0(o.L)+'L（差 '+rkL0(x.L-o.L)+'）':o.mm?'📝記録の尺':''}</small></div>
         ${csInputs(cOf(REDK),'k'+REDK,csHas(S.cs[REDK])?'入力':csHas(csAna(x.no,x.t))?'上槽後の分析':'')}<div class="bt"><button type="button" data-unsel="${REDK}" style="color:var(--ng);border-color:var(--ng)">このタンクを外す</button></div></div>`; }
-    if(sel.length) h+=`<div class="rk-lim">「全量→T○」＝その上槽タンクを全部その移送先へ（もう一度押すと取り消し）。緑のマスを押すと下で量を直せます。タンク名を押すと移動前の尺・成分を直せます。成分は量（ℓ）の加重平均。</div>`;
-    h+=`<div class="rk-lb">濾過する上槽済のタンク（複数選べます。押した順に並びます）</div>`;
-    h+=G.map(g=>`<div class="rkmv-grp"><div class="g">${g.no}号 ${esc(g.liq)}<small>上槽 ${rcMD(g.J)}${g.done?'・濾過済 '+rcMD(g.done):''}</small></div><div class="rk-nos">${g.keys.map(k=>{ const s=SRC[k]; return `<button type="button" data-sk="${k}" class="${S.sel.includes(k)?'on':''}">${s.t?'T'+esc(s.t):'上槽先 未入力'}<small>${s.L!==null?rkL0(s.L)+'L':(s.t?'量 —':'📝記録で上槽先を入れると量が出ます')}</small></button>`; }).join('')}</div></div>`).join('')||'<div class="tl-note">対象の仕込がありません</div>';
+    /* 2026-12-09 「全量→T○…」の説明文と、下の「濾過する上槽済のタンク」の一覧はやめた（＋元タンク から足す） */
+    if(false)     h+=G.map(g=>`<div class="rkmv-grp"><div class="g">${g.no}号 ${esc(g.liq)}<small>上槽 ${rcMD(g.J)}${g.done?'・濾過済 '+rcMD(g.done):''}</small></div><div class="rk-nos">${g.keys.map(k=>{ const s=SRC[k]; return `<button type="button" data-sk="${k}" class="${S.sel.includes(k)?'on':''}">${s.t?'T'+esc(s.t):'上槽先 未入力'}<small>${s.L!==null?rkL0(s.L)+'L':(s.t?'量 —':'📝記録で上槽先を入れると量が出ます')}</small></button>`; }).join('')}</div></div>`).join('')||'<div class="tl-note">対象の仕込がありません</div>';
     box.innerHTML=h;
     box.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{ S.mode=+b.dataset.md; lsSet('rk.mode',S.mode); S.open=''; draw(); });
-    const addDT=v=>{ v=rkT(v); if(!v) return; if(rkFull(v)===null){ rcToast(`T${v} は早見表にありません`,true); return; } if(!S.tb.some(D=>D.t===v)) S.tb.push({t:v, rows:[], act:''}); draw(); };
+    const addDT=v=>{ v=rkT(v); if(!v) return; if(rkFull(v)===null){ rcToast(`T${v} は早見表にありません`,true); return; } if(!S.tb.some(D=>D.t===v)) S.tb.push({t:v, rows:[], act:''}); ADDD=false; draw(); };
+    box.querySelectorAll('[data-addd]').forEach(b=>b.onclick=()=>{ ADDD=!ADDD; ADDS=false; RSEL=null; REDK=null; draw(); if(ADDD){ const i=box.querySelector('#rkDstNo'); if(i) i.focus(); } });
+    box.querySelectorAll('[data-adds]').forEach(b=>b.onclick=()=>{ ADDS=!ADDS; ADDD=false; RSEL=null; REDK=null; draw(); });
+    box.querySelectorAll('[data-addx]').forEach(b=>b.onclick=()=>{ ADDD=false; ADDS=false; draw(); });
+    { const i=box.querySelector('#rkDstNo'); if(i) i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); addDT(i.value); } }; }
     box.querySelectorAll('[data-adt]').forEach(b=>b.onclick=()=>addDT(b.dataset.adt));
     const rda=box.querySelector('#rkDstAdd'); if(rda) rda.onclick=()=>addDT(box.querySelector('#rkDstNo').value);
     box.querySelectorAll('[data-rdt]').forEach(b=>b.onclick=()=>{ const D=S.tb[+b.dataset.rdt]; if(D.rows.length&&!confirm(`移送先 T${D.t} を外しますか？`)) return; S.tb.splice(+b.dataset.rdt,1); RSEL=null; draw(); });
@@ -19553,13 +19563,13 @@ async function rkfDialog(nos,pre){
   }
   draw();
   const shChk=()=>{ const sf=$('#rkStaff').value, dd=$('#rkDate').value||$('#rkPlan').value; const el=$('#rkSh');
-    if(!sf||!dd){ el.innerHTML=sf?'':'担当を選ぶと、出勤表のその人・その日に「濾過」と入ります（会社PCが10分以内に書きます）'; return null; }
+    if(!sf||!dd){ el.innerHTML=''; return null; }   /* 2026-12-09 説明文はやめた（⚠ だけ出す） */
     const c=rkShCell(sf,dd);
-    if(c===null){ el.innerHTML=`出勤表の ${esc(sf)} ${rcMD(dd)} に「濾過」と入ります（その月の出勤表がまだなら、できたときに入ります）`; return null; }
-    if(c===''||nrmS(c)===K){ el.innerHTML=`出勤表の ${esc(sf)} ${rcMD(dd)} に「濾過」と入ります`; return null; }
+    if(c===null||c===''||nrmS(c)===K){ el.innerHTML=''; return null; }
     el.innerHTML=`<span style="color:var(--ng)">⚠ 出勤表の ${esc(sf)} ${rcMD(dd)} は「${esc(c)}」です。出勤表には書きません（予定だけ保存します）</span>`; return c; };
   $('#rkPlan').onchange=()=>{ lim(); shChk(); }; $('#rkDate').onchange=()=>shChk(); $('#rkStaff').onchange=shChk; lim(); shChk();
   $('#rkToday').onclick=()=>{ $('#rkDate').value=today; shChk(); };
+  $('#rkUndo').onclick=()=>{ $('#rkDate').value=''; shChk(); };   /* 2026-12-09 済を取り消す（済んだ日を消して保存すると予定に戻る） */
   $('#rkSave').onclick=async()=>{
     const s=selNos(); if(!s.length){ rcToast('上槽済のタンクを選んでください',true); return; }
     const plan=$('#rkPlan').value, date=$('#rkDate').value; if(!plan&&!date){ rcToast('予定日か済んだ日を入れてください',true); return; }
@@ -19579,14 +19589,17 @@ async function rkfDialog(nos,pre){
         const tank=mine.map(o=>o.t).join('・'), qty=mine.length?String(mine.reduce((a,o)=>a+o.L,0)):'';
         const item={ id:old?old.id:'', name:K, kind:merge&&s.length>1?`まとめ ${s.join('・')}`:'', no:String(n), liquid:m.liquid||'', plan, date, tank, qty, memo, staff };
         const j=await rkApi({action:'save', item, noShukkin:busy!==null}); rkKeep(j); if(j.calErr) rcToast('カレンダーに入れられませんでした：'+j.calErr,true,8000); if(j.shErr) rcToast(j.shErr,true,10000); }
+      /* 2026-12-09 訂正：この記録から外した順号の「濾過」は消す（済のまま残らないように） */
+      for(const n of [...new Set([...((rec&&rec.j.nos)||[]), ...nos].map(String))].filter(n=>!s.map(String).includes(n))){ const o=rkRow(K,n); if(o) rkKeep(await rkApi({action:'delete', id:o.id})); }
       delete S.open; S.v=2; const it={ id:rec?rec.it.id:'', name:RKMV_REC, kind:merge?'まとめ':'別々', no:s.join('・'), liquid:[...new Set(sel.map(x=>x.liq))].join('・'), tank:out.map(o=>o.t).join('・'), plan, date, memo:JSON.stringify({v:2, nos:s, S, out}) };
       mwKeep(await mwApi({action:'save', item:it}));
       close(); rcToast('濾過を保存しました'); rkDraw();
     }catch(e){ btn.disabled=false; btn.textContent='保存'; rcToast(String(e.message||e),true,8000); }
   };
-  const del=$('#rkDel'); if(del) del.onclick=async()=>{ if(!confirm(`濾過の記録（${nos.join('・')}号）を消しますか？`)) return;
-    try{ for(const n of nos){ const o=rkRow(K,n); if(o){ rkKeep(await rkApi({action:'delete', id:o.id})); } }
-      if(rec){ const rest=(rec.j.nos||[]).filter(n=>!nos.map(String).includes(String(n))&&rkRow(K,n)); if(!rest.length) mwKeep(await mwApi({action:'delete', id:rec.it.id})); }
+  const del=$('#rkDel'); if(del) del.onclick=async()=>{ const all=[...new Set([...((rec&&rec.j.nos)||[]), ...nos].map(String))];   /* 2026-12-09 まとめた記録は順号ぜんぶを消す */
+    if(!confirm(`濾過の記録（${all.join('・')}号）を消しますか？`)) return;
+    try{ for(const n of all){ const o=rkRow(K,n); if(o){ rkKeep(await rkApi({action:'delete', id:o.id})); } }
+      if(rec) mwKeep(await mwApi({action:'delete', id:rec.it.id}));
       close(); rcToast('消しました'); rkDraw(); }catch(e){ rcToast(String(e.message||e),true,8000); } };
 }
 
@@ -19920,6 +19933,13 @@ table.ch2 td.rest{color:var(--sub)}
 table.ch2 tr.sum td{background:#f7f3fb;font-weight:800;color:var(--pur)}table.ch2 tr.sum td.k{text-align:left;font-size:11px;color:var(--sub);font-weight:400}
 table.ch2 tr.sum.l td{background:#eef4fa;color:var(--navy)}table.ch2 tr.sum td small{display:block;font-size:10px;color:#1f6fa8;font-weight:700}
 table.ch2 tr.act td{background:#fffbe6}table.ch2 tr.act input{width:70px;padding:5px;font-size:15px}table.ch2 tr.act td small{color:var(--sub);font-weight:400}
+.rk-svr{display:flex;justify-content:flex-end;margin:6px 0 4px}.rk-svr .rc-btn{min-width:8em}
+.rk-tb2{display:flex;justify-content:flex-end;margin:4px 0}.rk-tb2.l{justify-content:flex-start}
+.rk-pl{border:1.5px dashed #2f7d5d;background:#f2faf3;color:#1b5e20;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer}
+tr.rk-addr td{text-align:left;background:#fff;border-style:dashed}
+.rk-addp .h .x{float:right;border:0;background:none;font-size:16px;color:#999}
+.rk-sli{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-size:13px;padding:8px 4px;border:0;border-bottom:1px dotted #ccc;background:none;cursor:pointer}.rk-sli b{min-width:7em}.rk-sli .q{margin-left:auto;font-weight:700}
+.rk-none{font-size:12.5px;color:var(--sub);padding:6px 2px}
 .ch2-pad{margin-top:6px;background:#fff8ef;border:1px solid #f0d2a8;border-radius:10px;padding:6px 8px}
 .ch2-pad .h{font-size:13px;color:var(--navy);font-weight:800;position:relative}.ch2-pad .h small{font-weight:400;color:var(--sub);font-size:11px}.ch2-pad .h input{width:90px;display:inline-block}.ch2-pad .h .x{position:absolute;right:0;top:-2px}
 .ch2-pad .bt{display:flex;gap:5px;margin-top:5px}.ch2-pad .bt button{flex:1;border:1px solid #b45309;background:#fff;border-radius:8px;padding:8px 4px;font-size:13px;color:#b45309;font-weight:700;font-family:inherit}
@@ -23817,5 +23837,79 @@ function kihZaiHTML(no, kind){
 `; document.head.appendChild(s); })();
 </script>
 <!-- /kihaigo1209 -->
+<!-- ronashi1209 -->
+<script>
+/* ================= 🧴 濾過：上槽前は要注意に出さない／🚫 濾過無（2026-12-09 泰広さん指示） =================
+   ・濾過の「要注意」に上槽していない仕込みが出ていた → 上槽日がきょうより後の仕込みは、濾過の注意（予定なし・期限超え）を出さない
+   ・仕込み番号を押して「濾過無」を選べるように（火入無と同じ考え方）
+     濾過の一覧で順号を押す → 窓の上の「🚫 濾過無」→ 確かめて保存。表「濾過火入」に 工程＝濾過・区分(kind)＝濾過無・予定日/済んだ日/担当は空 の行（サーバーの変更なし。カレンダー・本日の予定・出勤表には出ない）
+     濾過無の仕込みは濾過の注意を出さず、一覧では「済」の並びに「🚫 濾過無」の札（灰色）。火入の基準日は上槽日にする（火入の予定・火入無はいつもどおり）
+     取り消し：その順号を押して窓の上の「🚫 濾過無」をもう一度押す（濾過無の行を消す）
+   控え：seishu-workbook_github\_src_ronashi1209.js（<!-- ronashi1209 --> ブロック、</body> の直前） */
+const RN_KIND='濾過無';
+const _rnOf0=rkOf;
+rkOf=function(m,today){
+  today=today||dtoday();
+  const o=_rnOf0(m,today);
+  try{
+    if(o.J && o.J>today) o.warn=o.warn.filter(w=>w.k!=='濾過');   /* 上槽前は濾過の要注意に出さない */
+    if(o.ro && String(o.ro.kind||'')===RN_KIND){
+      o.roN=true; o.roP=''; o.roD=o.J||today; o.warn=o.warn.filter(w=>w.k!=='濾過');
+      if(!o.R && o.J){ o.R=o.J;   /* 火入の基準＝上槽日 */
+        if(!o.hiN && !o.hiD && o.R<=dadd(today,RK_DAYS.火入) && !o.warn.some(w=>w.k==='火入')){
+          if(!o.hiP) o.warn.push({k:'火入', t:`火入の予定なし（上槽 ${rcMD(o.R)}・濾過無）`, lim:dadd(o.R,RK_DAYS.火入)});
+          else if(o.hiP>dadd(o.R,RK_DAYS.火入)) o.warn.push({k:'火入', t:`火入予定 ${rcMD(o.hiP)} が上槽から${RK_DAYS.火入}日を超える`, lim:dadd(o.R,RK_DAYS.火入)}); } }
+    }
+  }catch(e){}
+  return o;
+};
+/* 🧴濾過の一覧：濾過無の札 */
+const _rnDraw0=rkDraw;
+rkDraw=function(){
+  _rnDraw0();
+  try{
+    if(RK_TAB!=='濾過') return;
+    const by={}; rkAll().forEach(o=>by[String(o.m.no)]=o);
+    document.querySelectorAll('#rkBox .rks-t[data-no]').forEach(b=>{ const o=by[String(b.dataset.no)]; if(!o||!o.roN) return;
+      b.className='rks-t hn'; const s=b.querySelector('.s'); if(s) s.textContent='🚫 濾過無'; });
+  }catch(e){}
+};
+/* 濾過の窓：開いた順号を覚えておく */
+const _rnF0=rkfDialog;
+rkfDialog=function(nos,pre){ window.RN_NOS=(nos||[]).map(String); return _rnF0.apply(this, arguments); };
+function rnEnhance(d){
+  if(d.dataset.rn) return; const hd=d.querySelector('.rk-hd'); if(!hd||!/濾過の予定/.test(hd.textContent)) return;
+  d.dataset.rn='1';
+  const nos=(window.RN_NOS||[]).filter(Boolean); window.RN_NOS=null;
+  if(!nos.length) return;   /* 仕込み番号を押して開いたときだけ */
+  const on=nos.every(n=>{ const r=rkRow('濾過',n); return r&&String(r.kind||'')===RN_KIND; });
+  const bar=document.createElement('div'); bar.className='rn-bar';
+  bar.innerHTML=`<button type="button" class="rn-ic ${on?'on':''}">🚫 濾過無</button>${on?`<span>${esc(nos.join('・'))}号は濾過無（押すと取り消し）</span>`:''}`;
+  hd.after(bar);
+  bar.querySelector('.rn-ic').onclick=async ev=>{
+    const btn=ev.currentTarget;
+    if(!confirm(on?`${nos.join('・')}号の「濾過無」を取り消しますか？`:`${nos.join('・')}号を「濾過無」にしますか？`)) return;
+    btn.disabled=true;
+    try{
+      const st=dpState()||{};
+      if(on){ for(const n of nos){ const r=rkRow('濾過',n); if(r&&String(r.kind||'')===RN_KIND) rkKeep(await rkApi({action:'delete', id:r.id})); } }
+      else{
+        for(const n of nos){ const m=(st.master||[]).find(x=>String(x.no)===String(n))||{}; const old=rkRow('濾過',n);
+          const item={ id:old?old.id:'', name:'濾過', kind:RN_KIND, no:String(n), liquid:m.liquid||(old&&old.liquid)||'', plan:'', date:'', tank:'', qty:'', memo:'', staff:'' };
+          const j=await rkApi({action:'save', item, noShukkin:true}); rkKeep(j); if(j.calErr) rcToast('カレンダー：'+j.calErr,true,8000); if(j.shErr) rcToast(j.shErr,true,10000); }
+        try{ const rec=rkmvFind(nos[0]); if(rec && (rec.j.nos||[]).every(n=>nos.includes(String(n)))) mwKeep(await mwApi({action:'delete', id:rec.it.id})); }catch(e){}
+      }
+      d.remove(); rcToast(on?`${nos.join('・')}号の濾過無を取り消しました`:`${nos.join('・')}号を「濾過無」にしました`);
+      if(document.getElementById('rkBox')) rkDraw();
+    }catch(err){ btn.disabled=false; rcToast(String(err.message||err),true,8000); }
+  };
+}
+new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1&&n.classList&&n.classList.contains('rk-dlg')) try{ rnEnhance(n); }catch(e){} })); }).observe(document.body,{childList:true});
+(function(){ const s=document.createElement('style'); s.textContent=`
+.rn-bar{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;color:#555}
+.rn-ic{border:1px dashed #777;background:#fff;color:#444;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+.rn-ic.on{background:#555;border:1px solid #555;color:#fff}`; document.head.appendChild(s); })();
+</script>
+<!-- /ronashi1209 -->
 </body>
 </html>
