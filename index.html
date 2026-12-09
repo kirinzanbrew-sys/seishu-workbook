@@ -9810,6 +9810,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-09-3','🧾','酒母','🧫酒母の順号のマスの ℹ にも、一番上にその仕込みの酒母の配合（酒母・酒母四段 × 総米・麹米・掛米・汲水）と、酒母で入れる資材（乳酸など）を出すようにしました。'],
+  ['2026-12-09-2','🧾','仕込み','🍶仕込みの順号のマスの ℹ を押すと、一番上にその記号の配合（配合表と同じ表：酒母・添・仲・留・追水・四段・アル添 × 総米・麹米・掛米・汲水・酵素剤・アルコール）が出るようにしました。きょうの段は黄色、済んだ段は薄く。その下に「酵素剤など」（入れる日・名前・量）を日の順に出します。'],
   ['2026-12-09-1','🍶','仕込み','📝記録 ③アルコール添加の「添加アルコール」の「空になった」を「全ℓ」にしました。チェックすると、後尺を入れなくてもそのタンクの残り全部（前尺の量）が添加量に入るようにしました。合計とアル添量にもすぐ反映されます。'],
   ['2026-12-07-5','🫧','本日の予定','タンク洗浄の期限（酛下日）まで残り4日をきったタンクを、本日の予定の札（穴あけ・米入荷などと同じ段）に「洗浄 T275 あと2日」と出すようにしました。今日まで・期限超過は赤。押すとタンク・銘柄・期限・洗／仕／確が出て、行を押すとそのタンクの記録画面を開きます。洗浄・仕上げ・チェックがそろうと消えます。'],
   ['2026-12-07-4','🍶','きき酒','ホームの「濾過・火入」の次に「きき酒」（お猪口の蛇の目）を足しました。［評価］で利く順号を選び、1本ずつ点・指摘（よい所／気になる所／欠点の香り）を付け、その仕込の数字（吸水・盛の品温・最高Be・粕歩合など）を例年と比べながら、工程ごとの改善案を選んで作れます。［集計］で液種ごとの平均・多かった指摘・みんなの改善案を見られ、伊藤さんが修正案を保存すると、次の年の同じ液種の仕込みで🍶仕込みの上に札で出ます。アップデート情報はℹ情報の中に移しました。'],
@@ -23735,5 +23737,85 @@ document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.close
 .wsal-row .ws-steps span.on{background:#2f7d5d;border-color:#2f7d5d;color:#fff}`; document.head.appendChild(s); })();
 </script>
 <!-- /wsal1207 -->
+<!-- kihaigo1209 -->
+<script>
+/* ================= 🧾 仕込みの ℹ の一番上に「その記号の配合」と「酵素剤など」（案1）2026-12-09 泰広さん指示 =================
+   ・🍶仕込みの順号のマスの ℹ を押した窓の一番上に、配合表（造りex 仕込み配合の最新版＝hgRevs の最後）のその記号の表
+     段が横（酒母・添・仲・留・追水・四段・酒母四段・アル添・計）、項目が縦（総米・麹米・掛米・汲水・酵素剤・アルコール）。きょうの段は黄色、済んだ段は薄く
+   ・その下に「酵素剤など」＝醸造記録 R8BY の state.shizai（醪管理R8BY「資材予定」）のその順号の分を、入れる日の順に
+   ・2026-12-09 同日 酒母の ℹ も同じ形に（酒母・酒母四段の列だけ、酵素剤などは酛立日の分だけ）
+   ・kiDialog を包む（窓を出した直後に差し込む。配合をまだ受け取っていなければ libRefresh で取りに行き、届いたら描く）。酒母の ℹ は変えない
+   ・サーバーの変更なし
+   控え：seishu-workbook_github\_src_kihaigo1209.js（<!-- kihaigo1209 --> ブロック、</body> の直前） */
+const KIH_COLS=[['酒母','酒母'],['初添','添'],['仲添','仲'],['留添','留'],['水','追水'],['四段','四段'],['酒母四段','酒母四段']];
+const KIH_ROWS=[['総米','総米','kg'],['麹米','麹米','kg'],['掛米','蒸米','kg'],['汲水','水','L'],['酵素剤','酵素剤','g'],['アルコール','アル','L']];
+function kihBlock(sym){
+  const R=(typeof hgRevs==='function')?hgRevs():[]; if(!R.length) return null;
+  const rv=R[R.length-1], b=rv.blocks.find(x=>hgN(x.sym)===hgN(sym));
+  return b?{ b, rv }:{ b:null, rv };
+}
+function kihHTML(no, kind){
+  const M=rcMaster(no)||{}, st=RC.state||{}, today=dtoday(), sb=kind==='shubo';   // 2026-12-09 酒母の ℹ も同じ形（酒母の列だけ）
+  const sym=M.sym||'', hit=kihBlock(sym);
+  const head=`<div class="rc-h" style="margin-top:4px">🧾 ${sb?'酒母の配合':'配合'} ${esc(sym)}（${esc(M.liquid||'')}）`;
+  if(!hit) return head+`</div><div class="kih-no">配合表を読み込んでいます…</div>`;
+  if(!hit.b) return head+`</div><div class="kih-no">配合表（${esc(hit.rv.file||'')}）に記号「${esc(sym)}」がありません。</div>`+kihZaiHTML(no, kind);
+  const b=hit.b, V=b.v||{};
+  const zai=((st.shizai||{})[no]||[]);
+  const yd=(zai.find(z=>z.timing==='四段')||{}).date||'';
+  const alcK=Object.keys(Object.assign({},...Object.values(V))).find(k=>/ｱﾙｺｰﾙ|アルコール/.test(k));
+  const dates={ 酒母:M.motodate, 初添:M.soe, 仲添:M.naka, 留添:M.tome, 四段:yd, 酒母四段:'', 水:'' };
+  let cols=KIH_COLS.map(([k,l])=>[k,l,dates[k]||'']);
+  if(alcK) cols.push([alcK,'アル添',M.alcDate||M.joso||'']);
+  if(sb) cols=cols.filter(c=>c[0]==='酒母'||c[0]==='酒母四段');
+  cols=cols.filter(c=>KIH_ROWS.some(r=>(V[r[1]]||{})[c[0]]!=null));
+  const cls=d=>!d?'':d===today?'now':d<today?'done':'';
+  const num=x=>x==null||x===''?'':hgNum(x);
+  const rows0=KIH_ROWS.filter(r=>Object.keys(V[r[1]]||{}).length);
+  const rows=rows0.filter(r=>cols.some(c=>(V[r[1]]||{})[c[0]]!=null)), tot=k=>sb?cols.reduce((a,c)=>a+(Number((V[k]||{})[c[0]])||0),0):(V[k]||{})['計'];
+  const one=sb&&cols.length<2;
+  let h=head+`<small>${sb?`総米 ${num(tot('総米'))}kg${b.shubo?'・酒母 '+esc(b.shubo)+'号':''}`:`総米 ${num((V['総米']||{})['計'])}kg${b.moromiL?'・もろみ見込 '+num(b.moromiL)+'L':''}`}</small></div>
+    <div class="kih-sc"><table class="kih-t"><tr><th></th>${cols.map(c=>`<th class="${cls(c[2])}">${esc(c[1])}${c[2]?`<br><span class="sm">${rcMD(c[2])}</span>`:''}${cls(c[2])==='now'?'<span class="bd">今日</span>':''}</th>`).join('')}${one?'':'<th>計</th>'}</tr>
+    ${rows.map(([lb,k,u])=>`<tr><td class="l">${lb}<span class="sm"> ${u}</span></td>${cols.map(c=>`<td class="${cls(c[2])}">${num((V[k]||{})[c[0]])}</td>`).join('')}${one?'':`<td><b>${num(tot(k))}</b></td>`}</tr>`).join('')}</table></div>
+    <div class="kih-kai">配合表 ${hgMD(hit.rv.date).replace('月','/').replace('日','')}改定（${esc(hit.rv.file||'')}）</div>`;
+  return h+kihZaiHTML(no, kind);
+}
+function kihZaiHTML(no, kind){
+  const st=RC.state||{}, today=dtoday(), Z=(((st.shizai||{})[no])||[]).filter(z=>kind!=='shubo'||z.timing==='酛立日').slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const tl=t=>t==='酛立日'?'酒母':t==='留日'?'留':t==='上槽日'?'アル添':(t||'');
+  return `<div class="rc-h">🧪 酵素剤など<small>資材予定</small></div>`+(Z.length?`<ul class="kih-z">${Z.map(z=>`<li class="${z.date&&z.date<today?'done':z.date===today?'now':''}"><span class="d">${esc(tl(z.timing))}</span><span class="dt">${rcMD(z.date)}</span><span class="nm">${esc(z.name)}</span><span class="q">${hgNum(z.qty)} ${esc(z.unit||'')}</span></li>`).join('')}</ul>`:`<div class="kih-no">酵素剤などの登録なし</div>`);
+}
+(function(){ if(typeof kiDialog!=='function') return; const o=kiDialog;
+  kiDialog=function(no, kind){
+    const p=o.apply(this, arguments);
+    if(kind==='moromi'||kind==='shubo'){ try{
+      const dl=[...document.querySelectorAll('.ki-dl')].pop(), body=dl&&dl.querySelector('#kiBody');
+      if(body){ const box=document.createElement('div'); box.className='kih'; box.innerHTML=kihHTML(no, kind); body.parentNode.insertBefore(box, body);
+        if(!kihBlock(rcMaster(no)&&rcMaster(no).sym||'') && typeof libRefresh==='function')
+          libRefresh().then(()=>{ if(document.body.contains(box)) box.innerHTML=kihHTML(no, kind); }).catch(()=>{ if(document.body.contains(box)) box.innerHTML=kihHTML(no, kind).replace('配合表を読み込んでいます…','配合表を読み込めませんでした（電波を確認してもう一度）'); });
+      } }catch(e){} }
+    return p; }; })();
+(function(){ const s=document.createElement('style'); s.textContent=`
+.kih{margin:2px 0 4px;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.kih .rc-h small{font-size:11px;color:var(--sub);font-weight:400}
+.kih-sc{overflow-x:auto}
+.kih-t{border-collapse:collapse;width:100%}
+.kih-t th,.kih-t td{border:1px solid #e1dccf;padding:4px 3px;font-size:12px;text-align:right;white-space:nowrap}
+.kih-t th{background:#f4f1e8;font-weight:700;text-align:center;font-size:11.5px}
+.kih-t td.l{text-align:left;font-weight:700;background:#faf8f2}
+.kih-t .now{background:#fff4c2 !important}.kih-t th.now{outline:2px solid #e0a800;outline-offset:-2px}
+.kih-t .done{color:#aaa}
+.kih-t .sm{font-size:10px;color:var(--sub);font-weight:400}
+.kih-t .bd{display:inline-block;font-size:10px;border-radius:4px;padding:0 4px;color:#fff;background:#e0a800;margin-left:3px;vertical-align:1px}
+.kih-kai{font-size:10.5px;color:var(--sub);text-align:right;margin-top:3px}
+.kih-no{font-size:12.5px;color:var(--sub);padding:4px 2px}
+.kih-z{list-style:none;padding:0;margin:0}
+.kih-z li{display:flex;gap:8px;align-items:center;font-size:13px;padding:5px 2px;border-bottom:1px dotted #ddd}
+.kih-z .d{min-width:3.6em;font-weight:700;color:var(--navy)}.kih-z .dt{min-width:3em;color:var(--sub);font-size:12px}
+.kih-z .q{margin-left:auto;font-weight:800;white-space:nowrap}
+.kih-z li.done{color:#aaa}.kih-z li.done .d{color:#aaa}.kih-z li.now{background:#fff4c2}
+`; document.head.appendChild(s); })();
+</script>
+<!-- /kihaigo1209 -->
 </body>
 </html>
