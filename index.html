@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-11-1','🧫','酒母','酒母の表で、酛卸の日の備考のマス（⚙指示・尺・量・卸先・添へ入れた量）が横にも縦にも大きくなり、表全体が間延びしていたのを詰めました。マスの幅を決めて指示の文を折り返し、尺・量・卸先を横に並べ、「酛卸 済」のボタンを「残り」の行の右に移しました。入れる項目・動きは変わりません。'],
   ['2026-12-10-5','📌','原料処理（手洗い）','手洗いの目標の指示を目立つようにしました。指示のある段は、見出しの下に橙の帯で大きく「目標 ○%」と出て、「了承」を押すまで帯と段のボタンが点滅します。ホームの本日の予定にも札が出ます（了承すると消えます）。了承した人と時刻は帯に小さく残ります。'],
   ['2026-12-10-4','📌','原料処理（手洗い）','手洗いの目標を、伊藤（会社PCも）が仕込・段ごとに入れて指示できるようにしました。見出しの「目標」を押して下限・上限を小数点1位まで入れます。指示した段は「📌 指示」と出て、色分け（目標内・低い・高い）もその目標で判定します。'],
   ['2026-12-10-3','🍚','原料処理','機械洗米の表記を「段→区分」の順にしました（麹酛→酛麹、掛仲→仲掛）。PCの表も「段｜区分」の順です。'],
@@ -23240,8 +23241,7 @@ function owBoxHTML(no){
     <div class="ow-ins${it.kind==='指示'?' bl':''}" data-owack="${esc(String(no))}"><b>⚙ 指示</b>　${esc(owLq(m))}の添へ <b>${q.k==null?'—':q.k}ℓ</b>、残りを <b>${owLabel(q.to)}</b> へ${q.note?`<br><small>「${esc(q.note)}」</small>`:''}${it.kind==='指示'?'<br><small class="ow-tap">押して了承</small>':''}${st}</div></div>
     <div class="ow-box ow-bot" data-no="${esc(String(no))}"><div class="ow-r ow-sh"></div>
     <div class="ow-r"><span class="ow-tg kg">${esc(owLq(m))}の添${T?' T'+esc(T):''}</span><input class="ow-i" data-k="act" type="text" inputmode="numeric" autocomplete="off" value="${kg==null?'':kg}" aria-label="順号${esc(String(no))} 添へ入れた量">ℓ <span class="ow-nt${q.act!=null&&q.act!==q.k?' fx':''}">${q.act!=null&&q.act!==q.k?`指示 ${q.k}ℓ → 実際 ${q.act}ℓ`:'指示どおり'}</span></div>
-    <div class="ow-r"><span class="ow-tg dn">残り → ${esc(String(q.to||'—'))}号</span><b class="ow-rest${rest!=null&&rest<0?' ng':''}">${rest==null?'—':rest}</b>ℓ <span class="ow-au">自動（全量−添）</span></div>
-    ${it.kind==='済'?'':`<div class="ow-r" style="justify-content:flex-end"><button type="button" class="ow-done" data-owdone="${esc(String(no))}">酛卸 済</button></div>`}
+    <div class="ow-r"><span class="ow-tg dn">残り → ${esc(String(q.to||'—'))}号</span><b class="ow-rest${rest!=null&&rest<0?' ng':''}">${rest==null?'—':rest}</b>ℓ <span class="ow-au">自動（全量−添）</span>${it.kind==='済'?'':`<button type="button" class="ow-done" data-owdone="${esc(String(no))}">酛卸 済</button>`}</div>
   </div>`;
 }
 function owSave(it0, patch){ const it=owItem(it0.no)||it0; const item=Object.assign({ id:it.id, name:OW_JOB, no:String(it.no), liquid:it.liquid||'', tank:it.tank||'', plan:it.plan||'', date:it.date||'', kind:it.kind, memo:it.memo||'' }, patch||{});
@@ -23419,6 +23419,20 @@ document.addEventListener('click', e=>{
 .ow-b.bl,.ow-ins.bl{animation:owBl 1s ease-in-out infinite}
 @keyframes owBl{50%{box-shadow:0 0 0 4px rgba(123,79,200,.55);background:#efe5ff;color:#7b4fc8}}
 .kg-t td.oro-c.ow-c{min-width:200px;white-space:normal}
+/* 2026-12-11 泰広さん指示：酒母の備考（酛卸の日）の欄が無駄に大きい → 幅を決めて折り返し、尺・量・卸先を横に並べて縦を詰める */
+.kg-t td.oro-c.ow-c{width:236px;min-width:236px;max-width:236px;padding:2px 4px}
+.kg-t td.oro-c.ow-c .oro-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px}
+.kg-t td.oro-c.ow-c .oro-box>span:empty{display:none}
+.kg-t td.oro-c.ow-c .oro-i{width:50px}
+.kg-t td.oro-c.ow-c .oro-i.sel{width:auto;max-width:76px}
+.kg-t td.oro-c.ow-c .oro-i.ry{width:44px}
+.kg-t td.oro-c.ow-c .ow-box{margin:0 0 2px}
+.kg-t td.oro-c.ow-c .ow-box.ow-bot{margin:2px 0 0;padding-top:2px}
+.kg-t td.oro-c.ow-c .ow-ins{padding:2px 5px;line-height:1.3;margin-bottom:2px}
+.kg-t td.oro-c.ow-c .ow-r{margin:1px 0;gap:3px}
+.kg-t td.oro-c.ow-c .ow-r.ow-sh:empty{display:none}
+.kg-t td.oro-c.ow-c .ow-sh{line-height:1.25}
+.kg-t td.oro-c.ow-c .ow-done{margin-left:auto;padding:2px 8px;font-size:11.5px}
 .ow-box{margin:0 0 4px;font-size:11px;color:#4b2f7a}
 .ow-box.ow-bot{margin:4px 0 0;border-top:1px dashed #d9c9ef;padding-top:3px}
 .ow-ins{border:2px solid #7b4fc8;border-radius:8px;padding:3px 6px;background:#faf6ff;cursor:pointer;line-height:1.4;margin-bottom:3px}
