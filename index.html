@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-10-2','🧪','火入','火入の窓の「温度」の下に「🧪 火入後の分析」の表を足しました。タンクの欄に入れたタンクごとに、火入前の値（1行）を見ながら日本酒度・alc・酸度・アミノ酸度を入れ、分析日・分析者も残します。火入の「保存」で一緒に保存されます。まだ入っていない所は緑に点滅し、火入済の札にも🧪が付きます。'],
   ['2026-12-10-1','🧪','濾過','濾過の窓の表の一番下に「🧪 濾過後の分析」の行を足しました。移送先ごとに日本酒度・alc・酸度・アミノ酸度、表の下に分析日・分析者を入れて保存します。まだ入っていない所は緑に点滅し、濾過済の札にも🧪が付きます。見込みは1行にまとめました。入れた分析値は、調合の計算で見込みより優先して使います。'],
   ['2026-12-09-6','💾','全体','保存を送っている間は、画面の下に小さく「保存中」と出るようにしました。消えるまではアプリを閉じないでください（保存中に閉じようとすると確認が出ます）。'],
   ['2026-12-09-5','🧴','濾過','濾過の「要注意」に、まだ上槽していない仕込みが出ないようにしました。濾過の一覧で仕込み番号を押すと、窓の上に「🚫 濾過無」が出ます。押すと濾過をしない仕込みにでき、一覧では「済」の並びに灰色の「🚫 濾過無」の札で出ます（もう一度押すと取り消し）。濾過無の仕込みの火入は上槽日から数えます。'],
@@ -23994,5 +23995,92 @@ window.addEventListener('beforeunload', e=>{ if(HZ.n>0){ e.preventDefault(); e.r
 })();
 </script>
 <!-- /roan1210 -->
+<!-- hian1210 -->
+<script>
+/* ================= 🔥 火入後の分析（2026-12-10 泰広さん指示・案2） =================
+   見本：Claude outputs/製造ツール_火入後の分析_3案_見本.html → 案2（濾過と同じ表で、タンクごとに入れる）
+   ・火入の窓（_rkDialog0('火入')）の「温度 ℃」の下に表：列＝タンクの欄に入れたタンク（183・186 など）、行＝火入前（1行）／🧪 日本酒度・alc・酸度・ｱﾐﾉ酸度
+     日本酒度は ±。未入力は緑に点滅。見込みとの差は出さない。表の下に 分析日（最初に入れたらきょう）・分析者（前回の人）
+   ・火入前＝そのタンクの分かっている中身の成分（chKnown：濾過後の分析＞見込み、調合の値）
+   ・保存：表「醪作業」 name＝火入分析（no＝順号を・で、tank＝タンクを・で、date＝分析日、memo＝JSON {v:1,nos,an:{T:{打った文字}},a:{T:{数値}},date,by}）。サーバーの変更なし
+     火入の「保存」を押したときに一緒に保存（火入無のときは保存しない）
+   ・⚗️調合（chKnown）：火入後の分析があれば、そのタンクの成分として使う（火入した日がそのタンクの最後の記録と同じか後のとき）
+   ・🔥火入の一覧：火入済（14日以内・火入無を除く）で分析がまだのタンクがある札に 🧪＋緑の点滅
+   控え：seishu-workbook_github\_src_hian1210.js */
+const HIAN_REC='火入分析';
+function hianItems(){ return (MW.items||[]).filter(x=>!x.deleted&&x.name===HIAN_REC).sort((a,b)=>String(a.upd||a.at||'').localeCompare(String(b.upd||b.at||''))); }
+function hianFind(no){ const L=hianItems(); for(let i=L.length-1;i>=0;i--){ const j=ydJ(L[i]); if(j&&(j.nos||[]).map(String).includes(String(no))) return {it:L[i], j}; } return null; }
+const hianTanks=v=>[...new Set(String(v||'').split(/[・,、\s\/]+/).map(rkT).filter(t=>/^\d+$/.test(t)))];
+/* ⚗️調合：火入後の分析をタンクの成分に */
+(function(){ if(typeof chKnown!=='function') return; const _ck=chKnown;
+  chKnown=function(){ const K=_ck.apply(this,arguments); if(window.HIAN_SKIP) return K;
+    try{ hianItems().forEach(it=>{ const j=ydJ(it); if(!j||!j.a) return; const nos=(j.nos||[]).map(String);
+      const d=nos.map(n=>{ const r=rkRow('火入',n); return r&&r.date||''; }).filter(Boolean).sort().pop()||j.date||'';
+      Object.keys(j.a).forEach(t=>{ const e=K[t], a=j.a[t]; if(!e||!a||!csHas(a)) return; if(String(e.at||'')>d) return;
+        K[t]=Object.assign({}, e, {c:Object.assign({}, e.c||{}, csCut(a))}); }); }); }catch(e){}
+    return K; };
+})();
+function hianEnhance(d){
+  if(d.dataset.hian) return; const hd=d.querySelector('.rk-hd'); if(!hd||!/火入/.test(hd.textContent)) return;
+  const numL=d.querySelector('#rkNum'), tankI=d.querySelector('#rkTank'); if(!numL||!tankI) return;
+  d.dataset.hian='1';
+  const nosOn=()=>[...d.querySelectorAll('.rk-nos button[data-n].on')].map(b=>b.dataset.n);
+  const n0=nosOn(), rec=n0.length?hianFind(n0[0]):null;
+  const S={ an:(rec&&rec.j.an)?JSON.parse(JSON.stringify(rec.j.an)):{}, date:rec&&rec.j.date||'', by:rec&&rec.j.by||'' };
+  let PRE={}; try{ window.HIAN_SKIP=true; PRE=chKnown(); }catch(e){} finally{ window.HIAN_SKIP=false; }
+  const box=document.createElement('div'); box.className='hian-box';
+  numL.closest('.rk-f').after(box);
+  const lab=k=>k==='smv'?'日':k==='alc'?'alc':k==='ta'?'酸':'ｱﾐﾉ';
+  function draw(){
+    const T=hianTanks(tankI.value);
+    if(!T.length){ box.innerHTML=`<div class="hian-none">🧪 火入後の分析：タンクを入れると、タンクごとに入れる欄が出ます</div>`; return; }
+    let h=`<div class="ch2-wrap"><table class="ch2 hian"><tr><th class="l"></th>${T.map(t=>{ const e=PRE[t], L=e&&e.mm?rkVol(t,e.mm):null; return `<th>T${esc(t)}${L!==null?`<small>${rkL0(L)}ℓ</small>`:''}</th>`; }).join('')}</tr>`;
+    h+=`<tr class="sum mk1"><td class="k">火入前</td>${T.map(t=>{ const c=PRE[t]&&PRE[t].c; return `<td>${csHas(c)?CS_K.map(([k])=>`<span class="mk1v"><i>${lab(k)}</i>${csF(k,c[k])}</span>`).join(''):'<span class="hian-no">—</span>'}</td>`; }).join('')}</tr>`;
+    CS_K.forEach(([k,n])=>{ h+=`<tr class="sum ana"><td class="k">🧪 ${n}</td>${T.map(t=>{ const v=S.an[t]&&S.an[t][k]!==undefined?String(S.an[t][k]):'';
+      return `<td class="${v===''?'rk-anb':''}"><span class="rk-anw">${k==='smv'?`<button type="button" class="pm" data-hpm="${t}">±</button>`:''}<input class="in" inputmode="decimal" data-han="${t}|${k}" value="${esc(v)}" placeholder="—"></span></td>`; }).join('')}</tr>`; });
+    h+=`</table></div><div class="rk-anm"><label>分析日<input type="date" data-hd value="${esc(S.date||'')}"></label><label>分析者<select data-hb><option value="">—</option>${rkStaffList().map(x=>`<option ${nrmS(x)===nrmS(S.by||'')?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>`;
+    box.innerHTML=h;
+    const fill=()=>{ if(!S.date){ S.date=dtoday(); const x=box.querySelector('[data-hd]'); if(x) x.value=S.date; } if(!S.by){ const p=lsGet('rk.anBy',''); if(p){ S.by=p; const x=box.querySelector('[data-hb]'); if(x) x.value=p; } } };
+    box.querySelectorAll('[data-han]').forEach(x=>x.oninput=()=>{ const [t,k]=x.dataset.han.split('|'); S.an[t]=S.an[t]||{};
+      const v=String(x.value).trim().replace(/[０-９．＋]/g,c=>c==='＋'?'+':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/^[−－ー]/,'-');
+      if(v===''){ delete S.an[t][k]; } else { S.an[t][k]=v; fill(); } x.closest('td').classList.toggle('rk-anb', v===''); });
+    box.querySelectorAll('[data-hpm]').forEach(b=>b.onclick=()=>{ const t=b.dataset.hpm; S.an[t]=S.an[t]||{}; const v=String(S.an[t].smv||'').replace(/^\+/,''); if(v===''||rkN(v)===null) return;
+      S.an[t].smv=v.startsWith('-')?v.slice(1):'-'+v; draw(); });
+    const hdI=box.querySelector('[data-hd]'); hdI.onchange=()=>{ S.date=hdI.value; };
+    const hbI=box.querySelector('[data-hb]'); hbI.onchange=()=>{ S.by=hbI.value; if(hbI.value) lsSet('rk.anBy',hbI.value); };
+  }
+  tankI.addEventListener('input',draw); draw();
+  /* 火入無のときは隠す（hnEnhance が先に切り替える） */
+  const hnPaint=()=>{ const ic=d.querySelector('.hn-ic'); box.style.display=ic&&ic.classList.contains('on')?'none':''; };
+  d.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.hn-ic')) setTimeout(hnPaint,0); }); setTimeout(hnPaint,0);
+  /* 火入の「保存」と一緒に保存 */
+  d.addEventListener('click',async e=>{
+    const btn=e.target.closest&&e.target.closest('#rkSave'); if(!btn) return;
+    const ic=d.querySelector('.hn-ic'); if(ic&&ic.classList.contains('on')) return;
+    const s=nosOn(), plan=(d.querySelector('#rkPlan')||{}).value, date=(d.querySelector('#rkDate')||{}).value; if(!s.length||(!plan&&!date)) return;
+    const T=hianTanks(tankI.value), a={}, an={};
+    T.forEach(t=>{ const o=S.an[t]||{}, c={}; CS_K.forEach(([k])=>{ const v=rkN(o[k]); if(v!==null) c[k]=v; }); if(Object.keys(o).length) an[t]=o; if(Object.keys(c).length) a[t]=c; });
+    if(!Object.keys(a).length&&!rec) return;
+    if(Object.keys(a).length&&!S.date) S.date=dtoday();
+    const st=dpState()||{}, liq=[...new Set(s.map(n=>{ const m=(st.master||[]).find(x=>String(x.no)===String(n)); return m&&m.liquid||''; }).filter(Boolean))].join('・');
+    const it={ id:rec?rec.it.id:'', name:HIAN_REC, kind:'', no:s.join('・'), liquid:liq, tank:T.join('・'), plan:'', date:S.date||'', memo:JSON.stringify({v:1, nos:s, an, a, date:S.date||'', by:S.by||''}) };
+    try{ mwKeep(await mwApi({action:'save', item:it})); if(document.getElementById('rkBox')) setTimeout(()=>{ try{ rkDraw(); }catch(_){} },300); }
+    catch(err){ rcToast('火入後の分析を保存できませんでした：'+String(err.message||err),true,8000); }
+  },true);
+}
+new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1&&n.classList&&n.classList.contains('rk-dlg')) setTimeout(()=>{ try{ hianEnhance(n); }catch(e){} },0); })); }).observe(document.body,{childList:true});
+/* 🔥火入の一覧：火入済で分析がまだのタンクがある札に 🧪 */
+(function(){ if(typeof rksTiles!=='function') return; const _t=rksTiles;
+  rksTiles=function(K){ _t.apply(this,arguments);
+    try{ if(K!=='火入') return; const box=document.getElementById('rkBox'); if(!box) return; const from=dadd(dtoday(),-14), byNo={}; rkAll().forEach(o=>byNo[String(o.m.no)]=o);
+      box.querySelectorAll('.rks-t[data-no]').forEach(b=>{ const o=byNo[String(b.dataset.no)]; if(!o||!o.hiD||o.hiN||o.hiD<from||b.querySelector('.ran')) return;
+        const r=rkRow('火入',o.m.no); const T=hianTanks(r&&r.tank); if(!T.length) return; const h=hianFind(o.m.no), a=h&&h.j.a||{};
+        if(T.some(t=>!(a[t]&&csHas(a[t])))){ b.classList.add('ran-w'); b.insertAdjacentHTML('beforeend','<span class="ran" title="火入後の分析が未入力">🧪</span>'); } }); }catch(e){}
+  };
+})();
+(function(){ const s=document.createElement('style'); s.textContent=`.hian-box{margin:6px 0}.hian-none{font-size:12px;color:#2e7d4f;background:#e9f6ef;border-radius:8px;padding:6px 8px}
+table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:block}.hian-no{color:var(--sub);font-weight:400}`; document.head.appendChild(s); })();
+</script>
+<!-- /hian1210 -->
 </body>
 </html>
