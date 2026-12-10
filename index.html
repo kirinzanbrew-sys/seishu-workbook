@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-10-5','📌','原料処理（手洗い）','手洗いの目標の指示を目立つようにしました。指示のある段は、見出しの下に橙の帯で大きく「目標 ○%」と出て、「了承」を押すまで帯と段のボタンが点滅します。ホームの本日の予定にも札が出ます（了承すると消えます）。了承した人と時刻は帯に小さく残ります。'],
   ['2026-12-10-4','📌','原料処理（手洗い）','手洗いの目標を、伊藤（会社PCも）が仕込・段ごとに入れて指示できるようにしました。見出しの「目標」を押して下限・上限を小数点1位まで入れます。指示した段は「📌 指示」と出て、色分け（目標内・低い・高い）もその目標で判定します。'],
   ['2026-12-10-3','🍚','原料処理','機械洗米の表記を「段→区分」の順にしました（麹酛→酛麹、掛仲→仲掛）。PCの表も「段｜区分」の順です。'],
   ['2026-12-10-2','🧪','火入','火入の窓の「温度」の下に「🧪 火入後の分析」の表を足しました。タンクの欄に入れたタンクごとに、火入前の値（1行）を見ながら日本酒度・alc・酸度・アミノ酸度を入れ、分析日・分析者も残します。火入の「保存」で一緒に保存されます。まだ入っていない所は緑に点滅し、火入済の札にも🧪が付きます。'],
@@ -21905,7 +21906,24 @@ const num=v=>{ const n=pnum(String(v??'')); return n===null?null:n; };
    記録先：共有データ「醪作業」 name＝手洗い目標・kind＝年度・no＝仕込番号・liquid＝段・memo＝JSON {lo,hi}。指示が無い段は今までの目標（WR_TGT） */
 const WRT_JOB='手洗い目標';
 function wrTgtRec(no,dan){ const by=curBY(); const L=((typeof MW!=='undefined'&&MW.items)||[]).filter(x=>!x.deleted&&x.name===WRT_JOB&&x.kind===by&&String(x.no)===String(no)&&x.liquid===dan); return L.length?L[L.length-1]:null; }
-function wrTgtSet(no,dan){ const r=wrTgtRec(no,dan); if(!r) return null; try{ const j=JSON.parse(r.memo||'{}'), lo=num(j.lo), hi=num(j.hi); return lo===null||hi===null?null:{lo,hi,r}; }catch(e){ return null; } }
+function wrTgtSet(no,dan){ const r=wrTgtRec(no,dan); if(!r) return null; try{ const j=JSON.parse(r.memo||'{}'), lo=num(j.lo), hi=num(j.hi); return lo===null||hi===null?null:{lo,hi,r,j,ack:j.ack||null}; }catch(e){ return null; } }
+/* 2026-12-10 案D：了承（だれが・いつ）。指示し直すと消える */
+async function wrTgtAck(no,dan){ const s=wrTgtSet(no,dan); if(!s) return; const j=Object.assign({}, s.j, {ack:{by:String((ST&&ST.name)||''), at:new Date().toISOString()}});
+  const it=Object.assign({}, s.r, {memo:JSON.stringify(j)}); ['by','at','updBy','upd','deleted'].forEach(k=>delete it[k]);
+  try{ mwKeep(await mwApi({action:'save', item:it})); wrToast('了承しました'); }catch(e){ wrToast(String(e.message||e),true); } wrRender(); }
+const wrAckTxt=a=>{ if(!a) return ''; const d=new Date(a.at); return `了承 ${String(a.by||'').replace(/[\s　].*$/,'')} ${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
+/* 了承がまだの指示（ホームの札）：洗米日（sen）が無いか、きのう以降のもの */
+function wrTgtPending(){ const by=curBY(), t=dtoday(); return ((typeof MW!=='undefined'&&MW.items)||[]).filter(x=>!x.deleted&&x.name===WRT_JOB&&x.kind===by).map(x=>{ let j={}; try{ j=JSON.parse(x.memo||'{}'); }catch(e){} return {x,j}; })
+  .filter(o=>!o.j.ack&&(!o.j.sen||o.j.sen>=dadd(t,-1))&&wrTgtRec(o.x.no,o.x.liquid)===o.x); }
+window.wrOpenTgt=(no,dan)=>{ WR.sel={no:String(no),dan:String(dan)}; WR.tab='rec'; lsSet('wr.sel',WR.sel); go(()=>wrScreen()); };
+(function(){ const o=window.dpBunHTML; if(typeof o!=='function') return;
+  window.dpBunHTML=function(){ let h=o.apply(this, arguments);
+    try{ const L=wrTgtPending(); if(!L.length) return h;
+      const c=L.map(o=>`<button type="button" class="dp-al szo-chip wrt-c" data-wrtno="${esc(String(o.x.no))}" data-wrtdan="${esc(o.x.liquid)}">📌 手洗い目標の指示 仕${esc(String(o.x.no))} ${esc(o.x.liquid)}</button>`).join('');
+      if(h.indexOf('class="dp-chip1"')>=0) h=h.replace('<div class="dp-chip1">','<div class="dp-chip1">'+c); else h=`<div class="dp-chip1">${c}</div>`+h;
+    }catch(e){} return h; };
+})();
+document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('[data-wrtno]'); if(!b) return; e.preventDefault(); e.stopPropagation(); window.wrOpenTgt(b.dataset.wrtno,b.dataset.wrtdan); }, true);
 function wrTgt(dan,no){ const s=wrTgtSet(no===undefined?WR.sel.no:no,dan); return s?[s.lo,s.hi]:WR_TGT[dan]; }
 function wrTgtTxt(dan,no){ const s=wrTgtSet(no===undefined?WR.sel.no:no,dan); if(!s) return WR_TGT_TXT[dan]; return s.lo===s.hi?s.lo.toFixed(1)+'%':s.lo.toFixed(1)+'〜'+s.hi.toFixed(1)+'%'; }
 function cls(dan,p){ if(p===''||p==null||isNaN(p)) return ''; const t=wrTgt(dan); if(!t) return ''; return p<t[0]?'lo':p>t[1]?'hi':'in'; }
@@ -21928,7 +21946,7 @@ function wrTgtEdit(){
   d.querySelector('#wrTsv').onclick=async()=>{
     let lo=num(d.querySelector('#wrTlo').value), hi=num(d.querySelector('#wrThi').value);
     if(lo===null&&hi===null){ wrToast('目標を入れてください',true); return; } if(lo===null) lo=hi; if(hi===null) hi=lo; lo=r1(lo); hi=r1(hi); if(lo>hi){ const x=lo; lo=hi; hi=x; }
-    const m=mOf(no), old=wrTgtRec(no,dan); const it={ id:old?old.id:'', name:WRT_JOB, kind:curBY(), no:String(no), liquid:dan, tank:'', plan:'', date:dtoday(), memo:JSON.stringify({lo,hi,liq:(m&&m.liquid)||''}) };
+    const m=mOf(no), old=wrTgtRec(no,dan); const it={ id:old?old.id:'', name:WRT_JOB, kind:curBY(), no:String(no), liquid:dan, tank:'', plan:'', date:dtoday(), memo:JSON.stringify({lo,hi,liq:(m&&m.liquid)||'',sen:((WR.plan[no]||{})[dan]&&(WR.plan[no]||{})[dan].date)||((itemOf(curBY(),no,dan)||{}).date)||''}) };
     const b=d.querySelector('#wrTsv'); b.disabled=true; b.textContent='保存中…';
     try{ mwKeep(await mwApi({action:'save', item:it})); close(); wrToast(`仕${no} ${dan} の目標を ${wrTgtTxt(dan,no)} にしました`); wrRender(); }
     catch(e){ b.disabled=false; b.textContent='指示する'; wrToast(String(e.message||e),true); } };
@@ -22024,11 +22042,13 @@ function wrRender(){
   h+=`<div class="wr-tabs"><button data-tab="rec" class="${WR.tab!=='hist'?'on':''}">記録</button><button data-tab="hist" class="${WR.tab==='hist'?'on':''}">仕${esc(no)}の履歴</button></div>`;
   if(WR.tab==='hist'){ app.innerHTML=h+wrHist(no); wrBind(); return; }
   /* 段 */
-  h+=`<div class="wr-chips">${WR_DANS.map(d=>{ const x=itemOf(by,no,d), n=x?wrRows(x).length:0, pd=(x&&x.date)||(P[d]&&P[d].date); return `<button class="wr-chip dan ${d===dan?'on':''}" data-dan="${d}">${wrTgtSet(no,d)?'<i class="wr-pin">📌</i>':''}${d}${n?' <b>✓</b>':''}<small>${pd?rcMD(pd):''}</small></button>`; }).join('')}</div>`;
+  h+=`<div class="wr-chips">${WR_DANS.map(d=>{ const x=itemOf(by,no,d), n=x?wrRows(x).length:0, pd=(x&&x.date)||(P[d]&&P[d].date); return `<button class="wr-chip dan ${d===dan?'on':''} ${(()=>{ const s=wrTgtSet(no,d); return s?(s.ack?'ins':'ins blink'):''; })()}" data-dan="${d}">${wrTgtSet(no,d)?'<i class="wr-pin">📌</i>':''}${d}${n?' <b>✓</b>':''}<small>${pd?rcMD(pd):''}</small></button>`; }).join('')}</div>`;
   /* 見出し */
   const rt=it?it.rt:'', wt=it?it.wt:'';
   const tOpt=(v)=>`<option value="">—</option>`+Array.from({length:31},(_,i)=>i).map(i=>`<option ${String(v)===String(i)?'selected':''}>${i}</option>`).join('')+(v!==''&&v!=null&&!Number.isInteger(+v)?`<option selected>${esc(v)}</option>`:'');
-  h+=`<div class="wr-hd"><b>${esc(dan)}</b><span class="wr-rice">${esc(rice||'')}</span><span class="wr-tg ${wrTgtSet(no,dan)?'ins':''}" ${(typeof stoBoss==='function'&&stoBoss())?'data-wrtg="1"':''}>${wrTgtSet(no,dan)?'📌 指示 ':''}目標 ${tg}${(typeof stoBoss==='function'&&stoBoss())?' ⚙':''}</span></div>
+  h+=`<div class="wr-hd"><b>${esc(dan)}</b><span class="wr-rice">${esc(rice||'')}</span>${wrTgtSet(no,dan)?'':`<span class="wr-tg" ${(typeof stoBoss==='function'&&stoBoss())?'data-wrtg="1"':''}>目標 ${tg}${(typeof stoBoss==='function'&&stoBoss())?' ⚙':''}</span>`}</div>
+    ${(()=>{ const s=wrTgtSet(no,dan); if(!s) return ''; const boss=typeof stoBoss==='function'&&stoBoss();
+      return `<div class="wr-ack ${s.ack?'':'blink'}"><div class="tx"><b>目標 ${tg}</b>${s.ack?`<small>${esc(wrAckTxt(s.ack))}</small>`:''}</div>${s.ack?'':'<button type="button" class="ok" data-wrack="1">了承</button>'}${boss?'<button type="button" class="g" data-wrtg="1">⚙</button>':''}</div>`; })()}
     <div class="wr-kv"><label>洗米日 <input type="date" id="wrDate" value="${esc((it&&it.date)||(P[dan]&&P[dan].date)||dtoday())}"></label>
       <label>米温 <select id="wrRt">${tOpt(rt)}</select>℃</label><label>水温 <select id="wrWt">${tOpt(wt)}</select>℃</label></div>`;
   /* 比較（2026-12-03「比べる」→「比較」） */
@@ -22094,7 +22114,8 @@ function wrHist(no){
 }
 function wrBind(){
   app.querySelectorAll('.wr-tabs [data-tab]').forEach(b=>b.onclick=()=>{ WR.tab=b.dataset.tab; wrRender(); });
-  app.querySelectorAll('[data-wrtg]').forEach(b=>b.onclick=()=>wrTgtEdit());   /* 2026-12-10 目標の指示（伊藤・会社PC） */
+  app.querySelectorAll('[data-wrtg]').forEach(b=>b.onclick=()=>wrTgtEdit());
+  app.querySelectorAll('[data-wrack]').forEach(b=>b.onclick=()=>{ b.disabled=true; wrTgtAck(WR.sel.no,WR.sel.dan); });   /* 2026-12-10 案D 了承 */   /* 2026-12-10 目標の指示（伊藤・会社PC） */
   app.querySelectorAll('.wr-pp tr[data-go]').forEach(tr=>tr.onclick=()=>{ WR.tab='rec'; WR.sel.dan=tr.dataset.go; wrRender(); window.scrollTo(0,0); });
   app.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>{ WR.hc[WR.sel.no]=b.dataset.hc; wrRender(); });
   app.querySelectorAll('.wr-chip[data-no]').forEach(b=>b.onclick=async()=>{ WR.sel={no:b.dataset.no,dan:''}; wrRender(); await wrPlan(b.dataset.no); WR.sel.dan=''; if(app.dataset.mfg==='wrScreen') wrRender(); });
@@ -22203,7 +22224,15 @@ const s=document.createElement('style'); s.textContent=`
 .wr-hd{display:flex;align-items:center;gap:8px;margin:8px 2px 4px}.wr-hd b{font-size:18px}
 .wr-rice{font-size:12px;background:#efe9f7;color:#5a3f8f;border-radius:6px;padding:0 6px}
 .wr-tg{margin-left:auto;background:#e3f1e8;color:#2f7d5d;font-weight:700;border-radius:6px;padding:0 7px;font-size:12.5px}
-.wr-tg.ins{background:#fff1dc;color:#b45309;border:1px solid #f0c48a}.wr-tg[data-wrtg]{cursor:pointer}.wr-pin{font-style:normal;font-size:10px;margin-right:1px}
+.wr-tg.ins{background:#fff1dc;color:#b45309;border:1px solid #f0c48a}
+.wr-ack{display:flex;align-items:center;gap:8px;margin:6px 0;background:#fff1dc;border:2px solid #b45309;border-radius:12px;padding:8px 10px}.wr-ack.blink{animation:wrAckB 1.2s ease-in-out infinite}
+.wr-ack .tx{flex:1;line-height:1.25}.wr-ack .tx b{font-size:21px;color:#b45309}.wr-ack .tx small{display:block;font-size:11px;color:#6b7280}
+.wr-ack .ok{background:#b45309;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:800;font-size:15px;font-family:inherit}
+.wr-ack .g{border:1px solid #b45309;background:#fff;color:#b45309;border-radius:9px;padding:7px 9px;font-size:15px;font-family:inherit}
+@keyframes wrAckB{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}50%{box-shadow:0 0 0 4px rgba(245,158,11,.5)}}
+.wr-chip.dan.ins{border:2px solid #b45309;background:#fff1dc;color:#b45309}.wr-chip.dan.ins.on{background:#b45309;color:#fff}
+.wr-chip.dan.blink,.dp-chip1 .wrt-c{animation:wrChB 1s ease-in-out infinite}@keyframes wrChB{0%,100%{box-shadow:0 0 0 0 rgba(180,83,9,0)}50%{box-shadow:0 0 0 3px rgba(245,158,11,.9)}}
+.dp-chip1 .wrt-c{background:#fff1dc;border-color:#b45309;color:#b45309;font-weight:800}.wr-tg[data-wrtg]{cursor:pointer}.wr-pin{font-style:normal;font-size:10px;margin-right:1px}
 .wr-tgm{font-size:12px;color:var(--sub);margin:6px 0}.wr-tge{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px;font-weight:700;color:var(--navy)}
 .wr-tge label{display:flex;gap:6px;align-items:center}.wr-tge span{display:flex;gap:4px;align-items:center}.wr-tge input{width:70px;padding:8px;font-size:18px;font-weight:800;text-align:right;border:1px solid var(--line);border-radius:8px}
 .wr-tge button{border:1px solid #b45309;background:#fff;color:#b45309;border-radius:8px;font-size:18px;font-weight:800;width:38px;height:38px}
