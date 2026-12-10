@@ -9810,6 +9810,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-10-4','📌','原料処理（手洗い）','手洗いの目標を、伊藤（会社PCも）が仕込・段ごとに入れて指示できるようにしました。見出しの「目標」を押して下限・上限を小数点1位まで入れます。指示した段は「📌 指示」と出て、色分け（目標内・低い・高い）もその目標で判定します。'],
+  ['2026-12-10-3','🍚','原料処理','機械洗米の表記を「段→区分」の順にしました（麹酛→酛麹、掛仲→仲掛）。PCの表も「段｜区分」の順です。'],
   ['2026-12-10-2','🧪','火入','火入の窓の「温度」の下に「🧪 火入後の分析」の表を足しました。タンクの欄に入れたタンクごとに、火入前の値（1行）を見ながら日本酒度・alc・酸度・アミノ酸度を入れ、分析日・分析者も残します。火入の「保存」で一緒に保存されます。まだ入っていない所は緑に点滅し、火入済の札にも🧪が付きます。'],
   ['2026-12-10-1','🧪','濾過','濾過の窓の表の一番下に「🧪 濾過後の分析」の行を足しました。移送先ごとに日本酒度・alc・酸度・アミノ酸度、表の下に分析日・分析者を入れて保存します。まだ入っていない所は緑に点滅し、濾過済の札にも🧪が付きます。見込みは1行にまとめました。入れた分析値は、調合の計算で見込みより優先して使います。'],
   ['2026-12-09-6','💾','全体','保存を送っている間は、画面の下に小さく「保存中」と出るようにしました。消えるまではアプリを閉じないでください（保存中に閉じようとすると確認が出ます）。'],
@@ -21899,7 +21901,40 @@ const wrRows=x=>{ try{ const a=JSON.parse(x.rows||'[]'); return Array.isArray(a)
 const tfmt=s=>{ if(s===''||s==null||isNaN(s)) return ''; s=Math.round(+s); return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0')+'″'; };
 const p1=v=>(v===''||v==null||isNaN(v))?'':(+v).toFixed(1);
 const num=v=>{ const n=pnum(String(v??'')); return n===null?null:n; };
-function cls(dan,p){ if(p===''||p==null||isNaN(p)) return ''; const t=WR_TGT[dan]; if(!t) return ''; return p<t[0]?'lo':p>t[1]?'hi':'in'; }
+/* 2026-12-10 泰広さん指示：手洗いの目標は伊藤（会社PC）が仕込・段ごとに入力して指示（小数点1位まで）。
+   記録先：共有データ「醪作業」 name＝手洗い目標・kind＝年度・no＝仕込番号・liquid＝段・memo＝JSON {lo,hi}。指示が無い段は今までの目標（WR_TGT） */
+const WRT_JOB='手洗い目標';
+function wrTgtRec(no,dan){ const by=curBY(); const L=((typeof MW!=='undefined'&&MW.items)||[]).filter(x=>!x.deleted&&x.name===WRT_JOB&&x.kind===by&&String(x.no)===String(no)&&x.liquid===dan); return L.length?L[L.length-1]:null; }
+function wrTgtSet(no,dan){ const r=wrTgtRec(no,dan); if(!r) return null; try{ const j=JSON.parse(r.memo||'{}'), lo=num(j.lo), hi=num(j.hi); return lo===null||hi===null?null:{lo,hi,r}; }catch(e){ return null; } }
+function wrTgt(dan,no){ const s=wrTgtSet(no===undefined?WR.sel.no:no,dan); return s?[s.lo,s.hi]:WR_TGT[dan]; }
+function wrTgtTxt(dan,no){ const s=wrTgtSet(no===undefined?WR.sel.no:no,dan); if(!s) return WR_TGT_TXT[dan]; return s.lo===s.hi?s.lo.toFixed(1)+'%':s.lo.toFixed(1)+'〜'+s.hi.toFixed(1)+'%'; }
+function cls(dan,p){ if(p===''||p==null||isNaN(p)) return ''; const t=wrTgt(dan); if(!t) return ''; return p<t[0]?'lo':p>t[1]?'hi':'in'; }
+/* 目標の指示の窓（伊藤・会社PCだけ） */
+function wrTgtEdit(){
+  const {no,dan}=WR.sel, s=wrTgtSet(no,dan), t=WR_TGT[dan]||[30,30];
+  const d=document.createElement('div'); d.className='rk-dlg';
+  d.innerHTML=`<div class="rk-in"><div class="rk-hd">⚙ 目標の指示　仕${esc(no)} ${esc(dan)}<button class="x" data-x>×</button></div>
+    <div class="wr-tgm">今までの目標 ${esc(WR_TGT_TXT[dan]||'—')}（${t[0].toFixed(1)}〜${t[1].toFixed(1)}）</div>
+    <div class="wr-tge"><label>下限<span><button type="button" data-tp="lo|-1">−</button><input id="wrTlo" inputmode="decimal" value="${(s?s.lo:t[0]).toFixed(1)}"><button type="button" data-tp="lo|1">＋</button></span></label>
+      <label>上限<span><button type="button" data-tp="hi|-1">−</button><input id="wrThi" inputmode="decimal" value="${(s?s.hi:t[1]).toFixed(1)}"><button type="button" data-tp="hi|1">＋</button></span></label>%</div>
+    <div class="wr-tgm">小数点1位まで。＋・−は0.1ずつ。目標を1つの値にするときは下限と上限を同じに</div>
+    <div class="rc-actions"><button class="rc-btn" id="wrTsv">指示する</button>${s?`<button class="rc-ghost" id="wrTdel">指示を消す（今までの目標に戻す）</button>`:''}</div></div>`;
+  document.body.appendChild(d);
+  const close=()=>d.remove();
+  d.addEventListener('click',e=>{ if(e.target===d||e.target.dataset.x!==undefined) close(); });
+  const r1=v=>Math.round(v*10)/10;
+  d.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{ const [f,s0]=b.dataset.tp.split('|'), el=d.querySelector(f==='lo'?'#wrTlo':'#wrThi'); const v=num(el.value); el.value=r1((v===null?t[f==='lo'?0:1]:v)+ +s0*0.1).toFixed(1); });
+  d.querySelectorAll('#wrTlo,#wrThi').forEach(el=>el.onchange=()=>{ const v=num(el.value); if(v!==null) el.value=r1(v).toFixed(1); });
+  d.querySelector('#wrTsv').onclick=async()=>{
+    let lo=num(d.querySelector('#wrTlo').value), hi=num(d.querySelector('#wrThi').value);
+    if(lo===null&&hi===null){ wrToast('目標を入れてください',true); return; } if(lo===null) lo=hi; if(hi===null) hi=lo; lo=r1(lo); hi=r1(hi); if(lo>hi){ const x=lo; lo=hi; hi=x; }
+    const m=mOf(no), old=wrTgtRec(no,dan); const it={ id:old?old.id:'', name:WRT_JOB, kind:curBY(), no:String(no), liquid:dan, tank:'', plan:'', date:dtoday(), memo:JSON.stringify({lo,hi,liq:(m&&m.liquid)||''}) };
+    const b=d.querySelector('#wrTsv'); b.disabled=true; b.textContent='保存中…';
+    try{ mwKeep(await mwApi({action:'save', item:it})); close(); wrToast(`仕${no} ${dan} の目標を ${wrTgtTxt(dan,no)} にしました`); wrRender(); }
+    catch(e){ b.disabled=false; b.textContent='指示する'; wrToast(String(e.message||e),true); } };
+  const del=d.querySelector('#wrTdel'); if(del) del.onclick=async()=>{ const old=wrTgtRec(no,dan); if(!old) return; if(!confirm(`仕${no} ${dan} の目標の指示を消して、今までの目標（${WR_TGT_TXT[dan]}）に戻しますか？`)) return;
+    try{ mwKeep(await mwApi({action:'delete', id:old.id})); close(); wrToast('今までの目標に戻しました'); wrRender(); }catch(e){ wrToast(String(e.message||e),true); } };
+}
 async function wrApi(body){
   if(typeof SHARED_URL==='undefined' || !SHARED_URL) throw new Error('記録先の設定がまだです');
   body.table=WR_TABLE; body.who={ id:String(ST.id||''), name:String(ST.name||'') };
@@ -21952,7 +21987,7 @@ async function wrScreen(){
   const first=!WR.at;
   if(first && !WR.items.length) app.innerHTML=((typeof grTabsHTML==='function')?grTabsHTML('hand'):'')+'<div class="card" style="margin-top:14px;text-align:center;color:var(--sub)">読み込んでいます…</div>';
   else wrRender();
-  await Promise.all([wrLoad(), recState()]);
+  await Promise.all([wrLoad(), recState(), (typeof mwLoad==='function'?mwLoad(false).catch(()=>{}):null)]);   /* 2026-12-10 目標の指示（醪作業）も読む */
   if(app.dataset.mfg!=='wrScreen') return;
   const no=WR.sel.no || cands()[0] || '';
   if(no){ await wrPlan(no); }
@@ -21978,7 +22013,7 @@ function wrRender(){
   const all=cmpCands(dan, base, rice, no);
   const key=no+'_'+dan; if(!WR.cmp[key]) WR.cmp[key]=all.slice(0,2).map(x=>x.id);
   const C=all.filter(x=>WR.cmp[key].includes(x.id));   // 2026-12-03 並びは日付が近い順（左＝今年、真ん中＝いちばん近い、右＝その次）。チップを押した順ではない
-  const tg=WR_TGT_TXT[dan];
+  const tg=wrTgtTxt(dan);
   let h=(typeof grTabsHTML==='function')?grTabsHTML('hand'):'';   /* 2026-12-03 原料処理のタブ */
   if(WR.err) h+=`<div class="tl-warn" style="margin:8px 0">${esc(WR.err)}</div>`;
   /* 仕込 */
@@ -21989,11 +22024,11 @@ function wrRender(){
   h+=`<div class="wr-tabs"><button data-tab="rec" class="${WR.tab!=='hist'?'on':''}">記録</button><button data-tab="hist" class="${WR.tab==='hist'?'on':''}">仕${esc(no)}の履歴</button></div>`;
   if(WR.tab==='hist'){ app.innerHTML=h+wrHist(no); wrBind(); return; }
   /* 段 */
-  h+=`<div class="wr-chips">${WR_DANS.map(d=>{ const x=itemOf(by,no,d), n=x?wrRows(x).length:0, pd=(x&&x.date)||(P[d]&&P[d].date); return `<button class="wr-chip dan ${d===dan?'on':''}" data-dan="${d}">${d}${n?' <b>✓</b>':''}<small>${pd?rcMD(pd):''}</small></button>`; }).join('')}</div>`;
+  h+=`<div class="wr-chips">${WR_DANS.map(d=>{ const x=itemOf(by,no,d), n=x?wrRows(x).length:0, pd=(x&&x.date)||(P[d]&&P[d].date); return `<button class="wr-chip dan ${d===dan?'on':''}" data-dan="${d}">${wrTgtSet(no,d)?'<i class="wr-pin">📌</i>':''}${d}${n?' <b>✓</b>':''}<small>${pd?rcMD(pd):''}</small></button>`; }).join('')}</div>`;
   /* 見出し */
   const rt=it?it.rt:'', wt=it?it.wt:'';
   const tOpt=(v)=>`<option value="">—</option>`+Array.from({length:31},(_,i)=>i).map(i=>`<option ${String(v)===String(i)?'selected':''}>${i}</option>`).join('')+(v!==''&&v!=null&&!Number.isInteger(+v)?`<option selected>${esc(v)}</option>`:'');
-  h+=`<div class="wr-hd"><b>${esc(dan)}</b><span class="wr-rice">${esc(rice||'')}</span><span class="wr-tg">目標 ${tg}</span></div>
+  h+=`<div class="wr-hd"><b>${esc(dan)}</b><span class="wr-rice">${esc(rice||'')}</span><span class="wr-tg ${wrTgtSet(no,dan)?'ins':''}" ${(typeof stoBoss==='function'&&stoBoss())?'data-wrtg="1"':''}>${wrTgtSet(no,dan)?'📌 指示 ':''}目標 ${tg}${(typeof stoBoss==='function'&&stoBoss())?' ⚙':''}</span></div>
     <div class="wr-kv"><label>洗米日 <input type="date" id="wrDate" value="${esc((it&&it.date)||(P[dan]&&P[dan].date)||dtoday())}"></label>
       <label>米温 <select id="wrRt">${tOpt(rt)}</select>℃</label><label>水温 <select id="wrWt">${tOpt(wt)}</select>℃</label></div>`;
   /* 比較（2026-12-03「比べる」→「比較」） */
@@ -22059,6 +22094,7 @@ function wrHist(no){
 }
 function wrBind(){
   app.querySelectorAll('.wr-tabs [data-tab]').forEach(b=>b.onclick=()=>{ WR.tab=b.dataset.tab; wrRender(); });
+  app.querySelectorAll('[data-wrtg]').forEach(b=>b.onclick=()=>wrTgtEdit());   /* 2026-12-10 目標の指示（伊藤・会社PC） */
   app.querySelectorAll('.wr-pp tr[data-go]').forEach(tr=>tr.onclick=()=>{ WR.tab='rec'; WR.sel.dan=tr.dataset.go; wrRender(); window.scrollTo(0,0); });
   app.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>{ WR.hc[WR.sel.no]=b.dataset.hc; wrRender(); });
   app.querySelectorAll('.wr-chip[data-no]').forEach(b=>b.onclick=async()=>{ WR.sel={no:b.dataset.no,dan:''}; wrRender(); await wrPlan(b.dataset.no); WR.sel.dan=''; if(app.dataset.mfg==='wrScreen') wrRender(); });
@@ -22115,7 +22151,7 @@ function wrEdit(i){
   const box=$('#wrSheet'); if(!box) return;
   WR.edit={i};
   const opt=(a,v)=>a.map(x=>`<option value="${x}" ${String(v)===String(x)?'selected':''}>${x}</option>`).join('');
-  const tg=WR_TGT_TXT[it.name];
+  const tg=wrTgtTxt(it.name,it.no);
   box.innerHTML=`<div class="wr-bg"></div><div class="wr-sh">
     <div class="wr-sh-h"><b>仕${esc(it.no)} ${esc(it.name)}　${i+1}回目</b><span class="wr-tg">目標 ${tg}</span><button class="wr-x" id="wrX">×</button></div>
     <div class="wr-f"><span>浸漬時間</span><select id="wrM"><option value="">—</option>${opt(Array.from({length:31},(_,k)=>k),mm)}</select>分<select id="wrS"><option value="">—</option>${opt(Array.from({length:12},(_,k)=>k*5),ss)}</select>秒</div>
@@ -22128,7 +22164,7 @@ function wrEdit(i){
   const P=$('#wrP'), A=$('#wrA');
   const hint=()=>{ const v=num(P.value), c=cls(it.name,v); $('#wrHint').innerHTML=v==null?'':`<span class="${c}">${c==='in'?'目標内':c==='lo'?'目標より低い':'目標より高い'}</span>`; P.className=c; };
   P.oninput=hint; hint();
-  box.querySelectorAll('.wr-pm').forEach(b=>b.onclick=()=>{ const el=$('#'+b.dataset.f); let v=num(el.value); if(v==null) v=num(P.value)||(WR_TGT[it.name]||[30])[0]; el.value=(Math.round((v+ +b.dataset.d)*10)/10).toFixed(1); hint(); });
+  box.querySelectorAll('.wr-pm').forEach(b=>b.onclick=()=>{ const el=$('#'+b.dataset.f); let v=num(el.value); if(v==null) v=num(P.value)||(wrTgt(it.name,it.no)||[30])[0]; el.value=(Math.round((v+ +b.dataset.d)*10)/10).toFixed(1); hint(); });
   const close=()=>{ WR.edit=null; box.innerHTML=''; wrRender(); };
   $('#wrX').onclick=close; box.querySelector('.wr-bg').onclick=close;
   $('#wrOk').onclick=async()=>{
@@ -22167,6 +22203,10 @@ const s=document.createElement('style'); s.textContent=`
 .wr-hd{display:flex;align-items:center;gap:8px;margin:8px 2px 4px}.wr-hd b{font-size:18px}
 .wr-rice{font-size:12px;background:#efe9f7;color:#5a3f8f;border-radius:6px;padding:0 6px}
 .wr-tg{margin-left:auto;background:#e3f1e8;color:#2f7d5d;font-weight:700;border-radius:6px;padding:0 7px;font-size:12.5px}
+.wr-tg.ins{background:#fff1dc;color:#b45309;border:1px solid #f0c48a}.wr-tg[data-wrtg]{cursor:pointer}.wr-pin{font-style:normal;font-size:10px;margin-right:1px}
+.wr-tgm{font-size:12px;color:var(--sub);margin:6px 0}.wr-tge{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px;font-weight:700;color:var(--navy)}
+.wr-tge label{display:flex;gap:6px;align-items:center}.wr-tge span{display:flex;gap:4px;align-items:center}.wr-tge input{width:70px;padding:8px;font-size:18px;font-weight:800;text-align:right;border:1px solid var(--line);border-radius:8px}
+.wr-tge button{border:1px solid #b45309;background:#fff;color:#b45309;border-radius:8px;font-size:18px;font-weight:800;width:38px;height:38px}
 .wr-kv{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;margin:2px 2px 6px;align-items:center}.wr-kv #wrDate{width:128px}.wr-kv input,.wr-kv select{font-size:14px;padding:2px 4px;border-radius:6px;border:1px solid #ccc}
 .wr-cmpsel{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px;margin:0 2px 6px;color:var(--sub)}
 .wr-tw{overflow-x:auto}
@@ -22361,25 +22401,25 @@ function valCells(r, L, i){
   return {t:a[0]===null?'':tf(a[0]), k:a[1]===null?'':f1(a[1]), w:a[2]===null?'':f1(a[2])};
 }
 function phTable(L,t){
-  let h='<table class="gr-kt"><tr><th>順号</th><th>区分<br>段</th><th>銘柄<br>品種・精白</th><th>吸水<br>時間</th><th>吸水<br>歩合%</th><th>水温<br>℃</th><th>数量<br>kg</th></tr>', cur='';
+  let h='<table class="gr-kt"><tr><th>順号</th><th>段<br>区分</th><th>銘柄<br>品種・精白</th><th>吸水<br>時間</th><th>吸水<br>歩合%</th><th>水温<br>℃</th><th>数量<br>kg</th></tr>', cur='';
   L.forEach(r=>{
     if(r._d!==cur){ cur=r._d; h+=`<tr class="gr-day ${cur===t?'gr-today':''}"><td colspan="7">${md(cur)}${cur===t?'　きょう':''}</td></tr>`; }
     const hand=isHand(r), Ls=linesOf(r), p=prevOf(r), yd=danOf(r)==='四段'&&r._d!==r.date;
     Ls.forEach((a,i)=>{ const v=valCells(r,Ls,i), c=cls(r,a[1]);
-      h+=`<tr class="gr-r ${hand?'hand':''}" data-k="${esc(r.key)}" data-i="${i}">${i===0?`<td class="no" rowspan="${Ls.length}">${esc(r.no)}</td><td class="kb" rowspan="${Ls.length}"><b class="${String(r.rice).indexOf('麹')>=0?'k':''}">${esc(r.rice)}</b>${esc(dsh(r.stage))}</td><td class="mg" rowspan="${Ls.length}">${esc(r.liquid||'')} <b>${esc(r.sym||'')}</b>${hand?' <span class="gr-hm">✋手洗い</span>':''}<small>${esc(r.kind||'')} ${esc(r.ratio||'')}%</small>${yd?'<small class="yd">四段日程の日</small>':''}</td>`:''}`+
+      h+=`<tr class="gr-r ${hand?'hand':''}" data-k="${esc(r.key)}" data-i="${i}">${i===0?`<td class="no" rowspan="${Ls.length}">${esc(r.no)}</td><td class="kb" rowspan="${Ls.length}">${esc(dsh(r.stage))}<b class="${String(r.rice).indexOf('麹')>=0?'k':''}">${esc(r.rice)}</b></td><td class="mg" rowspan="${Ls.length}">${esc(r.liquid||'')} <b>${esc(r.sym||'')}</b>${hand?' <span class="gr-hm">✋手洗い</span>':''}<small>${esc(r.kind||'')} ${esc(r.ratio||'')}%</small>${yd?'<small class="yd">四段日程の日</small>':''}</td>`:''}`+
         `<td class="in ${v.t?'':'e'}">${v.t||'分 秒'}</td><td class="in ${v.k?'':'e'} ${c}">${v.k?'<b>'+v.k+'</b>':'.'}${p?`<small>昨 ${f1(p.ky)}</small>`:''}</td><td class="in ${v.w?'':'e'}">${v.w||'.'}</td><td class="kg">${esc(String(r.kg||'').replace(/\B(?=(\d{3})+(?!\d))/g,','))}${Ls.length>1?circ[i]:''}</td></tr>`; });
   });
   return h+'</table>';
 }
 function pcTable(L,t){
-  let h='<table class="gr-pt"><tr><th style="width:96px">月日</th><th style="width:50px">順号<small>仕込番号</small></th><th>区分</th><th>段</th><th style="width:150px">銘柄<small>（記号）</small></th><th>米の品種</th><th>精白<small>(%)</small></th><th style="width:118px">吸水時間<small>(時・分・秒)</small></th><th style="width:96px">吸水歩合<small>(%)</small></th><th style="width:70px">水温<small>(℃)</small></th><th>数量<small>(kg)</small></th><th>備考</th></tr>', cur='';
+  let h='<table class="gr-pt"><tr><th style="width:96px">月日</th><th style="width:50px">順号<small>仕込番号</small></th><th>段</th><th>区分</th><th style="width:150px">銘柄<small>（記号）</small></th><th>米の品種</th><th>精白<small>(%)</small></th><th style="width:118px">吸水時間<small>(時・分・秒)</small></th><th style="width:96px">吸水歩合<small>(%)</small></th><th style="width:70px">水温<small>(℃)</small></th><th>数量<small>(kg)</small></th><th>備考</th></tr>', cur='';
   L.forEach(r=>{
     const hand=isHand(r), Ls=linesOf(r), p=prevOf(r), first=r._d!==cur, yd=danOf(r)==='四段'&&r._d!==r.date; if(first) cur=r._d;
     Ls.forEach((a,i)=>{ const c=cls(r,a[1]), sec=a[0];
       const hh=sec===null||sec<3600?'':Math.floor(sec/3600), mm=sec===null?'':Math.floor((sec>=3600?sec%3600:sec)/60), ss=sec===null?'':String(sec%60).padStart(2,'0');
       h+=`<tr class="${first&&i===0?'top':''} ${hand?'hand':''} ${r._d===t&&first&&i===0?'gr-today':''}" data-k="${esc(r.key)}" data-i="${i}">`+
         `<td class="dt">${i===0?(first?`<button type="button" class="gr-dt" data-gdate="${esc(r.key)}" title="この行の洗米日を変える">${md(r._d)}</button>`:`<button type="button" class="gr-dt sm" data-gdate="${esc(r.key)}" title="この行の洗米日を変える">📅</button>`):''}</td>`+
-        `<td class="no">${esc(r.no)}</td><td><b>${esc(r.rice)}</b></td><td>${esc(dsh(r.stage))}${!hand&&danOf(r)!=='四段'?`<button type="button" class="gr-dt sm" data-tohand="${esc(r.key)}" title="手洗いにする（手洗いタブで記録）">✋</button>`:''}</td><td class="lq">${esc(r.liquid||'')}<span>${esc(r.sym||'')}</span>${yd?'<small class="yd">四段日程</small>':''}</td><td>${esc(r.kind||'')}</td><td>${esc(r.ratio||'')}</td>`+
+        `<td class="no">${esc(r.no)}</td><td>${esc(dsh(r.stage))}${!hand&&danOf(r)!=='四段'?`<button type="button" class="gr-dt sm" data-tohand="${esc(r.key)}" title="手洗いにする（手洗いタブで記録）">✋</button>`:''}</td><td><b>${esc(r.rice)}</b></td><td class="lq">${esc(r.liquid||'')}<span>${esc(r.sym||'')}</span>${yd?'<small class="yd">四段日程</small>':''}</td><td>${esc(r.kind||'')}</td><td>${esc(r.ratio||'')}</td>`+
         (hand?`<td colspan="3" class="hnd" data-hand="${esc(r.key)}">✋ ${a[1]!==null?`<b>${f1(a[1])}%</b>　${a[0]!==null?tf(a[0]):''}　${a[2]!==null?f1(a[2])+'℃':''}　`:''}手洗いタブで入力 ›</td>`:
         `<td class="fx"><input class="gr-in s" data-f="h" inputmode="numeric" value="${hh}" placeholder="時">:<input class="gr-in s" data-f="m" inputmode="numeric" value="${mm}" placeholder="分">′<input class="gr-in s" data-f="s" inputmode="numeric" value="${ss}" placeholder="秒">″</td>`+
         `<td class="fx ${c}"><input class="gr-in" data-f="k" inputmode="decimal" value="${a[1]===null?'':f1(a[1])}" placeholder=".">${p?`<small>昨${f1(p.ky)}</small>`:''}</td>`+
@@ -22474,7 +22514,7 @@ function grEdit(r, i0){
     set.wi=Math.min(30,Math.max(0,Math.floor(wtv+1e-9))); set.wd=Math.round((wtv-Math.floor(wtv+1e-9))*10)%10;
     const empty=a[0]===null&&a[1]===null&&a[2]===null;
     box.innerHTML=`<div class="gr-bg"></div><div class="gr-sh">
-      <div class="gr-sh-h"><b>${esc(r.no)}号</b><span class="dan">${esc(r.rice)}・${esc(dsh(r.stage))}</span><b>${esc(r.liquid||'')} ${esc(r.sym||'')}</b><small>${esc(r.kind||'')}${esc(r.ratio||'')}%・${esc(r.kg||'')}kg</small><button type="button" class="gr-x">×</button></div>
+      <div class="gr-sh-h"><b>${esc(r.no)}号</b><span class="dan">${esc(dsh(r.stage))}・${esc(r.rice)}</span><b>${esc(r.liquid||'')} ${esc(r.sym||'')}</b><small>${esc(r.kind||'')}${esc(r.ratio||'')}%・${esc(r.kg||'')}kg</small><button type="button" class="gr-x">×</button></div>
       ${L.length>1?`<div class="gr-lt">${L.map((_,j)=>`<button type="button" data-li="${j}" class="${j===i?'on':''}">${circ[j]}回目</button>`).join('')}</div>`:''}
       <div class="gr-pk"><div class="gr-band"></div><div class="gr-fd t"></div><div class="gr-fd b"></div>
         <span class="gr-col">${wheel('h',HRS,34)}<span class="u">時</span>${wheel('m',MINS,38)}<span class="u">分</span>${wheel('s',SECS.map(x=>String(x).padStart(2,'0')),38)}<span class="u">秒</span></span><span class="gr-sep"></span>
