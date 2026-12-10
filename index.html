@@ -9810,6 +9810,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-10-1','🧪','濾過','濾過の窓の表の一番下に「🧪 濾過後の分析」の行を足しました。移送先ごとに日本酒度・alc・酸度・アミノ酸度、表の下に分析日・分析者を入れて保存します。まだ入っていない所は緑に点滅し、濾過済の札にも🧪が付きます。見込みは1行にまとめました。入れた分析値は、調合の計算で見込みより優先して使います。'],
+  ['2026-12-09-6','💾','全体','保存を送っている間は、画面の下に小さく「保存中」と出るようにしました。消えるまではアプリを閉じないでください（保存中に閉じようとすると確認が出ます）。'],
   ['2026-12-09-5','🧴','濾過','濾過の「要注意」に、まだ上槽していない仕込みが出ないようにしました。濾過の一覧で仕込み番号を押すと、窓の上に「🚫 濾過無」が出ます。押すと濾過をしない仕込みにでき、一覧では「済」の並びに灰色の「🚫 濾過無」の札で出ます（もう一度押すと取り消し）。濾過無の仕込みの火入は上槽日から数えます。'],
   ['2026-12-09-4','🧴','濾過','濾過の予定・記録の窓を直しました。保存ボタンは表の右下へ。表の右上の「＋移送先」で番号を入れて移送先を足し、表の一番下の「＋元タンク」でまだ濾過していない上槽済のタンクを足します（下の一覧と説明文はなくしました）。済んだ日の横に「取消」：押して保存すると濾過済が予定に戻ります。まとめた濾過から外した順号は済が消え、「消す」はまとめた順号ぜんぶを消します。'],
   ['2026-12-09-3','🧾','酒母','🧫酒母の順号のマスの ℹ にも、一番上にその仕込みの酒母の配合（酒母・酒母四段 × 総米・麹米・掛米・汲水）と、酒母で入れる資材（乳酸など）を出すようにしました。'],
@@ -19317,6 +19319,7 @@ function kjsPlanPop(id){
              ②移送先のカードに「目標の尺」（→あと何ℓ・「目標まで」ボタン）、「いま入っている分も含める」、行ごとに −100/＋100、成分の見込み（いま→調合後）
        濾過（統合・別々）：移動前の尺の行に上槽後の分析、統合の見込みに成分の見込み。保存の out に成分 c を残し、調合の初めの値に使う
    ・2026-12-04 泰広さん指示「ぽたりの濾過も濾過調合。濾過も同じように」：濾過の入力も調合と同じ表に（統合・別々・移動先アイコン・途中の尺は表に置きかえ）。保存は S.tb＝[{t, rows:[{k＝順号:タンク, L}], act＝濾過後の尺}]・S.cs＝成分の打ち直し、memo v:2
+   ・2026-12-10 泰広さん指示（案1）：濾過の窓の表に「🧪 濾過後の分析」（移送先ごとに日本酒度・alc・酸度・ｱﾐﾉ酸度、分析日・分析者）。見込みは1行。保存は out[].a。調合の初めの成分は実測を優先
    控え：seishu-workbook_github\_src_rkmv1115.js　差し込み：_濾過調合火入_20261115.py（<!-- rkmv1115 --> ブロック、</body> の直前） */
 const RKMV_REC='濾過移送', CH_NAME='調合';
 const RK_ICONS=[['濾過','🧴'],['調合','⚗️'],['火入','🔥']];
@@ -19354,6 +19357,8 @@ const csF2=(k,v)=>{ v=rkN(v); if(v===null) return '—'; const t=Math.abs(v).toF
 const csD=(k,v)=>{ if(v===null||v===undefined||isNaN(v)) return ''; const r=Math.round(v*100)/100; return r===0?'±0':(r>0?'+':'−')+Math.abs(r).toFixed(2); };
 /* 成分を1行で（読むだけ） */
 function csLine(c){ if(!csHas(c)) return '<span class="cs-none">成分 —</span>'; return `<span class="cs-line">${CS_K.map(([k,n])=>`<span><small>${k==='smv'?'日':k==='alc'?'alc':k==='ta'?'酸':'ｱﾐﾉ'}</small>${csF(k,c[k])}</span>`).join('')}</span>`; }
+/* 2026-12-10 濾過後の分析（移送先 D.an＝打った文字）→ {smv,alc,ta,aa}。1つも無ければ null */
+function rkAnOf(D){ if(!D||!D.an) return null; const o={}; CS_K.forEach(([k])=>{ const v=rkN(D.an[k]); if(v!==null) o[k]=v; }); return Object.keys(o).length?o:null; }
 /* 見込みの表（いま → 見込み・差） */
 function csTable(after, before, title, chg){
   const miss=after&&after.miss?Math.max(0,...CS_K.filter(([k])=>rkN(after[k])!==null).map(([k])=>after.miss[k]||0)):0;   /* 値の出ている成分で、分からない量があるときだけ */
@@ -19496,10 +19501,15 @@ async function rkfDialog(nos,pre){
       S.tb.forEach(D=>{ M[D.t]=csMix(D.rows.map(r=>({L:rkN(r.L), c:cOf(r.k)}))); });
       h+=`<tr class="sum l"><td class="k" colspan="2">合計</td>${S.tb.map(D=>`<td>${rkL0(dTot(D))}</td>`).join('')}${e}</tr>`;
       h+=`<tr class="sum l"><td class="k" colspan="2">見込み尺</td>${S.tb.map(D=>{ const T=dTot(D), m=T?rkMm(D.t,T):null; return `<td>${!T?'':m===-1?'<span class="ng">入りきらない</span>':m===null?'—':rkL0(m)}</td>`; }).join('')}${e}</tr>`;
-      CS_K.forEach(([k,n])=>{ h+=`<tr class="sum"><td class="k" colspan="2">${n}</td>${S.tb.map(D=>{ const a=rkN(M[D.t][k]), b=RPREV[D.t]?rkN(RPREV[D.t][k]):null, df=a!==null&&b!==null&&Math.abs(a-b)>=0.005?csD(k,a-b):'';
-        return `<td>${csF2(k,a)}${df?`<small>${df}</small>`:''}</td>`; }).join('')}${e}</tr>`; });
+      /* 2026-12-10 泰広さん指示：見込みは1行で */
+      h+=`<tr class="sum mk1"><td class="k" colspan="2">見込み</td>${S.tb.map(D=>`<td>${CS_K.map(([k])=>{ const a=rkN(M[D.t][k]), b=RPREV[D.t]?rkN(RPREV[D.t][k]):null, df=a!==null&&b!==null&&Math.abs(a-b)>=0.005?csD(k,a-b):'';
+        return `<span class="mk1v"><i>${k==='smv'?'日':k==='alc'?'alc':k==='ta'?'酸':'ｱﾐﾉ'}</i>${csF2(k,a)}${df?`<small>${df}</small>`:''}</span>`; }).join('')}</td>`).join('')}${e}</tr>`;
       h+=`<tr class="sum act"><td class="k" colspan="2">濾過後の実際の尺</td>${S.tb.map((D,di)=>{ const AL=rkVol(D.t,D.act), T=dTot(D); return `<td><input class="in" inputmode="numeric" data-k="ra${di}" data-ract="${di}" value="${esc(D.act||'')}">${AL!==null?`<small>${rkL0(AL)}L・差${rkL0(AL-T)}</small>`:''}</td>`; }).join('')}${e}</tr>`;
+      /* 2026-12-10 泰広さん指示（案1）：濾過したら必ず分析する → 移送先ごとに分析値（実測）を入れて残す。未入力は緑に点滅。見込みとの差は出さない */
+      CS_K.forEach(([k,n])=>{ h+=`<tr class="sum ana"><td class="k" colspan="2">🧪 ${n}</td>${S.tb.map((D,di)=>{ const v=D.an&&D.an[k]!==undefined?String(D.an[k]):'';
+        return `<td class="${v===''?'rk-anb':''}"><span class="rk-anw">${k==='smv'?`<button type="button" class="pm" data-ranpm="${di}">±</button>`:''}<input class="in" inputmode="decimal" data-k="an${di}_${k}" data-ran="${di}|${k}" value="${esc(v)}" placeholder="—"></span></td>`; }).join('')}${e}</tr>`; });
       h+=`</table></div>`;
+      h+=`<div class="rk-anm"><label>分析日<input type="date" id="rkAnD" value="${esc(S.anD||'')}"></label><label>分析者<select id="rkAnBy"><option value="">—</option>${rkStaffList().map(x=>`<option ${nrmS(x)===nrmS(S.anBy||'')?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>`;
       S.tb.forEach(D=>{ RPREV[D.t]=M[D.t]; });
     } else h+=`<div class="rk-tb2 l"><button type="button" class="rk-pl" data-adds>＋元タンク</button></div>`;
     /* 2026-12-09 ＋元タンク：まだ濾過していない上槽済のタンクだけ（この記録の順号・選んでいる分は濾過済でも出す） */
@@ -19533,6 +19543,14 @@ async function rkfDialog(nos,pre){
     const edx=box.querySelector('[data-edx]'); if(edx) edx.onclick=()=>{ REDK=null; draw(); };
     box.querySelectorAll('[data-unsel]').forEach(b=>b.onclick=()=>{ const k=b.dataset.unsel; S.sel=S.sel.filter(x=>x!==k); S.tb.forEach((D,j)=>setQ(j,k,0)); REDK=null; draw(); lim(); });
     box.querySelectorAll('[data-ract]').forEach(x=>x.oninput=e=>{ S.tb[+x.dataset.ract].act=x.value; rkKeepFocus(box,draw)(e); });
+    /* 2026-12-10 濾過後の分析：打った文字のまま D.an に（描き直さない）。最初に入れたとき分析日＝きょう・分析者＝前回の人 */
+    const anFill=()=>{ if(!S.anD){ S.anD=dtoday(); const x=box.querySelector('#rkAnD'); if(x) x.value=S.anD; } if(!S.anBy){ const p=lsGet('rk.anBy',''); if(p){ S.anBy=p; const x=box.querySelector('#rkAnBy'); if(x) x.value=p; } } };
+    box.querySelectorAll('[data-ran]').forEach(x=>x.oninput=()=>{ const [di,k]=x.dataset.ran.split('|'), D=S.tb[+di]; D.an=D.an||{};
+      const v=String(x.value).trim().replace(/[０-９．＋]/g,c=>c==='＋'?'+':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/^[−－ー]/,'-');
+      if(v===''){ delete D.an[k]; } else { D.an[k]=v; anFill(); } x.closest('td').classList.toggle('rk-anb', v===''); });
+    box.querySelectorAll('[data-ranpm]').forEach(b=>b.onclick=()=>{ const D=S.tb[+b.dataset.ranpm]; D.an=D.an||{}; const v=String(D.an.smv||'').replace(/^\+/,''); if(v===''||rkN(v)===null) return;
+      D.an.smv=v.startsWith('-')?v.slice(1):'-'+v; draw(); });
+    { const ad=box.querySelector('#rkAnD'); if(ad) ad.onchange=()=>{ S.anD=ad.value; }; const ab=box.querySelector('#rkAnBy'); if(ab) ab.onchange=()=>{ S.anBy=ab.value; if(ab.value) lsSet('rk.anBy',ab.value); }; }
     box.querySelectorAll('[data-cs]').forEach(x=>x.oninput=e=>{ const i=x.dataset.cs.lastIndexOf('|'), key=x.dataset.cs.slice(1,i), kk=x.dataset.cs.slice(i+1); const o=S.cs[key]=S.cs[key]||{};
       const v=String(x.value).trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/^[−－ー]/,'-'); if(v===''||v==='-') delete o[kk]; else if(!isNaN(Number(v))) o[kk]=Number(v); rkKeepFocus(box,draw)(e); });
     box.querySelectorAll('[data-cspm]').forEach(b=>b.onclick=()=>{ const key=b.dataset.cspm.slice(1), c=cOf(key); if(rkN(c.smv)===null) return; (S.cs[key]=S.cs[key]||{}).smv=-c.smv; draw(); });
@@ -19580,7 +19598,9 @@ async function rkfDialog(nos,pre){
     /* 移送先ごとの結果（調合の「いまの尺」・成分に使う） */
     const sel=S.sel.map(srcOf), out=[];
     S.tb.filter(D=>D.rows.length).forEach(D=>{ const mm=D.act||'', L=mm?rkVol(D.t,mm):null, ks=D.rows.map(r=>r.k);
-      out.push(Object.assign({t:D.t, mm, L, lq:[...new Set(ks.map(k=>SRC[k]&&SRC[k].liq).filter(Boolean))].join('・'), c:csCut(csMix(D.rows.map(r=>({L:rkN(r.L), c:cOf(r.k)}))))}, ks.length===1?{from:ks[0]}:{})); });
+      const an=rkAnOf(D);   /* 2026-12-10 濾過後の分析（実測） */
+      out.push(Object.assign({t:D.t, mm, L, lq:[...new Set(ks.map(k=>SRC[k]&&SRC[k].liq).filter(Boolean))].join('・'), c:csCut(csMix(D.rows.map(r=>({L:rkN(r.L), c:cOf(r.k)}))))}, ks.length===1?{from:ks[0]}:{}, an?{a:Object.assign(an,{date:S.anD||dtoday(), by:S.anBy||''})}:{})); });
+    if(out.some(o=>o.a)&&!S.anD) S.anD=dtoday();
     const merge=S.tb.some(D=>new Set(D.rows.map(r=>SRC[r.k]&&SRC[r.k].no)).size>1);
     const btn=$('#rkSave'); btn.disabled=true; btn.textContent='保存中…';
     try{
@@ -19614,6 +19634,7 @@ function chKnown(exceptId){
   rkmvItems().forEach(it=>{ const j=ydJ(it); (j&&j.out||[]).forEach(o=>{ if(o.t&&o.mm){
     /* 成分：保存した c（2026-12-04〜）。前の記録は上槽後の分析から計算し直す */
     let c=o.c&&csHas(o.c)?o.c:null;
+    if(o.a&&csHas(o.a)) c=Object.assign({}, c||{}, csCut(o.a));   /* 2026-12-10 濾過後の分析（実測）を見込みより優先 */
     if(!c&&j.S){ try{ const keys=o.from?[o.from]:(j.S.sel||[]); const P=keys.map(k=>{ const [no,t0]=String(k).split(':'), t=t0||(j.S.preT||{})[k]||''; let L=null;
         const pm=(j.S.pre||{})[k]; if(t&&pm) L=rkVol(t,pm); if(L===null){ const m=rcMaster(no); const d=m?(ydDests(m)||[]).find(x=>rkT(x.t)===rkT(t)):null; if(d) L=rkN(d.L)!==null?rkN(d.L):rkVol(t,d.mm); }
         return {L, c:csAna(no,t)}; }); if(P.some(p=>csHas(p.c))) c=csCut(csMix(P)); }catch(e){} }
@@ -19943,7 +19964,15 @@ tr.rk-addr td{text-align:left;background:#fff;border-style:dashed}
 .ch2-pad{margin-top:6px;background:#fff8ef;border:1px solid #f0d2a8;border-radius:10px;padding:6px 8px}
 .ch2-pad .h{font-size:13px;color:var(--navy);font-weight:800;position:relative}.ch2-pad .h small{font-weight:400;color:var(--sub);font-size:11px}.ch2-pad .h input{width:90px;display:inline-block}.ch2-pad .h .x{position:absolute;right:0;top:-2px}
 .ch2-pad .bt{display:flex;gap:5px;margin-top:5px}.ch2-pad .bt button{flex:1;border:1px solid #b45309;background:#fff;border-radius:8px;padding:8px 4px;font-size:13px;color:#b45309;font-weight:700;font-family:inherit}
-.ch2-pad.ed{background:#f7f3fb;border-color:#d9c8e8}.ch2-mm{font-size:13px;margin:5px 0;color:var(--navy)}.ch2-mm input{width:90px;display:inline-block}`; document.head.appendChild(s); })();
+.ch2-pad.ed{background:#f7f3fb;border-color:#d9c8e8}.ch2-mm{font-size:13px;margin:5px 0;color:var(--navy)}.ch2-mm input{width:90px;display:inline-block}
+table.ch2 tr.mk1 td{font-weight:700;line-height:1.35;white-space:nowrap;font-size:11.5px}table.ch2 tr.mk1 .mk1v{display:inline;white-space:nowrap;margin-left:4px}table.ch2 tr.mk1 .mk1v i{font-style:normal;font-weight:400;color:var(--sub);font-size:9px;margin-right:1px}table.ch2 tr.mk1 .mk1v small{display:inline;margin-left:1px;font-size:9px}
+table.ch2 tr.ana td{background:#e9f6ef;color:#2e7d4f}table.ch2 tr.ana td.k{color:#2e7d4f;font-weight:800;font-size:11.5px}
+table.ch2 tr.ana .rk-anw{display:inline-flex;gap:3px;align-items:center;justify-content:flex-end}
+table.ch2 tr.ana input{width:64px;padding:4px 5px;font-size:15px;font-weight:800;text-align:right;color:#2e7d4f;border:1px solid #9bc9ad;border-radius:6px;background:#fff}
+table.ch2 tr.ana .pm{border:1px solid #9bc9ad;background:#fff;color:#2e7d4f;border-radius:6px;font-weight:800;padding:4px 6px;font-family:inherit}
+table.ch2 tr.ana td.rk-anb{animation:rkAnB 1s ease-in-out infinite}
+@keyframes rkAnB{0%,100%{box-shadow:inset 0 0 0 2px rgba(46,125,79,0)}50%{box-shadow:inset 0 0 0 2px rgba(46,125,79,.9);background:#d3f0de}}
+.rk-anm{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 2px 2px;font-size:12.5px;font-weight:700;color:#2e7d4f}.rk-anm label{display:flex;gap:4px;align-items:center}.rk-anm input,.rk-anm select{font-size:14px;padding:4px 6px;border:1px solid #9bc9ad;border-radius:7px;background:#fff}`; document.head.appendChild(s); })();
 </script>
 <!-- /rkmv1115 -->
 <!-- rksmall1118 -->
@@ -23911,5 +23940,59 @@ new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType
 .rn-ic.on{background:#555;border:1px solid #555;color:#fff}`; document.head.appendChild(s); })();
 </script>
 <!-- /ronashi1209 -->
+<!-- hozon1209 -->
+<script>
+/* ================= 💾 保存中の表示（2026-12-09 泰広さん指示） =================
+   ・保存中にアプリを閉じないよう、画面の下に小さく「保存中」と出す（すべての画面）
+   ・fetch を包み、書き込みの送信（save・delete・update・rec_put_many・slack など）が出ている間だけ表示。0.3秒未満で終わるものは出さない
+   ・保存中にページを閉じよう・再読み込みしようとしたときは、ブラウザの確認を出す（beforeunload）
+   ・読み込み（list・get・state など）は数えない。サーバーの変更なし
+   控え：seishu-workbook_github\_src_hozon1209.js（<!-- hozon1209 --> ブロック、</body> の直前） */
+const HZ={ n:0, t:null };
+const HZ_RE=/(^|_)(save|delete|update|del|add|upload|attach|detach|approve|cancel|edit|request|decide|undo)$|^(rec_put_many|slack|slack_set|mfg_zv|passwd|register)$/;
+function hzIsWrite(init){
+  try{ if(!init||String(init.method||'GET').toUpperCase()!=='POST'||typeof init.body!=='string') return false;
+    const b=JSON.parse(init.body); return !!(b&&b.action&&HZ_RE.test(String(b.action))); }catch(e){ return false; }
+}
+function hzPaint(){
+  let el=document.getElementById('hzBadge');
+  if(!el){ el=document.createElement('div'); el.id='hzBadge'; el.textContent='保存中'; document.body.appendChild(el); }
+  clearTimeout(HZ.t);
+  if(HZ.n>0) HZ.t=setTimeout(()=>{ if(HZ.n>0) el.classList.add('on'); },300);
+  else el.classList.remove('on');
+}
+(function(){ if(typeof window.fetch!=='function' || window.fetch._hz) return; const f0=window.fetch;
+  const f=function(input, init){
+    if(!hzIsWrite(init)) return f0.apply(this, arguments);
+    HZ.n++; hzPaint();
+    let p; try{ p=f0.apply(this, arguments); }catch(e){ HZ.n=Math.max(0,HZ.n-1); hzPaint(); throw e; }
+    return Promise.resolve(p).finally(()=>{ HZ.n=Math.max(0,HZ.n-1); hzPaint(); });
+  };
+  f._hz=1; window.fetch=f; })();
+window.addEventListener('beforeunload', e=>{ if(HZ.n>0){ e.preventDefault(); e.returnValue='保存中です'; return '保存中です'; } });
+(function(){ const s=document.createElement('style'); s.textContent=`
+#hzBadge{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;background:rgba(27,42,65,.88);color:#fff;font-size:12px;font-weight:700;padding:3px 12px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .2s}
+#hzBadge.on{opacity:1}
+#hzBadge::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:hzr .8s linear infinite}
+@keyframes hzr{to{transform:rotate(360deg)}}`; document.head.appendChild(s); })();
+</script>
+<!-- /hozon1209 -->
+<!-- roan1210 -->
+<script>
+/* 2026-12-10 泰広さん指示（案1）：濾過済で「濾過後の分析」が入っていない札に 🧪（点滅）。押すと今までどおり濾過の窓（表の🧪の行に入れる）
+   対象：濾過済で済んだ日が14日前より後、濾過無は除く。控え：seishu-workbook_github\_src_roan1210.js */
+(function(){
+  if(typeof rksTiles!=='function') return; const _t=rksTiles;
+  rksTiles=function(K){ _t.apply(this,arguments);
+    try{ if(K!=='濾過') return; const box=document.getElementById('rkBox'); if(!box) return; const from=dadd(dtoday(),-14), byNo={}; rkAll().forEach(o=>byNo[String(o.m.no)]=o);
+      box.querySelectorAll('.rks-t[data-no]').forEach(b=>{ const o=byNo[String(b.dataset.no)]; if(!o||!o.roD||o.roN||o.roD<from||b.querySelector('.ran')) return;
+        const r=rkmvFind(o.m.no); const out=r?(r.j.out||[]).filter(x=>x&&x.t):[]; if(!out.length) return;
+        if(out.some(x=>!(x.a&&csHas(x.a)))){ b.classList.add('ran-w'); b.insertAdjacentHTML('beforeend','<span class="ran" title="濾過後の分析が未入力">🧪</span>'); } }); }catch(e){}
+  };
+  const s=document.createElement('style'); s.textContent=`.rks-t.ran-w{border:2px solid #2e7d4f;animation:rkAnT 1s ease-in-out infinite}.rks-t .ran{position:absolute;top:-7px;right:-4px;font-size:12px}
+@keyframes rkAnT{0%,100%{box-shadow:0 0 0 0 rgba(46,125,79,0)}50%{box-shadow:0 0 0 3px rgba(46,125,79,.85)}}`; document.head.appendChild(s);
+})();
+</script>
+<!-- /roan1210 -->
 </body>
 </html>
