@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-11-4','🔁','酒母・仕込み','酒母・仕込みの表を開くたびに、変わっていないタンクまで毎回サーバーから読み直していました。タンクごとの「更新番号」を1回で確かめ、入力があったタンクだけ読み直すようにしました。仕込みの本数が増えても、開くときの重さが増えにくくなります。'],
   ['2026-12-11-3','🚦','保存・読み込み','製造ツールを開いたときの読み込みが一度に何十件もサーバーへ行き、サーバーがあふれてほかの人の保存まで失敗していました。サーバーへの問い合わせは同時に3件までにして、残りは順番待ち（保存を先に）にしました。開いてから表がそろうまで、少し時間がかかることがあります。'],
   ['2026-12-11-2','💾','保存','サーバーが混んで保存に失敗したとき、すぐに全部を送り直していたため、かえってサーバーを詰まらせていました。失敗したらその回は送るのをやめ、30秒→1分→2分…（最大5分）と間を空けて少しずつ送り直すようにしました。入力した値は送れるまで端末に残ります。急ぐときは右下の「未送信」から「今すぐ送る」を押してください。'],
   ['2026-12-11-1','🧫','酒母','酒母の表で、酛卸の日の備考のマス（⚙指示・尺・量・卸先・添へ入れた量）が横にも縦にも大きくなり、表全体が間延びしていたのを詰めました。マスの幅を決めて指示の文を折り返し、尺・量・卸先を横に並べ、「酛卸 済」のボタンを「残り」の行の右に移しました。入れる項目・動きは変わりません。'],
@@ -24208,5 +24209,68 @@ table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:bl
 })();
 </script>
 <!-- /reclim1211 -->
+<!-- vers1211 -->
+<script>
+/* ================= 🔁 変わった順号だけ読み直す（2026-12-11 泰広さん指示） =================
+   泰広さん：仕込み本数が90本となると、蓄積されたデータ自体が足かせになっていく事は避けたい。
+             これまで入力された値や計算された値は、変化がない限り再計算されずにそのまま表示される仕組みを。
+   これまで：酒母・仕込み・カルテ（bunseki_get／shubo_get／karte）は端末の控え（IndexedDB）をすぐ出し、
+             控えが30秒より古ければ【毎回】裏でサーバーから読み直していた（変わっていなくても）
+   直し：サーバー（変化分だけ.gs の rec_vers）に、全順号の「更新番号」を1回の問い合わせで聞く（シートを読まないので軽い）。
+         控えを取ったときの番号と同じなら、読み直さずに控えをそのまま使う。番号が変わった順号だけ読み直す。
+         ・更新番号はその順号に保存があるたびに変わる（サーバーの一括読み込み.gs の bulkBump_）
+         ・番号は20秒間は使い回す（同時に開いた画面で何回も聞かない）。聞けなかったとき・サーバーが古いときは今までどおり
+   控え：seishu-workbook_github\_src_vers1211.js（<!-- vers1211 --> ブロック、</body> の直前）
+   ================================================================================== */
+(function(){
+  if(typeof recApi!=='function' || typeof recFetchStore!=='function' || typeof PC==='undefined') return;
+  const VR={map:null, g:'', at:0, p:null, off:false};
+  const TANK={bunseki_get:1, shubo_get:1, karte:1};
+  const allNos=()=>{ try{ return ((RC.state&&RC.state.master)||[]).map(m=>m.no).filter(n=>n!==''&&n!=null); }catch(e){ return []; } };
+  /* 全順号の更新番号（20秒は使い回す） */
+  function verNow(){
+    if(VR.off) return Promise.resolve(null);
+    if(VR.map && Date.now()-VR.at<20000) return Promise.resolve(VR);
+    if(VR.p) return VR.p;
+    const nos=allNos(); if(!nos.length) return Promise.resolve(null);
+    VR.p=recApiNet({action:'rec_vers', nos}, 12000).then(j=>{
+      if(j && j.ok && j.v){ VR.map=j.v; VR.g=String(j.g||'0'); VR.at=Date.now(); return VR; }
+      if(j && /unknown_action/.test(j.err||'')) VR.off=true;   // サーバーが古い → 今までどおり
+      return null;
+    }).catch(()=>null).finally(()=>{ VR.p=null; });
+    return VR.p;
+  }
+  const tagOf=(v,no)=>v&&v.map&&(String(no) in v.map)?(v.g+'|'+v.map[String(no)]):'';
+  window.VR=VR; window.verNow=verNow;
+
+  /* 読んだ答えを控えるとき、そのときの更新番号も一緒に控える */
+  const fs0=recFetchStore;
+  recFetchStore=async function(body, ms){
+    const a=body&&body.action;
+    if(!TANK[a] || body.no==null || body.no==='') return fs0(body, ms);
+    let v=null; try{ const w=await verNow(); if(w&&w.map) v={map:Object.assign({},w.map), g:w.g}; }catch(e){}   // 読む前の番号（読む間に保存があっても、次に読み直すので安全）
+    const r=await recApiNet(body, ms);
+    if(r && r.ok) PC.set(recKey(body), { at:Date.now(), s:JSON.stringify(r), ver:tagOf(v, body.no) });
+    return r;
+  };
+
+  /* 控えが古くなったとき：番号が同じなら読み直さない */
+  const ra0=recApi;
+  recApi=async function(body, ms){
+    const a=body&&body.action;
+    if(TANK[a] && body.no!=null && body.no!==''){
+      try{
+        const k=recKey(body), c=await PC.get(k);
+        if(c && c.s && c.ver && Date.now()-c.at>30000){
+          const v=await verNow(), t=tagOf(v, body.no);
+          if(t && t===c.ver){ PC.set(k, Object.assign({}, c, {at:Date.now()})); return JSON.parse(c.s); }   // 変わっていない
+        }
+      }catch(e){}
+    }
+    return ra0(body, ms);
+  };
+})();
+</script>
+<!-- /vers1211 -->
 </body>
 </html>
