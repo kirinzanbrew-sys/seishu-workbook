@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-11-2','💾','保存','サーバーが混んで保存に失敗したとき、すぐに全部を送り直していたため、かえってサーバーを詰まらせていました。失敗したらその回は送るのをやめ、30秒→1分→2分…（最大5分）と間を空けて少しずつ送り直すようにしました。入力した値は送れるまで端末に残ります。急ぐときは右下の「未送信」から「今すぐ送る」を押してください。'],
   ['2026-12-11-1','🧫','酒母','酒母の表で、酛卸の日の備考のマス（⚙指示・尺・量・卸先・添へ入れた量）が横にも縦にも大きくなり、表全体が間延びしていたのを詰めました。マスの幅を決めて指示の文を折り返し、尺・量・卸先を横に並べ、「酛卸 済」のボタンを「残り」の行の右に移しました。入れる項目・動きは変わりません。'],
   ['2026-12-10-5','📌','原料処理（手洗い）','手洗いの目標の指示を目立つようにしました。指示のある段は、見出しの下に橙の帯で大きく「目標 ○%」と出て、「了承」を押すまで帯と段のボタンが点滅します。ホームの本日の予定にも札が出ます（了承すると消えます）。了承した人と時刻は帯に小さく残ります。'],
   ['2026-12-10-4','📌','原料処理（手洗い）','手洗いの目標を、伊藤（会社PCも）が仕込・段ごとに入れて指示できるようにしました。見出しの「目標」を押して下限・上限を小数点1位まで入れます。指示した段は「📌 指示」と出て、色分け（目標内・低い・高い）もその目標で判定します。'],
@@ -15515,7 +15516,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
         ${q.length?'':'<p style="color:#777;text-align:center">未送信はありません</p>'}</div>`;
       w.querySelector('[data-a="x"]').onclick=()=>w.remove();
       w.onclick=e=>{ if(e.target===w) w.remove(); };
-      w.querySelector('[data-a="all"]').onclick=()=>{ w.remove(); recFlush(); };
+      w.querySelector('[data-a="all"]').onclick=()=>{ w.remove(); QE.nextAt=0; recFlush(true); };
       w.querySelectorAll('[data-a="one"]').forEach(b=>b.onclick=async()=>{ const it=recQ()[+b.dataset.i]; if(!it) return; const r=w.querySelector(`[data-r="${b.dataset.i}"]`);
         b.disabled=true; r.textContent='送っています…'; const t0=Date.now();
         try{ const res=await recApi(it.body,120000); const s=Math.round((Date.now()-t0)/1000);
@@ -15536,7 +15537,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   function waitRes(p){ return new Promise((ok,ng)=>{ let done=false; const st=Date.now(); const kill=(hid)=>{ if(!done && st<=hid){ done=true; ng(Object.assign(new Error('stale'),{stale:true})); } };   // 画面を消す前に出した通信だけ
     BGS.stale.add(kill); p.then(v=>{ if(!done){ done=true; ok(v); } BGS.stale.delete(kill); }, e=>{ if(!done){ done=true; ng(e); } BGS.stale.delete(kill); }); }); }
 
-  recFlush=async function(){
+  recFlush=async function(force){
+    if(force!==true && QE.nextAt && Date.now()<QE.nextAt){ qvBadge(); return; }   // 2026-12-11 送り直しの待ちの間は送らない（サーバーが詰まっているときに追い打ちしない）
     if(BGS.run){ BGS.again=true; return; }
     BGS.run=true; RC.qBusy=true; clearTimeout(RC.qRetry);
     await new Promise(r=>setTimeout(r,80));   // 続けて押した保存を1回にまとめて同時に送る
@@ -15551,13 +15553,14 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
         const one=async k=>{ const g=G[k], it0=g.items[0], n=g.items.length;
           const it={body:g.body, label:n>1?`${it0.label} ほか${n-1}件`:it0.label, at:it0.at}; let res=null;
           /* 2026-11-05 前に打ち切られた分は、送る前に読んで確かめる（書けていれば送らずに外す） */
-          if(QE.items[k] && await qvVerify(g.body)){ delete QE.items[k]; g.items.forEach(qRemove); BGS.sent+=n; okN+=n; return; }
+          if(netFail) return;   // 2026-12-11 ほかの分が失敗したら、この回はもう送らない（次の送り直しで）
+          if(QE.items[k] && QE.items[k].kind==='slow' && await qvVerify(g.body)){ delete QE.items[k]; g.items.forEach(qRemove); BGS.sent+=n; okN+=n; return; }   // 2026-12-11 確かめは「遅くて打ち切った分」だけ
           try{ res=await waitRes(recApi(g.body,90000)); }
           catch(e){ if(e&&e.stale){ BGS.again=true; return; }
-            if(await qvVerify(g.body)){ delete QE.items[k]; g.items.forEach(qRemove); BGS.sent+=n; okN+=n; return; }   // 返事は来なかったが書けていた
-            netFail=true;
             /* 2026-11-05 打ち切りの理由を残す（slow＝90秒で返事なし／bad＝返事が読めない／net＝つながらない） */
             const kind=(e&&e.name==='AbortError')?'slow':(e instanceof SyntaxError)?'bad':'net';
+            if(kind==='slow' && !netFail && await qvVerify(g.body)){ delete QE.items[k]; g.items.forEach(qRemove); BGS.sent+=n; okN+=n; return; }   // 返事は来なかったが書けていた（2026-12-11 遅いときだけ確かめる）
+            netFail=true;
             QE.kind=kind; QE.at=Date.now(); QE.items[k]={label:it.label, kind, msg:String((e&&e.message)||e||''), at:Date.now()}; return; }
           delete QE.items[k];
           g.items.forEach(qRemove); BGS.sent+=n;
@@ -15583,8 +15586,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
           doneBatch=true;
         }
         /* 2026-11-05 一斉に送ると醪管理R8BYの再計算が重なって1件60秒を超え、打ち切り→全部送り直しを繰り返したので、同時は3件まで */
-        if(!netFail){ const L=order.filter(k=>!G[k].sent); let p=0; const lane=async()=>{ while(p<L.length){ const k=L[p++]; await one(k); } };
-          await Promise.all([...Array(Math.min(QE.kind==='slow'?1:3,L.length))].map(lane)); }   // 返事が遅いときは1件ずつ
+        if(!netFail){ const L=order.filter(k=>!G[k].sent); let p=0; const lane=async()=>{ while(p<L.length && !netFail){ const k=L[p++]; await one(k); } };   // 2026-12-11 失敗したら残りは送らない
+          await Promise.all([...Array(Math.min((QE.kind==='slow'||QE.streak>0)?1:3,L.length))].map(lane)); }   // 返事が遅い・失敗が続いているときは1件ずつ   // 返事が遅いときは1件ずつ
         /* 同じ順号の醪を何日分も同時に送ったときは、返事の順が前後するので最後に取り直して画面の控えをそろえる */
         const cnt={}; if(!doneBatch) order.forEach(k=>{ const b=G[k].body; if(b.action==='bunseki_save') cnt[b.no]=(cnt[b.no]||0)+1; });
         Object.keys(cnt).filter(n=>cnt[n]>1).forEach(n=>{ recApi({action:'bunseki_get',no:Number(n)||n},40000).then(r=>{ if(r&&r.ok){ RC.bun[n]=recOverlay('bunseki_get',n,r); RC.at=0; } }).catch(()=>{}); });
@@ -15602,8 +15605,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
       try{ await shFetchMany(nos,'shubo_get',RC.shubo,()=>{}); }catch(e){}
       try{ if(typeof KGE!=='undefined' && KGE.draw && document.querySelector('.kg-sbar') && !Object.keys(KGE.dirty||{}).length) KGE.draw(); }catch(e){} }
     if(!netFail) QE.streak=0;
-    if(netFail){ QE.streak=(QE.streak||0)+1; clearTimeout(RC.qRetry); RC.qRetry=setTimeout(recFlush,QE.kind==='slow'?Math.min(300000,20000*Math.pow(2,QE.streak-1)):30000); }   // 遅いときは 20秒→40秒→…最大5分
-    else if(recQ().length && !BGS.run) setTimeout(recFlush,500);
+    if(netFail){ QE.streak=(QE.streak||0)+1; const wait=Math.min(300000,30000*Math.pow(2,QE.streak-1)); QE.nextAt=Date.now()+wait; clearTimeout(RC.qRetry); RC.qRetry=setTimeout(()=>recFlush(true),wait); }   // 2026-12-11 理由を問わず 30秒→1分→2分→4分→最大5分
+    else { QE.nextAt=0; if(recQ().length && !BGS.run) setTimeout(recFlush,500); }
     qvBadge();
   };
 
