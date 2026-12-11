@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-11-3','🚦','保存・読み込み','製造ツールを開いたときの読み込みが一度に何十件もサーバーへ行き、サーバーがあふれてほかの人の保存まで失敗していました。サーバーへの問い合わせは同時に3件までにして、残りは順番待ち（保存を先に）にしました。開いてから表がそろうまで、少し時間がかかることがあります。'],
   ['2026-12-11-2','💾','保存','サーバーが混んで保存に失敗したとき、すぐに全部を送り直していたため、かえってサーバーを詰まらせていました。失敗したらその回は送るのをやめ、30秒→1分→2分…（最大5分）と間を空けて少しずつ送り直すようにしました。入力した値は送れるまで端末に残ります。急ぐときは右下の「未送信」から「今すぐ送る」を押してください。'],
   ['2026-12-11-1','🧫','酒母','酒母の表で、酛卸の日の備考のマス（⚙指示・尺・量・卸先・添へ入れた量）が横にも縦にも大きくなり、表全体が間延びしていたのを詰めました。マスの幅を決めて指示の文を折り返し、尺・量・卸先を横に並べ、「酛卸 済」のボタンを「残り」の行の右に移しました。入れる項目・動きは変わりません。'],
   ['2026-12-10-5','📌','原料処理（手洗い）','手洗いの目標の指示を目立つようにしました。指示のある段は、見出しの下に橙の帯で大きく「目標 ○%」と出て、「了承」を押すまで帯と段のボタンが点滅します。ホームの本日の予定にも札が出ます（了承すると消えます）。了承した人と時刻は帯に小さく残ります。'],
@@ -24168,5 +24169,44 @@ new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType
 table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:block}.hian-no{color:var(--sub);font-weight:400}`; document.head.appendChild(s); })();
 </script>
 <!-- /hian1210 -->
+<!-- reclim1211 -->
+<script>
+/* ================= 🚦 醸造記録サーバーへの問い合わせは同時3件まで（2026-12-11 泰広さん指示） =================
+   困りごと：12月で仕込みの本数が増え、醸造記録 R8BY（REC_URL）の1件の処理が20〜100秒に。製造ツールを開くと起動時の先読みで
+             20〜50件が一斉に飛び、Apps Script の同時実行の上限（30）を超えて「失敗しました（0秒）」が山になり、ほかの端末の保存まではじかれていた
+   直し：REC_URL への fetch（POST）だけを順番待ちにして、同時に送るのは3件まで。保存（…_save・rec_put_many など書き込み）は読み込みより先に送る
+         ・待っている間に呼び出し側が打ち切った（AbortController）分は、送らずに外す（サーバーに負担をかけない）
+         ・sendBeacon（画面を消すときの送信）はブラウザが送るので対象外
+   控え：seishu-workbook_github\_src_reclim1211.js（<!-- reclim1211 --> ブロック、</body> の直前）
+   ================================================================================== */
+(function(){
+  if(typeof window.fetch!=='function' || window.fetch._rl || typeof REC_URL==='undefined') return;
+  const MAX=3, f0=window.fetch, RL={run:0, q:[]};
+  const isW=a=>/_save$|^rec_put_many$|_delete$|_del$|_add$|_update$|_set$/.test(String(a||''));
+  function pump(){
+    while(RL.run<MAX && RL.q.length){
+      const j=RL.q.shift();
+      if(j.sig && j.sig.aborted){ j.ng(new DOMException('aborted','AbortError')); continue; }
+      RL.run++;
+      let p; try{ p=f0.apply(window, j.args); }catch(e){ p=Promise.reject(e); }
+      p.then(j.ok, j.ng).finally(()=>{ RL.run--; pump(); });
+    }
+  }
+  const f=function(url, opt){
+    const u=typeof url==='string'?url:(url&&url.url)||'';
+    if(u!==REC_URL || !opt || String(opt.method||'').toUpperCase()!=='POST') return f0.apply(window, arguments);
+    let act=''; try{ act=JSON.parse(opt.body).action; }catch(e){}
+    const args=arguments, sig=opt.signal;
+    return new Promise((ok,ng)=>{
+      const j={args, sig, ok, ng};
+      if(isW(act)){ const i=RL.q.findIndex(x=>!x.w); j.w=1; if(i<0) RL.q.push(j); else RL.q.splice(i,0,j); } else RL.q.push(j);   // 書き込みは読み込みより前へ
+      if(sig) sig.addEventListener('abort',()=>{ const i=RL.q.indexOf(j); if(i>=0){ RL.q.splice(i,1); ng(new DOMException('aborted','AbortError')); } },{once:true});
+      pump();
+    });
+  };
+  f._rl=1; f._hz=window.fetch._hz; window.fetch=f; window.RECLIM=RL;
+})();
+</script>
+<!-- /reclim1211 -->
 </body>
 </html>
