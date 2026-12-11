@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-12-1','💾','保存','サーバーが混んでいて「保存できませんでした」と返ってきたとき、送信待ちの入力を捨ててしまっていました（12/11 にこれで入力が消えました）。これからは捨てずに送信待ちに残し、間を空けて送り直します。右下の「未送信」に理由が出ます。'],
   ['2026-12-11-4','🔁','酒母・仕込み','酒母・仕込みの表を開くたびに、変わっていないタンクまで毎回サーバーから読み直していました。タンクごとの「更新番号」を1回で確かめ、入力があったタンクだけ読み直すようにしました。仕込みの本数が増えても、開くときの重さが増えにくくなります。'],
   ['2026-12-11-3','🚦','保存・読み込み','製造ツールを開いたときの読み込みが一度に何十件もサーバーへ行き、サーバーがあふれてほかの人の保存まで失敗していました。サーバーへの問い合わせは同時に3件までにして、残りは順番待ち（保存を先に）にしました。開いてから表がそろうまで、少し時間がかかることがあります。'],
   ['2026-12-11-2','💾','保存','サーバーが混んで保存に失敗したとき、すぐに全部を送り直していたため、かえってサーバーを詰まらせていました。失敗したらその回は送るのをやめ、30秒→1分→2分…（最大5分）と間を空けて少しずつ送り直すようにしました。入力した値は送れるまで端末に残ります。急ぐときは右下の「未送信」から「今すぐ送る」を押してください。'],
@@ -15492,7 +15493,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
     }catch(e){ return false; } }
   window.qvVerify=qvVerify;
   /* 2026-11-05 未送信があるとき、右下に「未送信 ◯件」。押すと一覧（理由・1件ずつ送る・捨てる） */
-  const KN={slow:'返事が遅い（90秒）',bad:'返事が読めない',net:'つながらない'};
+  const KN={slow:'返事が遅い（90秒）',bad:'返事が読めない',net:'つながらない',srv:'サーバーのエラー（混雑など）で待っています'};
   const qvDesc=b=>{ b=b||{}; const v=b.values?Object.keys(b.values).slice(0,4).join('・'):''; return [b.action,b.no!=null&&b.no!==''?b.no+'号':'',b.date||'',b.stage||'',v].filter(Boolean).join('　'); };
   function qvBadge(){ const n=recQ().length; let el=document.getElementById('qvBadge');
     if(!n){ if(el) el.remove(); return; }
@@ -15564,6 +15565,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
             if(kind==='slow' && !netFail && await qvVerify(g.body)){ delete QE.items[k]; g.items.forEach(qRemove); BGS.sent+=n; okN+=n; return; }   // 返事は来なかったが書けていた（2026-12-11 遅いときだけ確かめる）
             netFail=true;
             QE.kind=kind; QE.at=Date.now(); QE.items[k]={label:it.label, kind, msg:String((e&&e.message)||e||''), at:Date.now()}; return; }
+          /* 2026-12-12 サーバーがエラーを返したときは捨てない（混雑でシートを開けない・時間切れなど。12/11 にこれで入力が消えた）。
+             送信待ちに残して、間を空けて送り直す。捨てるのは「その操作を知らない」など、送り直しても通らないときだけ */
+          if(!(res&&res.ok) && !(res && /^(unknown_action|bad_json|not_allowed)$/.test(String(res.err||'')))){
+            netFail=true; QE.kind='srv'; QE.at=Date.now(); QE.items[k]={label:it.label, kind:'srv', msg:String((res&&res.err)||'返事なし'), at:Date.now()}; return; }
           delete QE.items[k];
           g.items.forEach(qRemove); BGS.sent+=n;
           if(res&&res.ok){ okN+=n; const w=recAfterSave(it,res); if(w) warns.push(w); }
@@ -15597,7 +15602,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
     } finally { BGS.run=false; RC.qBusy=false; }
     if(okN && !netFail && !fails.length && !warns.length) rcToast(`${okN}件 を保存しました`);
     if(netFail){ const n=recQ().length;
-      rcToast(QE.kind==='slow'?`サーバーの返事が遅いため未送信が${n}件あります。少しずつ送り直します（右下の「未送信」で確認できます）`
+      rcToast(QE.kind==='slow'||QE.kind==='srv'?`サーバーが${QE.kind==='srv'?'混んでいて保存できなかった':'の返事が遅い'}ため未送信が${n}件あります。消さずに少しずつ送り直します（右下の「未送信」で確認できます）`
         :QE.kind==='bad'?`サーバーの返事が読めず未送信が${n}件あります。右下の「未送信」を押して確認してください`
         :`電波が弱いため未送信が${n}件あります。電波が戻ったら自動で送ります`,true); }
     /* 注意（推奨追水・警告）と保存できなかった分は、最後にまとめて出す */
