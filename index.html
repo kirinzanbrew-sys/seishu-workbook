@@ -9810,6 +9810,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-14-1','🚦','保存・分析','画面のいちばん下に送信の状況の帯（半透明）が出るようになりました。緑＝全部届いた、オレンジ＝送信中、赤＝送れずに待っている（PCを閉じないで）。帯を押すと1件ずつの状況が見られます。未送信が残ったまま閉じようとすると確認が出ます。🧪分析の表の右上の「🔄 更新」で、ほかの端末で入れた値をすぐ読み直せます。'],
+  ['2026-12-12-2','⚠','原料処理（手洗い）','今年の輝（kagayaki）を選ぶと、赤い警告「今年の輝は米が溶けやすい」が出ます。酒母の初発ボーメが例年より高いため、麹米・掛米とも吸水を抑えめにしてください。'],
   ['2026-12-12-1','💾','保存','サーバーが混んでいて「保存できませんでした」と返ってきたとき、送信待ちの入力を捨ててしまっていました（12/11 にこれで入力が消えました）。これからは捨てずに送信待ちに残し、間を空けて送り直します。右下の「未送信」に理由が出ます。'],
   ['2026-12-11-4','🔁','酒母・仕込み','酒母・仕込みの表を開くたびに、変わっていないタンクまで毎回サーバーから読み直していました。タンクごとの「更新番号」を1回で確かめ、入力があったタンクだけ読み直すようにしました。仕込みの本数が増えても、開くときの重さが増えにくくなります。'],
   ['2026-12-11-3','🚦','保存・読み込み','製造ツールを開いたときの読み込みが一度に何十件もサーバーへ行き、サーバーがあふれてほかの人の保存まで失敗していました。サーバーへの問い合わせは同時に3件までにして、残りは順番待ち（保存を先に）にしました。開いてから表がそろうまで、少し時間がかかることがあります。'],
@@ -21987,6 +21989,12 @@ async function wrPlan(no){
 }
 function master(){ return ((RC.state&&RC.state.master)||[]); }
 function mOf(no){ return master().find(m=>String(m.no)===String(no))||null; }
+/* 2026-12-12 泰広さん指示：原料処理の警告（液種・年度ごと）。消すときはこの表から外す */
+const WR_WARN=[
+  {by:'R8BY', liq:/kagayaki|輝/i, ttl:'今年の輝は米が溶けやすい', txt:'酒母の初発ボーメ 15.0〜15.3（例年 12.5〜14.8）。麹米・掛米とも吸水を抑えめに。'}
+];
+function wrWarnHTML(no){ const m=mOf(no), by=curBY(); if(!m) return '';
+  return WR_WARN.filter(w=>w.by===by&&w.liq.test(String(m.liquid||''))).map(w=>`<div class="wr-warn"><b>⚠ ${esc(w.ttl)}</b><span>${esc(w.txt)}</span></div>`).join(''); }
 function isKaga(m){ return m && /kagayaki|輝/i.test(String(m.liquid||'')+String(m.sym||'')); }
 /* 選べる仕込：今年度の記録がある仕込＋kagayaki（酛立が前60日〜先40日）。kagayaki を先に */
 function cands(){
@@ -22049,6 +22057,7 @@ function wrRender(){
   h+=`<div class="wr-chips">${cs.map(n=>{ const mm=mOf(n); return `<button class="wr-chip ${n===no?'on':''}" data-no="${esc(n)}">仕${esc(n)}<small>${esc(mm?String(mm.liquid||''):'')}</small></button>`; }).join('')}
     <select class="wr-oth" id="wrOth"><option value="">他の仕込…</option>${master().map(x=>`<option value="${esc(x.no)}">${esc(x.no)}号 ${esc(x.liquid||'')}</option>`).join('')}</select></div>`;
   if(!no){ app.innerHTML=h+'<div class="card">仕込を選んでください。</div>'; wrBind(); return; }
+  h+=wrWarnHTML(no);   /* 2026-12-12 輝の警告 */
   /* 記録｜履歴（2026-12-03 泰広さん：履歴は紙の洗米記録表と同じ形（見本 案4））。「記録する」→「記録」 */
   h+=`<div class="wr-tabs"><button data-tab="rec" class="${WR.tab!=='hist'?'on':''}">記録</button><button data-tab="hist" class="${WR.tab==='hist'?'on':''}">仕${esc(no)}の履歴</button></div>`;
   if(WR.tab==='hist'){ app.innerHTML=h+wrHist(no); wrBind(); return; }
@@ -22236,6 +22245,8 @@ const s=document.createElement('style'); s.textContent=`
 .wr-rice{font-size:12px;background:#efe9f7;color:#5a3f8f;border-radius:6px;padding:0 6px}
 .wr-tg{margin-left:auto;background:#e3f1e8;color:#2f7d5d;font-weight:700;border-radius:6px;padding:0 7px;font-size:12.5px}
 .wr-tg.ins{background:#fff1dc;color:#b45309;border:1px solid #f0c48a}
+.wr-warn{margin:8px 0;background:#fde8e8;border:2px solid #c0392b;border-radius:12px;padding:9px 11px;line-height:1.35;animation:wrWarnB 1.4s ease-in-out infinite}.wr-warn b{display:block;color:#c0392b;font-size:18px}.wr-warn span{display:block;font-size:14px;color:#7f1d1d;font-weight:700}
+@keyframes wrWarnB{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}50%{box-shadow:0 0 0 4px rgba(192,57,43,.45)}}
 .wr-ack{display:flex;align-items:center;gap:8px;margin:6px 0;background:#fff1dc;border:2px solid #b45309;border-radius:12px;padding:8px 10px}.wr-ack.blink{animation:wrAckB 1.2s ease-in-out infinite}
 .wr-ack .tx{flex:1;line-height:1.25}.wr-ack .tx b{font-size:21px;color:#b45309}.wr-ack .tx small{display:block;font-size:11px;color:#6b7280}
 .wr-ack .ok{background:#b45309;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:800;font-size:15px;font-family:inherit}
@@ -24277,5 +24288,150 @@ table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:bl
 })();
 </script>
 <!-- /vers1211 -->
+<!-- sendbar1214 -->
+<script>
+/* ================= 🚦 送信の状況の帯＋分析の表の更新ボタン（2026-12-14 泰広さん指示・案C） =================
+   見本：Claude outputs/製造ツール_送信状況と閉じない帯_見本.html → 案C（帯は半透明）
+   ・画面のいちばん下に半透明の帯を常に出す（すべての画面。画面を移っても消えない）
+       緑（細い）：未送信なし「✓ 全部届いています（最後の保存 10:14）」
+       オレンジ  ：送っている途中「⏳ 送信中 3/5　閉じないで」
+       赤（点滅）：送れずに待っている「⚠ PCを閉じないで　未送信2件」＋「今すぐ送る」
+   ・帯を押すと詳しい状況（1件ずつ：送信中／送信待ち／混雑で○時に再送、サーバーの応答時間、さっき届いた分）
+   ・未送信が残っているときにページを閉じる・再読み込みしようとすると、ブラウザの確認を出す（beforeunload）
+   ・これまでの右下の「未送信 ◯件」（qvBadge）と下の「保存中」（hzBadge）は帯に含めたので隠す（qvBadge の一覧は詳しい状況から開ける）
+   ・🧪分析（bunHome）の表の右上に小さな「🔄 更新」：端末の控えを捨ててサーバーから読み直す（最後に読んだ時刻を横に出す）
+   ・送信のしくみ（bgsave1101 の recFlush・rec.q）は変えていない。サーバーの変更なし
+   控え：seishu-workbook_github\_src_sendbar1214.js（<!-- sendbar1214 --> ブロック、</body> の直前）
+   ================================================================================== */
+(function(){
+  if(typeof recQ!=='function') return;
+  const SB=window.SB={el:null, open:false, lastOkAt:0, lastOkN:0, sent0:-1, batchTotal:0, batchSent:0, done:[], prev:[], rtt:0, rttAt:0};
+  const isMob=/iPhone|iPad|Android/.test(navigator.userAgent);
+  const WHO=isMob?'アプリを閉じないで':'PCを閉じないで';
+  const hm=t=>{ const d=new Date(t); return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); };
+  const ex=s=>(typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  /* bgsave1101 と同じ「同じ所への保存」の形（QE.items の鍵） */
+  const shapeOf=b=>{ const o={}; Object.keys(b||{}).sort().forEach(k=>{ if(k==='values'||k==='oro') o[k]=1; else if(k==='setup') o[k]=(b.setup&&b.setup.stage)?'st:'+b.setup.stage:1; else o[k]=b[k]; }); return JSON.stringify(o); };
+  const idOf=it=>it.at+'|'+JSON.stringify(it.body||{});
+  const KN={slow:'返事が遅い',bad:'返事が読めない',net:'つながらない',srv:'サーバーが混雑'};
+
+  /* サーバーの応答時間（醸造記録への書き込みだけ測る） */
+  (function(){ if(typeof window.fetch!=='function' || typeof REC_URL==='undefined') return; const f0=window.fetch;
+    const f=function(input, init){
+      let w=false; try{ const u=String(typeof input==='string'?input:(input&&input.url)||''); if(u.indexOf(REC_URL)===0 && init && typeof init.body==='string'){ const b=JSON.parse(init.body); w=/_save$|^rec_put_many$/.test(String(b&&b.action||'')); } }catch(e){}
+      const p=f0.apply(this, arguments); if(!w) return p; const t0=Date.now();
+      Promise.resolve(p).then(()=>{ SB.rtt=Date.now()-t0; SB.rttAt=Date.now(); },()=>{}); return p; };
+    Object.keys(f0).forEach(k=>{ try{ f[k]=f0[k]; }catch(e){} }); window.fetch=f; })();
+
+  function state(){
+    const q=recQ(), n=q.length, run=!!(window.BGS&&BGS.run), wait=!!(window.QE&&QE.nextAt&&Date.now()<QE.nextAt);
+    return {q,n,run,wait, kind:!n?'g':wait?'r':'o'};
+  }
+  /* 送れた分を数える（BGS.sent が増えたら＝サーバーが受け取った） */
+  function track(){
+    const s=state(), sent=(window.BGS&&BGS.sent)||0;
+    if(SB.sent0<0) SB.sent0=sent;
+    if(sent>SB.sent0){ const d=sent-SB.sent0; SB.lastOkAt=Date.now(); SB.lastOkN=d; SB.batchSent+=d; SB.sent0=sent; }
+    /* 消えた分＝届いた分（さっき届いた一覧に5件まで） */
+    const now=new Set(s.q.map(idOf));
+    SB.prev.forEach(p=>{ if(!now.has(p.id)) SB.done.unshift({label:p.label, at:Date.now()}); }); SB.done=SB.done.slice(0,5);
+    SB.prev=s.q.map(it=>({id:idOf(it), label:it.label||''}));
+    if(!s.n){ SB.batchTotal=0; SB.batchSent=0; } else SB.batchTotal=Math.max(SB.batchTotal, SB.batchSent+s.n);
+    return s;
+  }
+  function paint(){
+    const s=track();
+    let el=SB.el; if(!el){ el=SB.el=document.createElement('div'); el.id='sbBar'; el.setAttribute('role','status'); document.body.appendChild(el);
+      el.addEventListener('click',e=>{ const b=e.target.closest('[data-sb]'); if(b){ e.stopPropagation(); act(b.dataset.sb); return; } SB.open=!SB.open; paint(); }); }
+    el.className='sb-'+s.kind+(SB.open?' sb-open':'');
+    let line='';
+    if(s.kind==='g') line=`<span class="sb-t">✓ 全部届いています${SB.lastOkAt?`（最後の保存 ${hm(SB.lastOkAt)}）`:''}</span><span class="sb-sp"></span><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
+    else if(s.kind==='o') line=`<span class="sb-t">⏳ 送信中 ${SB.batchSent}/${SB.batchTotal}　閉じないで</span><span class="sb-sp"></span><span class="sb-pg"><i style="width:${SB.batchTotal?Math.round(100*SB.batchSent/SB.batchTotal):0}%"></i></span><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
+    else line=`<span class="sb-t">⚠ ${WHO}　未送信${s.n}件${(window.QE&&QE.nextAt&&Date.now()<QE.nextAt)?`（${hm(QE.nextAt)}に再送）`:''}</span><span class="sb-sp"></span><button type="button" class="sb-go" data-sb="go">今すぐ送る</button><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
+    const html=(SB.open?panel(s):'')+`<div class="sb-line">${line}</div>`;
+    if(el._h!==html){ el._h=html; el.innerHTML=html; }
+    document.documentElement.style.setProperty('--sbh', (el.querySelector('.sb-line').offsetHeight||0)+'px');
+  }
+  function panel(s){
+    const QI=(window.QE&&QE.items)||{}, rows=[];
+    s.q.forEach(it=>{ const qi=QI[shapeOf(it.body||{})];
+      let st;
+      if(s.run && !(window.QE&&QE.nextAt&&Date.now()<QE.nextAt)) st='<b class="sb-o">⏳ 送信中</b>';
+      else if(qi) st=`<b class="sb-r">${ex(KN[qi.kind]||'送れていない')}${window.QE&&QE.nextAt?' → '+hm(QE.nextAt)+'に再送':''}</b>`;
+      else st='<b class="sb-o">⏳ 送信待ち</b>';
+      rows.push(`<div class="sb-row"><span>${ex(it.label||'')}<small>${hm(it.at)} 入力</small></span>${st}</div>`); });
+    SB.done.forEach(d=>rows.push(`<div class="sb-row"><span>${ex(d.label)}</span><b class="sb-g">✓ 届いた ${hm(d.at)}</b></div>`));
+    const sv=SB.rttAt&&Date.now()-SB.rttAt<600000?(SB.rtt>=15000?`混雑（応答 ${Math.round(SB.rtt/1000)}秒）`:`ふつう（応答 ${Math.max(1,Math.round(SB.rtt/1000))}秒）`):'—';
+    return `<div class="sb-pn">
+      ${s.n?`<div class="sb-step"><span class="${SB.batchSent?'d':''}">送信 ${SB.batchSent}/${SB.batchTotal}</span><span class="${s.kind==='r'?'x':'n'}">${s.kind==='r'?'待ち：'+ex(KN[window.QE&&QE.kind]||'送れていない'):'送っています'}</span></div>`:''}
+      ${rows.join('')||'<div class="sb-row"><span>未送信はありません</span></div>'}
+      <div class="sb-row"><span>サーバー</span><b>${sv}</b></div>
+      ${s.n?`<div class="sb-btns"><button type="button" data-sb="go">今すぐ送る</button><button type="button" data-sb="list">1件ずつ送る・捨てる</button></div>`:''}
+    </div>`;
+  }
+  function act(a){
+    if(a==='go'){ if(window.QE) QE.nextAt=0; try{ recFlush(true); }catch(e){} setTimeout(paint,100); }
+    if(a==='list'){ try{ if(typeof qvBadge==='function') qvBadge(); const b=document.getElementById('qvBadge'); if(b) b.click(); }catch(e){} }
+  }
+  setTimeout(paint,800); setInterval(paint,1000);
+  /* お知らせの文の「右下の『未送信』」は帯に変わったので言い換える */
+  try{ if(typeof rcToast==='function'){ const _t=rcToast; rcToast=function(t){ const a=[...arguments]; if(typeof t==='string') a[0]=t.replace('右下の「未送信」で確認できます','下の帯を押すと確認できます').replace('右下の「未送信」を押して確認してください','下の帯を押して確認してください'); return _t.apply(this,a); }; } }catch(e){}
+
+  /* 未送信が残っているときに閉じようとしたら確認 */
+  window.addEventListener('beforeunload', e=>{ if(recQ().length){ e.preventDefault(); e.returnValue='まだ届いていない入力があります'; return e.returnValue; } });
+
+  /* 🧪分析の表の右上に小さな「🔄 更新」 */
+  const BR={at:0};
+  if(typeof window.bunHome==='function'){ const b0=window.bunHome;
+    window.bunHome=async function(){ const r=await b0.apply(this, arguments); try{ bnRfAdd(); }catch(e){} return r; }; }
+  function bnRfAdd(){
+    if(!document.getElementById('bnSave') || document.querySelector('.sb-rf')) return;
+    const h=document.querySelector('#app .bn-h'); if(!h) return;
+    if(!BR.at) BR.at=Date.now();
+    h.insertAdjacentHTML('beforeend',`<span class="sb-rfw"><small class="sb-rft">${hm(BR.at)} 読込</small><button type="button" class="sb-rf" title="ほかの端末で入れた値を読み直す">🔄 更新</button></span>`);
+    h.querySelector('.sb-rf').onclick=()=>{
+      try{ if(typeof PC!=='undefined'){ PC.delPrefix('rec:bunseki_get:'); PC.delPrefix('rec:shubo_get:'); } }catch(e){}
+      try{ if(window.VR){ VR.map=null; VR.at=0; } }catch(e){}
+      BR.at=Date.now(); const rl=document.getElementById('bnReload'); if(rl) rl.click(); };
+  }
+
+  const s=document.createElement('style'); s.textContent=`
+#qvBadge,#hzBadge{display:none!important}
+body{padding-bottom:var(--sbh,0px)}
+.bn-bar{bottom:var(--sbh,0px)}
+.kg-sbar{bottom:calc(8px + var(--sbh,0px))}
+html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area-inset-bottom))}
+#rcToast{margin-bottom:var(--sbh,0px)}
+#sbBar{position:fixed;left:0;right:0;bottom:0;z-index:9990;font-family:inherit;color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);user-select:none}
+#sbBar .sb-line{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;padding:4px 12px calc(4px + env(safe-area-inset-bottom));font-size:12px;font-weight:700}
+#sbBar .sb-sp{flex:1}
+#sbBar .sb-mr{font-size:10px;opacity:.8}
+#sbBar.sb-g{background:rgba(227,243,234,.6);color:#2f7d5d;border-top:1px solid rgba(47,125,93,.25)}
+#sbBar.sb-g .sb-line{padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom));font-weight:600;font-size:11.5px}
+#sbBar.sb-o{background:rgba(224,122,31,.72)}
+#sbBar.sb-r{background:rgba(211,47,47,.72);animation:sbR 1.4s infinite}
+#sbBar.sb-o .sb-line,#sbBar.sb-r .sb-line{padding-top:7px;padding-bottom:calc(7px + env(safe-area-inset-bottom));font-size:13px}
+@keyframes sbR{0%,100%{background:rgba(211,47,47,.72)}50%{background:rgba(160,28,28,.80)}}
+#sbBar .sb-go{flex:none;border:0;border-radius:8px;background:rgba(255,255,255,.95);color:#c62828;font:800 12px/1.2 inherit;font-family:inherit;padding:4px 10px;cursor:pointer}
+#sbBar .sb-pg{width:80px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}#sbBar .sb-pg i{display:block;height:100%;background:#fff}
+#sbBar .sb-pn{background:rgba(255,255,255,.94);color:#22262b;margin:0 auto;max-width:560px;border-radius:12px 12px 0 0;padding:8px 12px;font-size:12.5px;box-shadow:0 -4px 14px rgba(0,0,0,.15);max-height:50vh;overflow:auto;cursor:default}
+#sbBar .sb-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #e4ded1;padding:3px 0}
+#sbBar .sb-row:last-of-type{border-bottom:0}
+#sbBar .sb-row small{color:#6b7280;margin-left:6px;font-size:10.5px}
+#sbBar .sb-g{color:#2f7d5d}#sbBar .sb-o{color:#e07a1f}#sbBar .sb-r{color:#d32f2f}
+#sbBar .sb-step{display:flex;gap:4px;margin:0 0 6px}
+#sbBar .sb-step span{flex:1;text-align:center;font-size:11px;border-radius:6px;padding:2px 0;background:#eef2f7;color:#6b7280}
+#sbBar .sb-step .d{background:#e3f3ea;color:#2f7d5d;font-weight:800}#sbBar .sb-step .n{background:#fff0e0;color:#e07a1f;font-weight:800}#sbBar .sb-step .x{background:#fde8e8;color:#d32f2f;font-weight:800}
+#sbBar .sb-btns{display:flex;gap:6px;margin-top:6px}
+#sbBar .sb-btns button{flex:1;border:1px solid #1b2a41;background:#fff;color:#1b2a41;border-radius:8px;padding:6px;font:700 12.5px inherit;font-family:inherit;cursor:pointer}
+#sbBar .sb-btns button[data-sb="go"]{background:#1b2a41;color:#fff}
+.bn-h .sb-rfw{margin-left:auto;display:inline-flex;align-items:center;gap:6px;align-self:center}
+.sb-rft{font-size:10.5px;color:var(--sub,#6b7280);font-weight:400}
+.sb-rf{border:1px solid #9fb3cc;background:#fff;color:var(--navy,#1b2a41);border-radius:999px;padding:2px 10px;font:700 12px/1.4 inherit;font-family:inherit;cursor:pointer}
+.sb-rf:active{background:#e8eef6}`;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- /sendbar1214 -->
 </body>
 </html>
