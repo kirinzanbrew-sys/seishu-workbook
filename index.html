@@ -23609,6 +23609,7 @@ function kqSmpAll(){
 }
 const kqSmpGet=id=>kqSmpAll().find(x=>x.id===String(id))||null;
 function kqSmpRecent(){ const lim=dadd(dtoday(),-14); return kqSmpAll().filter(x=>x.date>=lim).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.at-b.at)); }
+const kqLqShort=l=>{ const a=String(l||'').split('・').filter(Boolean); return a.length>1?`${esc(a[0])}<small class="kq-hoka">ほか${a.length-1}</small>`:esc(l||''); };
 const kqSmpNos=x=>'仕込'+x.nos.join('・')+'号';
 const kqSmpTag=(x,blind)=>x.k==='ro'?`<span class="kq-tg ro">${blind||!x.roD?'濾過済':'濾過 '+rcMD(x.roD)}</span>`:'<span class="kq-tg mae">濾過前</span>';
 const kqSmpMark=x=>`【見本】${x.k==='ro'?`濾過済${x.t?' T'+x.t:''}${x.roD?' '+rcMD(x.roD):''}`:'濾過前'} ${kqSmpNos(x)} #${x.id}`;
@@ -23625,10 +23626,59 @@ function kqSmpIcon(x,i,mode){
   const who=new Set(kqSmpRows(x).map(r=>String(r['評価者']||''))).size;
   const badge=mode==='sum'?(who?`<span class="cnt">${who}人</span>`:''):(kqSmpMine(x)?'<span class="me">✓済</span>':'');
   const on=(mode==='eval'?KQ.smp:KQ.sumSmp)===x.id;
-  return `<button class="kq-iA ${x.k} ${on?'sel':''}" data-kqsm="${esc(x.id)}">${badge}<div class="cup"><span class="lq">${bl?String.fromCharCode(65+i):esc(x.liquid||'')}</span></div>${bl?'':`<div class="no">${kqSmpNos(x)}</div>`}<div class="sb">${kqSmpTag(x,bl)}</div></button>`;
+  return `<button class="kq-iA ${x.k} ${on?'sel':''}" data-kqsm="${esc(x.id)}">${badge}<div class="cup"><span class="lq">${bl?String.fromCharCode(65+i):kqLqShort(x.liquid)}</span></div>${bl?'':`<div class="no">${kqSmpNos(x)}</div>`}<div class="sb">${kqSmpTag(x,bl)}</div></button>`;
 }
-function kqSmpGrid(SM){
-  return `<div class="card kq-smp"><div class="k" style="margin-top:0">見本　<span class="mut">押すと評価できます（2週間以内に作ったもの）</span></div><div class="kq-gA">${SM.map((x,i)=>kqSmpIcon(x,i,'eval')).join('')}<button class="kq-iA add" data-kqmk="1"><div class="cup"><span class="lq">＋</span></div><div class="no">作成</div></button></div></div>`;
+/* 2026-12-16 泰広さん指示：上の「見本　押すと…」の文字は削除。押した見本だけを左に大きく残し、ほかの見本は消す（案Aをもとに）。右に液種・仕込〇号・濾過と「ほかの見本」 */
+function kqSmpGrid(SM,sm){
+  if(sm){ const i=Math.max(0,SM.findIndex(x=>x.id===sm.id)), bl=KQ.blind;
+    return `<div class="card kq-smp kq-one"><div class="kq-oneT"><div class="kq-oneL">${kqSmpIcon(sm,i,'eval')}</div><div class="kq-oneR"><div class="l">${esc(sm.liquid||'')}</div><div><span class="kq-tg no">${kqSmpNos(sm)}</span> ${kqSmpTag(sm)}${sm.t?` <span class="mut">T${esc(sm.t)}</span>`:''}</div>${kqSmpInfo(sm)}</div></div>${sm.nos.length>1?kqSmpTbl(sm):''}
+      <div class="kq-oneB"><span class="mut">🔒 ほかの人の評価は［集計］で</span><button class="rc-ghost kq-back" data-kqback="1">‹ ほかの見本</button></div></div>`; }
+  return `<div class="card kq-smp"><div class="kq-gA">${SM.map((x,i)=>kqSmpIcon(x,i,'eval')).join('')}<button class="kq-iA add" data-kqmk="1"><div class="cup"><span class="lq">＋</span></div><div class="no">作成</div></button></div></div>`;
+}
+/* 2026-12-16 泰広さん指示：見本の横に 使用酵母・麹・成分値・粕歩合・醪日数
+   酵母＝仕込マスタ（sbfYeast）、麹＝仕込カルテの麹の行の種麹（区分ごと）、成分＝濾過済で🧴濾過後の分析（濾過移送 out[].a）があればそれ、なければ上槽後の分析（仕込カルテ joso、複数の仕込みは平均）
+   粕歩合＝粕重量kg／総米、醪日数＝留から上槽まで（留＝1日目） */
+function kqSmpInfo(sm){
+  const nos=sm.nos, K=nos.map(n=>RC.karte[n]).filter(Boolean), M=nos.map(n=>rcMaster(n)).filter(Boolean), wait=K.length<nos.length;
+  const ys=[...new Set(M.flatMap(m=>{ try{ return typeof sbfYeast==='function'?sbfYeast(m):String(m.yeast||'').split(/[+＋]/); }catch(e){ return []; } }).map(x=>String(x).trim()).filter(Boolean))];
+  const tn={}; K.forEach(k=>(k.koji||[]).forEach(r=>[r['種麹'],r['種麹2']].forEach(n=>{ n=String(n||'').trim(); if(!n) return; (tn[n]=tn[n]||new Set()).add(String(r['区分']||'').trim()); })));
+  const tk=Object.keys(tn), koji=tk.map(n=>{ const ku=[...tn[n]].filter(Boolean); return esc(n)+(tk.length>1&&ku.length?`<small>（${esc(ku.join('・'))}）</small>`:''); }).join('／');
+  let h=`<div class="kq-inf"><div><span>酵母</span><b>${ys.length?esc(ys.join('＋')):'—'}</b></div><div><span>麹</span><b>${koji||(wait?'…':'—')}</b></div></div>`;
+  if(nos.length>1) return h;   /* 合わせた見本は下の表（kqSmpTbl）に仕込みごと＋濾過後 */
+  /* 1本の見本：上槽の分析と、その後の濾過後の分析（2026-12-16 泰広さん指示） */
+  const n=nos[0], k=RC.karte[n], m=rcMaster(n), j=(k&&k.joso)||{};
+  const jd=j['上槽日']?String(j['上槽日']).slice(0,10):(m&&m.joso);
+  const kasu=(kqNum(j['粕重量kg'])&&m&&m.soumai)?kqNum(j['粕重量kg'])/m.soumai*100:null, days=m&&m.tome&&jd?rcDays(m.tome,jd)+1:null;
+  const RA=kqRoAnFor(nos);
+  h+=`<table class="kq-inft"><tr><th></th><th>日本酒度</th><th>alc</th><th>酸度</th><th>ｱﾐﾉ酸度</th></tr>
+    <tr><td class="l">上槽</td>${k?kqAnTds(kqJoAn(j)):'<td colspan="4" class="mut">読み込み中…</td>'}</tr>
+    ${RA.map(r=>`<tr class="ro"><td class="l">濾過後<small>T${esc(r.t)} ${rcMD(r.d)}</small></td>${kqAnTds(r.a)}</tr>`).join('')}</table>
+    <div class="kq-inf"><div><span>粕歩合</span><b>${kasu!=null?kasu.toFixed(1)+'%':'—'}</b>　<span>醪日数</span><b>${days!=null?days+'日':'—'}</b></div>${RA.length?'':'<div class="src">濾過後の分析はまだありません</div>'}</div>`;
+  return h;
+}
+const kqNum=v=>{ if(v===''||v==null) return null; const x=Number(v); return isNaN(x)?null:x; };
+const kqJoAn=j=>({smv:kqNum(j['上槽 日本酒度']), alc:kqNum(j['上槽 alc'])??kqNum(j['上槽 アルコール']), ta:kqNum(j['上槽 酸度']), aa:kqNum(j['上槽 アミノ酸度'])});
+const kqAnTds=a=>{ const f=(v,d,sg)=>v==null?'—':(sg&&v>0?'+':'')+v.toFixed(d); return `<td>${f(a.smv,1,1)}</td><td>${f(a.alc,1)}</td><td>${f(a.ta,2)}</td><td>${f(a.aa,2)}</td>`; };
+/* その仕込みが入った濾過の移送先タンクの「濾過後の分析」（🧴濾過 out[].a）。新しい順 */
+function kqRoAnFor(nos){
+  const RN=(typeof RKMV_REC!=='undefined')?RKMV_REC:'濾過移送', out=[], seen={};
+  ((typeof MW!=='undefined'&&MW.items)||[]).filter(x=>!x.deleted&&x.name===RN&&x.date).sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(x=>{
+    let j={}; try{ j=JSON.parse(x.memo||'{}'); }catch(e){} const tb=(j.S&&j.S.tb)||[];
+    (j.out||[]).forEach(o=>{ if(!o.a) return; const D=tb.find(d=>kqTn(d.t)===kqTn(o.t));
+      const tn=kqSortNos((D&&D.rows&&D.rows.length?D.rows.map(r=>String(r.k).split(':')[0]):(o.from?[String(o.from).split(':')[0]]:(j.nos||String(x.no||'').split('・')))).filter(Boolean));
+      if(!tn.some(n=>nos.includes(n))) return; const key=kqTn(o.t)+'|'+x.date; if(seen[key]) return; seen[key]=1;
+      out.push({t:kqTn(o.t), d:x.date, nos:tn, a:{smv:kqNum(o.a.smv), alc:kqNum(o.a.alc), ta:kqNum(o.a.ta), aa:kqNum(o.a.aa)}}); }); });
+  return out;
+}
+/* 合わせた見本：仕込みごとに 液種・酵母・上槽の分析・粕歩合・醪日数 を1行ずつ＋その後の濾過後の分析 */
+function kqSmpTbl(sm){
+  const R=sm.nos.map(n=>{ const k=RC.karte[n], m=rcMaster(n), j=(k&&k.joso)||{};
+    const jd=j['上槽日']?String(j['上槽日']).slice(0,10):(m&&m.joso);
+    let ys=[]; try{ ys=m?(typeof sbfYeast==='function'?sbfYeast(m):String(m.yeast||'').split(/[+＋]/)):[]; }catch(e){}
+    return `<tr><td class="n">${esc(n)}号</td><td class="lq">${esc(m&&m.liquid||'')}<small>${esc(ys.map(x=>String(x).trim()).filter(Boolean).join('＋'))}</small></td>${k?`${kqAnTds(kqJoAn(j))}<td>${(kqNum(j['粕重量kg'])&&m&&m.soumai)?(kqNum(j['粕重量kg'])/m.soumai*100).toFixed(1):'—'}</td><td>${m&&m.tome&&jd?rcDays(m.tome,jd)+1:'—'}</td>`:'<td colspan="6" class="mut">読み込み中…</td>'}</tr>`; }).join('');
+  const RA=kqRoAnFor(sm.nos);
+  const F=RA.map(r=>`<tr class="ro"><td class="n" colspan="2">濾過後 T${esc(r.t)}<small>${rcMD(r.d)}・${esc(r.nos.join('・'))}号</small></td>${kqAnTds(r.a)}<td></td><td></td></tr>`).join('');
+  return `<div class="kq-mtw"><table class="kq-mt"><tr><th></th><th>液種・酵母</th><th>日本酒度</th><th>alc</th><th>酸度</th><th>ｱﾐﾉ</th><th>粕%</th><th>醪日数</th></tr>${R}${F}</table><div class="kq-inf"><div class="src">上の行＝上槽の分析（仕込みごと）${RA.length?'、青い行＝その後の濾過後の分析':'。濾過後の分析はまだありません'}</div></div></div>`;
 }
 /* 済んだ濾過の移送先タンク（📝濾過移送の記録から）：{t, d, nos, lq} */
 function kqRokaList(){
@@ -23722,6 +23772,7 @@ function kqEval(st,top){
   if(!KQ.sel.length) KQ.sel=C.filter(m=>m.joso&&rcDays(m.joso,dtoday())<=10).slice(0,6).map(m=>String(m.no)).sort((a,b)=>Number(a)-Number(b));
   KQ.sel=KQ.sel.filter(no=>C.some(m=>String(m.no)===no)); if(KQ.i>=KQ.sel.length) KQ.i=0;
   /* 2026-12-16 見本 kqmk1216：見本を選んでいるときは、その見本の最初の順号で評価する（KQ.cur は 's'+見本id） */
+  if(KQ.blind){ KQ.blind=false; lsSet('kq.blind',false); }   /* 2026-12-16 泰広さん指示：ブラインドは削除 */
   const smNow=()=>KQ.smp?kqSmpGet(KQ.smp):null;
   const noNow=()=>{ const sm=smNow(); return sm?String(sm.nos[0]):KQ.sel[KQ.i]; };
   const key=()=>{ const sm=smNow(); return sm?'s'+sm.id:KQ.sel[KQ.i]; };
@@ -23733,13 +23784,11 @@ function kqEval(st,top){
     const lab=i=>KQ.blind?String.fromCharCode(65+i):`${KQ.sel[i]}号`;
     head('きき酒', sm?(KQ.blind?`見本 ${String.fromCharCode(65+sl)}`:`${sm.liquid||''} ${kqSmpNos(sm)}`):(m?(KQ.blind?`${lab(KQ.i)}（${KQ.i+1}／${KQ.sel.length}本）`:`${no}号 ${m.liquid||''}`):'評価'));
     let h=kqTabs();
-    h+=kqSmpGrid(SM);
+    h+=kqSmpGrid(SM,m?sm:null);
     /* 2026-12-16 泰広さん指示：評価の下の「利く順号」の欄は削除。評価は見本から（ブラインドの切り替えはここに残す） */
-    h+=`<div class="kq-chips" style="margin:-2px 0 8px"><button class="kq-c ${KQ.blind?'on':''}" data-kqb="1">🙈 ブラインド（液種・順号を隠す）</button></div>`;
     if(!sm||!m){ app.innerHTML=h+`<div class="shk-none">上の見本を押して、利く酒を選んでください（見本は「＋ 作成」で作ります）</div>`; kqBindEval(); return; }
     const c=KQ.cur[key()]||(KQ.cur[key()]={sc:{}, good:[], bad:[], def:[], kz:null, memo:''});
-    if(sm) h+=`<div class="kq-smh" id="kqSmh">${KQ.blind?`<b>見本 ${String.fromCharCode(65+sl)}</b> ${kqSmpTag(sm,true)}`:`<b>${esc(sm.liquid||'')}</b> <span class="kq-tg no">${kqSmpNos(sm)}</span> ${kqSmpTag(sm)}${sm.t?` <span class="mut">T${esc(sm.t)}</span>`:''}`}<span class="mut" style="margin-left:auto">🔒 ほかの人の評価は［集計］で</span></div>`;
-    else h+=`<div class="kq-nav">${KQ.sel.map((x,i)=>`<button class="${i===KQ.i?'on':''} ${KQ.cur[x]&&KQ.cur[x].saved?'sv':''}" data-kqi="${i}">${lab(i)}${KQ.cur[x]&&KQ.cur[x].saved?' ✓':''}</button>`).join('')}</div>`;
+    if(!sm) h+=`<div class="kq-nav">${KQ.sel.map((x,i)=>`<button class="${i===KQ.i?'on':''} ${KQ.cur[x]&&KQ.cur[x].saved?'sv':''}" data-kqi="${i}">${lab(i)}${KQ.cur[x]&&KQ.cur[x].saved?' ✓':''}</button>`).join('')}</div>`;
     h+=`<div class="card">${['sogo','kaori','aji','kire','atoaji','yoin','kuse'].map(key=>`<div class="kq-row"><div class="kq-l"><b>${RC_CRIT[key][0]}</b><small>${c.sc[key]?esc(c.sc[key]+'＝'+RC_CRIT[key][1][c.sc[key]-1]):esc(RC_CRIT[key][2])}</small></div><div class="kq-seg">${[1,2,3,4,5].map(v=>`<button data-kqsc="${key}" data-v="${v}" class="${c.sc[key]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')}</div>`;
     h+=`<div class="card">${[['good','よい所','g'],['bad','気になる所','r'],['def','欠点の香り','r']].map(([g,l,cl])=>`<div class="k">${l}</div><div class="kq-chips">${KQ_TAGS[g].map(t=>`<button class="kq-c ${cl} ${c[g].includes(t)?'on':''}" data-kqtg="${g}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`).join('')}
       <div class="k">ひとこと</div><textarea class="kq-ta" id="kqMemo" rows="2" placeholder="なぜその点か、1行で">${esc(c.memo)}</textarea></div>`;
@@ -23750,14 +23799,23 @@ function kqEval(st,top){
     app.innerHTML=h; kqBindEval();
   };
   const need=()=>{ const no=noNow(); if(no&&!RC.karte[no]) recApi({action:'karte',no},50000).then(r=>{ if(r&&r.ok){ RC.karte[no]=r; if(noNow()===no&&!kqBusy()) draw(); } }).catch(()=>{});
-    kqSmpNeed(()=>{ if(!kqBusy()) draw(); }); };
+    kqSmpNeed(()=>{ if(!kqBusy()) draw(); });
+    { const sm=smNow(); const miss=sm?sm.nos.filter(n=>!RC.karte[n]):[]; if(miss.length&&typeof shFetchMany==='function'){ let t=null; shFetchMany(miss,'karte',RC.karte,()=>{ clearTimeout(t); t=setTimeout(()=>{ if(smNow()===null||kqBusy()) return; draw(); },300); }); } } };
   const kqBusy=()=>{ const a=document.activeElement; return !!(a&&a.id==='kqMemo'); };
   function kqBindEval(){
     kqBindTabs();
     app.querySelectorAll('[data-kqs]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.smp=null; const v=b.dataset.kqs; KQ.sel=KQ.sel.includes(v)?KQ.sel.filter(x=>x!==v):KQ.sel.concat(v); KQ.sel.sort((a,b)=>Number(a)-Number(b)); if(KQ.i>=KQ.sel.length) KQ.i=Math.max(0,KQ.sel.length-1); draw(); need(); });
     app.querySelectorAll('[data-kqb]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.blind=!KQ.blind; lsSet('kq.blind',KQ.blind); draw(); });
     app.querySelectorAll('[data-kqi]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.smp=null; KQ.i=Number(b.dataset.kqi); draw(); need(); window.scrollTo(0,0); });
-    app.querySelectorAll('[data-kqsm]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.smp=b.dataset.kqsm; draw(); need(); const e=$('#kqSmh'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'start',behavior:'smooth'}); });
+    app.querySelectorAll('[data-kqsm]').forEach(b=>b.onclick=()=>{ kqSaveMemo();
+      if(KQ.smp===b.dataset.kqsm){ KQ.smp=null; draw(); return; }   /* 大きい見本をもう一度押すと一覧へ */
+      const c0=b.querySelector('.cup'), r0=c0&&c0.getBoundingClientRect();
+      KQ.smp=b.dataset.kqsm; draw(); need();
+      /* 押した見本が左へすべって大きくなる動き */
+      const c1=app.querySelector('.kq-oneL .cup'); if(r0&&c1){ const r1=c1.getBoundingClientRect(), s=r0.width/r1.width;
+        c1.style.transition='none'; c1.style.transformOrigin='0 0'; c1.style.transform=`translate(${r0.left-r1.left}px,${r0.top-r1.top}px) scale(${s})`;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{ c1.style.transition='transform .35s ease'; c1.style.transform=''; })); } });
+    app.querySelectorAll('[data-kqback]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.smp=null; draw(); });
     app.querySelectorAll('[data-kqmk]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); kqMkOpen(st,()=>{ if(nav[nav.length-1]===top){ draw(); need(); } }); });
     const no=noNow(), c=no&&KQ.cur[key()]; if(!c) return;
     app.querySelectorAll('[data-kqsc]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); c.sc[b.dataset.kqsc]=Number(b.dataset.v); draw(); });
@@ -23952,6 +24010,14 @@ function kqFudaHTML(){
 .kq-iA.add .cup{border:2px dashed #9fb1cf;box-shadow:none}.kq-iA.add .cup::before,.kq-iA.add .cup::after{display:none}.kq-iA.add .lq{color:#1f4e9c;font-size:28px}.kq-iA.add .no{color:#1f4e9c}
 .kq-tg{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff;line-height:1.5;white-space:nowrap}
 .kq-tg.ro{background:#2c6fb7}.kq-tg.mae{background:#c9771f}.kq-tg.no{background:#efe9dc;color:#5b4a2a}
+.kq-one{animation:kqop .3s ease}.kq-oneT{display:flex;align-items:flex-start;gap:10px}.kq-oneB{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;border-top:1px dotted #e3dac3;padding-top:6px}.kq-oneB .mut{font-size:11px}
+.kq-mtw{margin-top:8px;overflow-x:auto}.kq-mt{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.kq-mt th{font-size:9.5px;color:var(--sub);font-weight:600;padding:2px 3px;border-bottom:1px solid #e3dac3}.kq-mt td{text-align:center;font-weight:700;padding:4px 3px;border-bottom:1px dotted #eee5d3}.kq-mt td.n{color:#5b4a2a}.kq-mt td.lq{text-align:left;font-weight:800;color:#1b2a41}.kq-mt td.lq small{display:block;font-size:9.5px;font-weight:400;color:var(--sub)}@keyframes kqop{from{opacity:.4}to{opacity:1}}
+.kq-oneL{flex:none;width:100px}.kq-oneL .cup{width:96px;height:96px}.kq-oneL .cup::before{inset:6px;border-width:9px}.kq-oneL .cup::after{inset:26px;border-width:6px}.kq-oneL .lq{font-size:18px;max-width:64px}.kq-oneL .no,.kq-oneL .sb{display:none}
+.kq-oneR{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.kq-oneR .l{font-weight:900;font-size:20px;color:#1b2a41;line-height:1.1}
+.kq-inf{font-size:12px;line-height:1.5}.kq-inf span{color:var(--sub);font-size:11px;margin-right:4px}.kq-inf b{color:#222}.kq-inf small{font-weight:400;color:var(--sub)}.kq-inf .src{font-size:10.5px;color:var(--sub)}
+.kq-inft{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums;background:#f6f3ec;border-radius:6px}.kq-inft th{font-size:9.5px;color:var(--sub);font-weight:600;padding:2px 1px 0}.kq-inft td{text-align:center;font-weight:800;padding:1px 1px 3px}.kq-inft td.l{text-align:left;font-size:10.5px;font-weight:700;color:#5b4a2a;padding-left:4px;white-space:nowrap}.kq-inft td.l small{display:block;font-size:9px;font-weight:400;color:var(--sub)}.kq-inft tr.ro td{background:#eaf2fb;color:#1c4f8a}
+.kq-mt tr.ro td{background:#eaf2fb;color:#1c4f8a;border-bottom:1px solid #cfe0f3}.kq-mt tr.ro td.n{text-align:left;font-size:11px}.kq-mt tr.ro td.n small{display:block;font-size:9.5px;font-weight:400}
+.kq-hoka{display:block;font-size:10px;font-weight:700;color:#5b4a2a}.kq-oneR .mut{font-size:11px}.kq-back{align-self:flex-start;font-weight:700}
 .kq-smh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:2px solid #f2c14e;border-radius:10px;padding:7px 9px;margin:0 0 8px;font-size:15px;scroll-margin-top:60px}.kq-smh .mut{font-size:11px}
 .kq-mkbg{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
 .kq-mk{background:#fff;width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:10px 12px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}
