@@ -23638,17 +23638,19 @@ function kqRokaList(){
       nos=kqSortNos(nos.filter(Boolean)); if(nos.length) R.push({t:kqTn(o.t), d:x.date, nos, lq:o.lq||x.liquid||''}); }); });
   return R.sort((a,b)=>String(b.d).localeCompare(String(a.d)));
 }
+function kqRoGuess(nos){ const x=(typeof rkRow==='function'&&nos.length)?rkRow('濾過',nos[0]):null; return x&&(x.date||x.tank)?{t:kqTn(String(x.tank||'').split('・')[0]), d:x.date||'', nos}:null; }
 /* 作成の窓（下から） */
 function kqMkOpen(st,after){
   const M=KQ.mk=KQ.mk||{k:'ro', ro:null, nos:[]};
   let ov=document.getElementById('kqMk'); if(!ov){ ov=document.createElement('div'); ov.id='kqMk'; ov.className='kq-mkbg'; document.body.appendChild(ov); }
   const close=()=>{ ov.remove(); if(after) after(); };
   const draw=()=>{
-    const RL=kqRokaList().slice(0,24), r=M.ro!=null?RL[M.ro]:null;
+    const RL=kqRokaList().slice(0,24), r0=M.ro!=null?RL[M.ro]:null;
     const C=kqCands(st).slice(0,30).map(x=>({no:String(x.no), lq:x.liquid||''}));
     M.nos.forEach(n=>{ if(!C.some(x=>x.no===n)){ const m=rcMaster(n); C.push({no:n, lq:m&&m.liquid||''}); } });
     const nos=kqSortNos(M.nos), lq=[...new Set(nos.map(n=>{ const m=rcMaster(n); return m&&m.liquid||''; }).filter(Boolean))].join('・');
-    const ok=nos.length&&(M.k==='mae'||r);
+    /* 2026-12-16 泰広さん指摘「仕込みを選んだが作成が押せない」：②どの濾過 は選ばなくてもよい。選ばないときは🧴濾過の記録（最初の順号）から濾過日・タンクを入れる */
+    const r=r0||(M.k==='ro'?kqRoGuess(nos):null), ok=nos.length>0;
     const tdy=kqSmpAll().filter(x=>x.date===dtoday()).sort((a,b)=>a.at-b.at);
     ov.innerHTML=`<div class="kq-mk"><div class="grab"></div><div class="h">＋ きき酒の見本を作成</div>
       <div class="k">① どちらの見本？</div><div class="kq-big2"><button class="ro ${M.k==='ro'?'on':''}" data-mkk="ro">濾過済<small>濾過したタンクから</small></button><button class="mae ${M.k==='mae'?'on':''}" data-mkk="mae">濾過前<small>上槽後の原酒</small></button></div>
