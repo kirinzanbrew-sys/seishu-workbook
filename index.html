@@ -24571,7 +24571,7 @@ table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:bl
     if(s.kind==='g' && SB.hideG){ if(el.style.display!=='none'){ el.style.display='none'; document.documentElement.style.setProperty('--sbh','0px'); } return; }
     if(el.style.display==='none') el.style.display='';
     let line='';
-    if(s.kind==='g') line=`<span class="sb-t">✓ 全部届いています${SB.lastOkAt?`（最後の保存 ${hm(SB.lastOkAt)}）`:''}</span><span class="sb-sp"></span><span class="sb-mr">${SB.open?'▼':'▲'}</span><button type="button" class="sb-x" data-sb="hide" aria-label="この表示を消す">×</button>`;
+    if(s.kind==='g') line=`<span class="sb-t">✓ 全部届いています${SB.lastOkAt?`（最後の保存 ${hm(SB.lastOkAt)}）`:''}</span><span class="sb-sp"></span><span class="sb-mr">${SB.open?'▼':'▲'}</span><button type="button" class="sb-x" data-sb="hide" aria-label="この表示を消す">× 消す</button>`;
     else if(s.kind==='o') line=`<span class="sb-t">⏳ 送信中 ${SB.batchSent}/${SB.batchTotal}　閉じないで</span><span class="sb-sp"></span><span class="sb-pg"><i style="width:${SB.batchTotal?Math.round(100*SB.batchSent/SB.batchTotal):0}%"></i></span><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
     else line=`<span class="sb-t">⚠ ${WHO}　未送信${s.n}件${(window.QE&&QE.nextAt&&Date.now()<QE.nextAt)?`（${hm(QE.nextAt)}に再送）`:''}</span><span class="sb-sp"></span><button type="button" class="sb-go" data-sb="go">今すぐ送る</button><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
     const html=(SB.open?panel(s):'')+`<div class="sb-line">${line}</div>`;
@@ -24796,7 +24796,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 .tg-msg{font-size:12.5px;color:#b0302a;margin-right:auto}
 .tg-sv{background:#1f3f72;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
 .tg-sv:disabled{opacity:.5}
-#sbBar .sb-x{background:rgba(255,255,255,.25);border:0;color:#fff;border-radius:50%;width:26px;height:26px;font-size:15px;line-height:1;margin-left:8px;cursor:pointer;font-family:inherit}
+#sbBar .sb-x{background:#fff;border:1.5px solid #2f7d5d;color:#2f7d5d;border-radius:14px;min-width:64px;height:28px;padding:0 10px;font-size:13px;font-weight:800;line-height:1;margin-left:8px;cursor:pointer;font-family:inherit;flex:none}   /* 2026-12-16 白い×が見えなかったので緑の枠の「× 消す」に */
 `; document.head.appendChild(s);
 })();
 </script>
