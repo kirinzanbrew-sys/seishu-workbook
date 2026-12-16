@@ -9810,6 +9810,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-16-1','🍶','きき酒','きき酒の［評価］に「見本」の並びと「＋ 作成」を足しました。作成で 濾過済／濾過前 を選び（濾過済は「どの濾過」を押すと入っている仕込みが選ばれます）、どの仕込みの液種かを選んで作ると、評価の画面にお猪口の蛇の目の丸（藍＝濾過済、橙＝濾過前）で液種・仕込〇号・濾過の日が並びます。何本でも続けて作れます。丸を押すとその見本を評価できます。評価のときはほかの人の評価は出ません（自分が評価した見本に✓済）。みんなの評価は［集計］の「見本ごとのみんなの評価」で丸を押すと見られます。'],
   ['2026-12-14-1','🚦','保存・分析','画面のいちばん下に送信の状況の帯（半透明）が出るようになりました。緑＝全部届いた、オレンジ＝送信中、赤＝送れずに待っている（PCを閉じないで）。帯を押すと1件ずつの状況が見られます。未送信が残ったまま閉じようとすると確認が出ます。🧪分析の表の右上の「🔄 更新」で、ほかの端末で入れた値をすぐ読み直せます。'],
   ['2026-12-12-2','⚠','原料処理（手洗い）','今年の輝（kagayaki）を選ぶと、赤い警告「今年の輝は米が溶けやすい」が出ます。酒母の初発ボーメが例年より高いため、麹米・掛米とも吸水を抑えめにしてください。'],
   ['2026-12-12-1','💾','保存','サーバーが混んでいて「保存できませんでした」と返ってきたとき、送信待ちの入力を捨ててしまっていました（12/11 にこれで入力が消えました）。これからは捨てずに送信待ちに残し、間を空けて送り直します。右下の「未送信」に理由が出ます。'],
@@ -23488,7 +23489,7 @@ document.addEventListener('click', e=>{
 <!-- /oroway1207 -->
 <!-- kiki1207 -->
 <script>
-/* ================= 🍶 きき酒（ホーム：濾過・火入の次）2026-12-07 泰広さん指示 kiki1207 =================
+/* ================= 🍶 きき酒（ホーム：濾過・火入の次）2026-12-07 泰広さん指示 kiki1207 ／ 2026-12-16 見本の作成 kqmk1216 =================
    泰広さん：香味の評価から反省点・改善点を次に生かしたい。ホームにアイコンを作り、みんながそこからきき酒評価をできるように。
    決まったこと（見本 Claude outputs\製造ツール_きき酒_見本3.html）：
    ・アイコン＝お猪口の蛇の目（案5：太い藍の輪）。ホームの「濾過・火入」の次。アップデート情報はℹ情報の中へ（home の hexes／sziInfo を直接変更）
@@ -23526,10 +23527,12 @@ function kqPack(o){
   if(o.bad&&o.bad.length) s+=`【気になる】${o.bad.join('・')}`;
   if(o.def&&o.def.length) s+=`【欠点】${o.def.join('・')}`;
   if(o.kz&&o.kz.length) s+=`【改善】${o.kz.map(x=>kqProc(x.p).lb+'：'+x.t).join('／')}`;
+  if(o.smp) s+=o.smp;   /* 2026-12-16 見本 kqmk1216 */
   return s;
 }
 function kqParse(c){
-  c=String(c||''); const o={memo:c.split('【')[0], good:[], bad:[], def:[], kz:[]};
+  c=String(c||''); const o={memo:c.split('【')[0], good:[], bad:[], def:[], kz:[], smp:''};
+  { const sm=c.match(/【見本】[^【]*?#([^\s【]+)/); if(sm) o.smp=sm[1]; }   /* 2026-12-16 見本 kqmk1216 */
   const re=/【(よい|気になる|欠点|改善)】([^【]*)/g; let m;
   while((m=re.exec(c))){ const v=m[2].trim(); if(!v) continue;
     if(m[1]==='改善') o.kz=v.split('／').map(x=>{ const i=x.indexOf('：'); const lb=i>0?x.slice(0,i):''; const p=KQ_PROC.find(q=>q.lb===lb); return {p:p?p.k:'gen', t:i>0?x.slice(i+1):x}; }).filter(x=>x.t);
@@ -23586,6 +23589,113 @@ function kqAuto(f,P,tags){
   if(tLo&&thin) add('mor','最高品温を上げる');
   return out;
 }
+/* ---- 2026-12-16 泰広さん指示：見本の「作成」 kqmk1216 ----
+   見本 Claude outputs\製造ツール_きき酒_作成_見本.html／製造ツール_きき酒_作成の置き場_見本.html で 案A（蛇の目の丸）・置き場③（並びの最後に＋）に決定
+   ・作成：濾過済／濾過前 → 濾過済は「どの濾過」（📝濾過移送の済んだ記録の移送先タンク）を押すと入っている仕込みが選ばれる → どの仕込みの液種（複数可）→ 作成。続けて何本でも
+     保存：共有データ「醪作業」 name＝きき酒見本、kind＝酒造年度、no＝順号を・でつないだもの、liquid、tank、date＝作った日、memo＝JSON{k:'ro'|'mae', nos, t, roD, at}
+   ・評価：見本（2週間以内に作ったもの）を蛇の目の丸で並べる（輪の色 藍＝濾過済／橙＝濾過前、下に仕込〇号・濾過の札）。押すとその見本を評価（今の評価と同じ）
+     ほかの人の評価・人数は出さない（先入観なしで利くため）。自分が評価した見本に「✓済」
+     記録：今の hyoka_save で、見本の最初の順号に1行。コメントの後ろに【見本】濾過済 T283 12/3 仕込1・2号 #id（kqParse の smp）
+   ・集計：その液種の見本を同じ丸で並べ、人数の印。押すと全員の点・平均・指摘・ひとこと・改善案 */
+const KQ_MK='きき酒見本';
+const kqTn=t=>String(t==null?'':t).normalize('NFKC').replace(/^T/i,'').trim();
+const kqSortNos=a=>[...new Set(a.map(String))].sort((x,y)=>Number(x)-Number(y));
+function kqSmpAll(){
+  return ((typeof MW!=='undefined'&&MW.items)||[]).filter(x=>!x.deleted&&x.name===KQ_MK).map(x=>{ let o={}; try{ o=JSON.parse(x.memo||'{}'); }catch(e){}
+    const nos=kqSortNos((o.nos&&o.nos.length?o.nos:String(x.no||'').split('・')).filter(Boolean));
+    return {id:String(x.id), date:x.date||'', liquid:x.liquid||'', kind:x.kind||'', k:o.k==='ro'?'ro':'mae', nos, t:o.t||x.tank||'', roD:o.roD||'', at:o.at||0}; }).filter(x=>x.nos.length);
+}
+const kqSmpGet=id=>kqSmpAll().find(x=>x.id===String(id))||null;
+function kqSmpRecent(){ const lim=dadd(dtoday(),-14); return kqSmpAll().filter(x=>x.date>=lim).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.at-b.at)); }
+const kqSmpNos=x=>'仕込'+x.nos.join('・')+'号';
+const kqSmpTag=(x,blind)=>x.k==='ro'?`<span class="kq-tg ro">${blind||!x.roD?'濾過済':'濾過 '+rcMD(x.roD)}</span>`:'<span class="kq-tg mae">濾過前</span>';
+const kqSmpMark=x=>`【見本】${x.k==='ro'?`濾過済${x.t?' T'+x.t:''}${x.roD?' '+rcMD(x.roD):''}`:'濾過前'} ${kqSmpNos(x)} #${x.id}`;
+function kqSmpRows(x){ const k=RC.karte[String(x.nos[0])]; return ((k&&k.hyoka)||[]).filter(r=>kqParse(r['コメント']).smp===x.id); }
+function kqSmpMine(x){ const me=String(rcUser()||''); return kqSmpRows(x).some(r=>String(r['評価者']||'')===me)||!!(KQ.cur['s'+x.id]&&KQ.cur['s'+x.id].saved); }
+function kqSmpNeed(cb){
+  KQ.nf=KQ.nf||{};
+  const nos=[...new Set(kqSmpAll().map(x=>String(x.nos[0])))].filter(n=>!RC.karte[n]&&!KQ.nf[n]); nos.forEach(n=>KQ.nf[n]=1);
+  if(!nos.length||typeof shFetchMany!=='function') return;
+  let t=null; shFetchMany(nos,'karte',RC.karte,()=>{ clearTimeout(t); t=setTimeout(cb,300); });
+}
+function kqSmpIcon(x,i,mode){
+  const bl=KQ.blind&&mode==='eval';
+  const who=new Set(kqSmpRows(x).map(r=>String(r['評価者']||''))).size;
+  const badge=mode==='sum'?(who?`<span class="cnt">${who}人</span>`:''):(kqSmpMine(x)?'<span class="me">✓済</span>':'');
+  const on=(mode==='eval'?KQ.smp:KQ.sumSmp)===x.id;
+  return `<button class="kq-iA ${x.k} ${on?'sel':''}" data-kqsm="${esc(x.id)}">${badge}<div class="cup"><span class="lq">${bl?String.fromCharCode(65+i):esc(x.liquid||'')}</span></div>${bl?'':`<div class="no">${kqSmpNos(x)}</div>`}<div class="sb">${kqSmpTag(x,bl)}</div></button>`;
+}
+function kqSmpGrid(SM){
+  return `<div class="card kq-smp"><div class="k" style="margin-top:0">見本　<span class="mut">押すと評価できます（2週間以内に作ったもの）</span></div><div class="kq-gA">${SM.map((x,i)=>kqSmpIcon(x,i,'eval')).join('')}<button class="kq-iA add" data-kqmk="1"><div class="cup"><span class="lq">＋</span></div><div class="no">作成</div></button></div></div>`;
+}
+/* 済んだ濾過の移送先タンク（📝濾過移送の記録から）：{t, d, nos, lq} */
+function kqRokaList(){
+  const RN=(typeof RKMV_REC!=='undefined')?RKMV_REC:'濾過移送', R=[];
+  ((typeof MW!=='undefined'&&MW.items)||[]).filter(x=>!x.deleted&&x.name===RN&&x.date).forEach(x=>{ let j={}; try{ j=JSON.parse(x.memo||'{}'); }catch(e){}
+    const tb=(j.S&&j.S.tb)||[];
+    (j.out||[]).forEach(o=>{ const D=tb.find(d=>kqTn(d.t)===kqTn(o.t));
+      let nos=D&&D.rows&&D.rows.length?D.rows.map(r=>String(r.k).split(':')[0]):(o.from?[String(o.from).split(':')[0]]:(j.nos||String(x.no||'').split('・')));
+      nos=kqSortNos(nos.filter(Boolean)); if(nos.length) R.push({t:kqTn(o.t), d:x.date, nos, lq:o.lq||x.liquid||''}); }); });
+  return R.sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+}
+/* 作成の窓（下から） */
+function kqMkOpen(st,after){
+  const M=KQ.mk=KQ.mk||{k:'ro', ro:null, nos:[]};
+  let ov=document.getElementById('kqMk'); if(!ov){ ov=document.createElement('div'); ov.id='kqMk'; ov.className='kq-mkbg'; document.body.appendChild(ov); }
+  const close=()=>{ ov.remove(); if(after) after(); };
+  const draw=()=>{
+    const RL=kqRokaList().slice(0,24), r=M.ro!=null?RL[M.ro]:null;
+    const C=kqCands(st).slice(0,30).map(x=>({no:String(x.no), lq:x.liquid||''}));
+    M.nos.forEach(n=>{ if(!C.some(x=>x.no===n)){ const m=rcMaster(n); C.push({no:n, lq:m&&m.liquid||''}); } });
+    const nos=kqSortNos(M.nos), lq=[...new Set(nos.map(n=>{ const m=rcMaster(n); return m&&m.liquid||''; }).filter(Boolean))].join('・');
+    const ok=nos.length&&(M.k==='mae'||r);
+    const tdy=kqSmpAll().filter(x=>x.date===dtoday()).sort((a,b)=>a.at-b.at);
+    ov.innerHTML=`<div class="kq-mk"><div class="grab"></div><div class="h">＋ きき酒の見本を作成</div>
+      <div class="k">① どちらの見本？</div><div class="kq-big2"><button class="ro ${M.k==='ro'?'on':''}" data-mkk="ro">濾過済<small>濾過したタンクから</small></button><button class="mae ${M.k==='mae'?'on':''}" data-mkk="mae">濾過前<small>上槽後の原酒</small></button></div>
+      ${M.k==='ro'?`<div class="k">② どの濾過？（押すと入っている仕込みが選ばれます）</div><div class="kq-rl">${RL.length?RL.map((x,i)=>`<button class="${M.ro===i?'on':''}" data-mkr="${i}"><b>T${esc(x.t)}</b><span>${esc(x.lq)}　仕込${esc(x.nos.join('・'))}号</span><span class="mut">濾過 ${rcMD(x.d)}</span></button>`).join(''):'<div class="mut">済んだ濾過の記録がありません（🧴濾過で済んだ日を入れると出ます）</div>'}</div>`:''}
+      <div class="k">${M.k==='ro'?'③':'②'} どの仕込みの液種？（複数選べます）</div><div class="kq-chips">${C.map(x=>`<button class="kq-c ${M.nos.includes(x.no)?'on':''}" data-mkn="${esc(x.no)}">${esc(x.no)}号 ${esc(x.lq)}</button>`).join('')}</div>
+      <div class="kq-mkpv"><span class="mut">できる見本：</span><b>${esc(lq||'（液種）')}</b> <span class="kq-tg no">仕込${nos.length?esc(nos.join('・')):'〇'}号</span> ${M.k==='ro'?`<span class="kq-tg ro">濾過 ${r?rcMD(r.d):'—'}</span>${r?' <span class="mut">T'+esc(r.t)+'</span>':''}`:'<span class="kq-tg mae">濾過前</span>'}</div>
+      <div class="rc-status" id="kqMkSt"></div>
+      <button class="rc-btn" id="kqMkOk" style="width:100%" ${ok?'':'disabled'}>この見本を作成</button>
+      <p class="tl-note">続けて次の見本を作れます。作った見本は［評価］の「見本」に並びます。</p>
+      ${tdy.length?`<div class="k">きょう作った見本（${tdy.length}本）</div>${tdy.map(x=>`<div class="kq-mkit"><b>${esc(x.liquid)}</b> <span class="kq-tg no">${kqSmpNos(x)}</span> ${kqSmpTag(x)}<button data-mkdel="${esc(x.id)}" title="消す">🗑</button></div>`).join('')}`:''}
+      <button class="rc-ghost" id="kqMkClose" style="width:100%;margin-top:10px">閉じる</button></div>`;
+    ov.onclick=e=>{ if(e.target===ov) close(); };
+    ov.querySelectorAll('[data-mkk]').forEach(b=>b.onclick=()=>{ M.k=b.dataset.mkk; M.ro=null; M.nos=[]; draw(); });
+    ov.querySelectorAll('[data-mkr]').forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.mkr); M.ro=i; M.nos=RL[i].nos.slice(); draw(); });
+    ov.querySelectorAll('[data-mkn]').forEach(b=>b.onclick=()=>{ const n=b.dataset.mkn; M.nos=M.nos.includes(n)?M.nos.filter(x=>x!==n):M.nos.concat(n); draw(); });
+    ov.querySelector('#kqMkClose').onclick=close;
+    ov.querySelectorAll('[data-mkdel]').forEach(b=>b.onclick=async()=>{ const x=kqSmpGet(b.dataset.mkdel); if(!x||!confirm(`見本「${x.liquid} ${kqSmpNos(x)}」を消しますか？`)) return;
+      b.disabled=true; try{ mwKeep(await mwApi({action:'delete', id:x.id})); if(KQ.smp===x.id) KQ.smp=null; draw(); }catch(e){ rcToast('消せませんでした：'+(e.message||e),true); b.disabled=false; } });
+    const okb=ov.querySelector('#kqMkOk'); okb.onclick=async()=>{ if(!ok) return;
+      okb.disabled=true; okb.textContent='作成中…';
+      const it={id:'', name:KQ_MK, kind:kqBY(), no:nos.join('・'), liquid:lq, tank:r?r.t:'', plan:'', date:dtoday(), memo:JSON.stringify({k:M.k, nos, t:r?r.t:'', roD:r?r.d:'', at:Date.now()})};
+      try{ mwKeep(await mwApi({action:'save', item:it})); rcToast(`見本を作りました（きょう${kqSmpAll().filter(x=>x.date===dtoday()).length}本目）`); M.ro=null; M.nos=[]; draw(); }
+      catch(e){ okb.disabled=false; okb.textContent='この見本を作成'; const s=ov.querySelector('#kqMkSt'); if(s){ s.textContent='作成できませんでした：'+(e.message||e); s.className='rc-status warn'; } } };
+  };
+  draw();
+  mwLoad(false).then(()=>{ if(document.getElementById('kqMk')) draw(); }).catch(()=>{});
+}
+/* 集計：見本ごとのみんなの評価 */
+function kqSmpSumCard(by){
+  const SS=kqSmpAll().filter(x=>!x.kind||x.kind===by).filter(x=>kqSame(x.liquid,KQ.liq)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.at-b.at));
+  if(!SS.length) return '';
+  const x=SS.find(y=>y.id===KQ.sumSmp);
+  return `<div class="card"><div class="k" style="margin-top:0">見本ごとのみんなの評価　<span class="mut">押すと全員の点・指摘が出ます</span></div><div class="kq-gA">${SS.map((y,i)=>kqSmpIcon(y,i,'sum')).join('')}</div>${x?kqSmpSumHTML(x):''}</div>`;
+}
+function kqSmpSumHTML(x){
+  const K=['総合','香り','味わい','キレ','後味','余韻','クセ'];
+  let h=`<div class="kq-smsum"><div class="hh"><b>${esc(x.liquid||'')}</b> <span class="kq-tg no">${kqSmpNos(x)}</span> ${kqSmpTag(x)}${x.t?` <span class="mut">T${esc(x.t)}</span>`:''}</div>`;
+  if(!RC.karte[String(x.nos[0])]) return h+'<div class="mut">読み込んでいます…</div></div>';
+  const R=kqSmpRows(x);
+  if(!R.length) return h+'<div class="mut">まだ評価がありません</div></div>';
+  const av=k=>{ const v=R.map(r=>Number(r[k])).filter(v=>v>0); return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'—'; };
+  h+=`<table class="kq-t"><tr><th></th>${K.map(k=>`<th>${k.slice(0,2)}</th>`).join('')}</tr>${R.map(r=>`<tr><td class="n">${esc(r['評価者']||'')}</td>${K.map(k=>`<td>${esc(String(r[k]==null?'':r[k]))}</td>`).join('')}</tr>`).join('')}<tr><td class="n">平均</td>${K.map(k=>`<td><b>${av(k)}</b></td>`).join('')}</tr></table>`;
+  h+=R.map(r=>{ const p=kqParse(r['コメント']);
+    const tg=[...p.good.map(t=>`<span class="kq-c g st">${esc(t)}</span>`), ...p.bad.map(t=>`<span class="kq-c r st">${esc(t)}</span>`), ...p.def.map(t=>`<span class="kq-c r st">${esc(t)}</span>`)].join('');
+    return `<div class="kq-smcm"><b>${esc(r['評価者']||'')}</b> ${tg} ${esc(p.memo||'')}${p.kz.length?`<div class="mut">改善案：${esc(p.kz.map(z=>kqProc(z.p).lb+'：'+z.t).join('／'))}</div>`:''}</div>`; }).join('');
+  return h+'</div>';
+}
 /* ---- 画面 ---- */
 async function kikiScreen(tab){
   if(tab) KQ.tab=tab;
@@ -23607,34 +23717,45 @@ function kqEval(st,top){
   const C=kqCands(st);
   if(!KQ.sel.length) KQ.sel=C.filter(m=>m.joso&&rcDays(m.joso,dtoday())<=10).slice(0,6).map(m=>String(m.no)).sort((a,b)=>Number(a)-Number(b));
   KQ.sel=KQ.sel.filter(no=>C.some(m=>String(m.no)===no)); if(KQ.i>=KQ.sel.length) KQ.i=0;
+  /* 2026-12-16 見本 kqmk1216：見本を選んでいるときは、その見本の最初の順号で評価する（KQ.cur は 's'+見本id） */
+  const smNow=()=>KQ.smp?kqSmpGet(KQ.smp):null;
+  const noNow=()=>{ const sm=smNow(); return sm?String(sm.nos[0]):KQ.sel[KQ.i]; };
+  const key=()=>{ const sm=smNow(); return sm?'s'+sm.id:KQ.sel[KQ.i]; };
   const draw=()=>{
     if(nav[nav.length-1]!==top) return;
-    const no=KQ.sel[KQ.i], m=no?rcMaster(no):null, k=no?RC.karte[no]:null;
+    if(KQ.smp&&!smNow()) KQ.smp=null;
+    const SM=kqSmpRecent(), sm=smNow(), sl=sm?Math.max(0,SM.findIndex(x=>x.id===sm.id)):0;
+    const no=noNow(), m=no?rcMaster(no):null, k=no?RC.karte[no]:null;
     const lab=i=>KQ.blind?String.fromCharCode(65+i):`${KQ.sel[i]}号`;
-    head('きき酒', m?(KQ.blind?`${lab(KQ.i)}（${KQ.i+1}／${KQ.sel.length}本）`:`${no}号 ${m.liquid||''}`):'評価');
+    head('きき酒', sm?(KQ.blind?`見本 ${String.fromCharCode(65+sl)}`:`${sm.liquid||''} ${kqSmpNos(sm)}`):(m?(KQ.blind?`${lab(KQ.i)}（${KQ.i+1}／${KQ.sel.length}本）`:`${no}号 ${m.liquid||''}`):'評価'));
     let h=kqTabs();
+    h+=kqSmpGrid(SM);
     h+=`<div class="card kq-pick"><div class="k">利く順号（上槽した順。押して選ぶ）</div><div class="kq-chips">${C.slice(0,24).map(x=>`<button class="kq-c ${KQ.sel.includes(String(x.no))?'on':''}" data-kqs="${x.no}">${x.no} ${esc(x.liquid||'')}</button>`).join('')}</div>
       <div class="kq-chips" style="margin-top:6px"><button class="kq-c ${KQ.blind?'on':''}" data-kqb="1">🙈 ブラインド（液種・順号を隠す）</button></div></div>`;
-    if(!m){ app.innerHTML=h+`<div class="shk-none">上の順号を押して、利く仕込みを選んでください</div>`; kqBindEval(); return; }
-    const c=KQ.cur[no]||(KQ.cur[no]={sc:{}, good:[], bad:[], def:[], kz:null, memo:''});
-    h+=`<div class="kq-nav">${KQ.sel.map((x,i)=>`<button class="${i===KQ.i?'on':''} ${KQ.cur[x]&&KQ.cur[x].saved?'sv':''}" data-kqi="${i}">${lab(i)}${KQ.cur[x]&&KQ.cur[x].saved?' ✓':''}</button>`).join('')}</div>`;
+    if(!m){ app.innerHTML=h+`<div class="shk-none">上の見本か順号を押して、利く酒を選んでください</div>`; kqBindEval(); return; }
+    const c=KQ.cur[key()]||(KQ.cur[key()]={sc:{}, good:[], bad:[], def:[], kz:null, memo:''});
+    if(sm) h+=`<div class="kq-smh" id="kqSmh">${KQ.blind?`<b>見本 ${String.fromCharCode(65+sl)}</b> ${kqSmpTag(sm,true)}`:`<b>${esc(sm.liquid||'')}</b> <span class="kq-tg no">${kqSmpNos(sm)}</span> ${kqSmpTag(sm)}${sm.t?` <span class="mut">T${esc(sm.t)}</span>`:''}`}<span class="mut" style="margin-left:auto">🔒 ほかの人の評価は［集計］で</span></div>`;
+    else h+=`<div class="kq-nav">${KQ.sel.map((x,i)=>`<button class="${i===KQ.i?'on':''} ${KQ.cur[x]&&KQ.cur[x].saved?'sv':''}" data-kqi="${i}">${lab(i)}${KQ.cur[x]&&KQ.cur[x].saved?' ✓':''}</button>`).join('')}</div>`;
     h+=`<div class="card">${['sogo','kaori','aji','kire','atoaji','yoin','kuse'].map(key=>`<div class="kq-row"><div class="kq-l"><b>${RC_CRIT[key][0]}</b><small>${c.sc[key]?esc(c.sc[key]+'＝'+RC_CRIT[key][1][c.sc[key]-1]):esc(RC_CRIT[key][2])}</small></div><div class="kq-seg">${[1,2,3,4,5].map(v=>`<button data-kqsc="${key}" data-v="${v}" class="${c.sc[key]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')}</div>`;
     h+=`<div class="card">${[['good','よい所','g'],['bad','気になる所','r'],['def','欠点の香り','r']].map(([g,l,cl])=>`<div class="k">${l}</div><div class="kq-chips">${KQ_TAGS[g].map(t=>`<button class="kq-c ${cl} ${c[g].includes(t)?'on':''}" data-kqtg="${g}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`).join('')}
       <div class="k">ひとこと</div><textarea class="kq-ta" id="kqMemo" rows="2" placeholder="なぜその点か、1行で">${esc(c.memo)}</textarea></div>`;
     if(KQ.blind&&!c.open) h+=`<button class="rc-ghost kq-open" data-kqopen="1" style="width:100%">🙈 ブラインドを開けて、この仕込の数字と改善案を見る</button>`;
     else h+=kqFactsHTML(m,k,c);
-    h+=`<div class="rc-status" id="rcStatus"></div><button class="rc-btn kq-save" id="kqSave" style="width:100%">${c.saved?'もう一度記録（追加）':'この評価と改善案を記録'}${KQ.i<KQ.sel.length-1?' して次の本へ ›':''}</button>
+    h+=`<div class="rc-status" id="rcStatus"></div><button class="rc-btn kq-save" id="kqSave" style="width:100%">${c.saved?'もう一度記録（追加）':'この評価と改善案を記録'}${!sm&&KQ.i<KQ.sel.length-1?' して次の本へ ›':''}</button>
       <p class="tl-note">ものさしは全員共通（仕込カルテの原酒評価と同じ）。記録は「原酒評価」に1行追加され、指摘と改善案はコメントの後ろに入ります。</p>`;
     app.innerHTML=h; kqBindEval();
   };
-  const need=()=>{ const no=KQ.sel[KQ.i]; if(no&&!RC.karte[no]) recApi({action:'karte',no},50000).then(r=>{ if(r&&r.ok){ RC.karte[no]=r; if(KQ.sel[KQ.i]===no&&!kqBusy()) draw(); } }).catch(()=>{}); };
+  const need=()=>{ const no=noNow(); if(no&&!RC.karte[no]) recApi({action:'karte',no},50000).then(r=>{ if(r&&r.ok){ RC.karte[no]=r; if(noNow()===no&&!kqBusy()) draw(); } }).catch(()=>{});
+    kqSmpNeed(()=>{ if(!kqBusy()) draw(); }); };
   const kqBusy=()=>{ const a=document.activeElement; return !!(a&&a.id==='kqMemo'); };
   function kqBindEval(){
     kqBindTabs();
-    app.querySelectorAll('[data-kqs]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); const v=b.dataset.kqs; KQ.sel=KQ.sel.includes(v)?KQ.sel.filter(x=>x!==v):KQ.sel.concat(v); KQ.sel.sort((a,b)=>Number(a)-Number(b)); if(KQ.i>=KQ.sel.length) KQ.i=Math.max(0,KQ.sel.length-1); draw(); need(); });
+    app.querySelectorAll('[data-kqs]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.smp=null; const v=b.dataset.kqs; KQ.sel=KQ.sel.includes(v)?KQ.sel.filter(x=>x!==v):KQ.sel.concat(v); KQ.sel.sort((a,b)=>Number(a)-Number(b)); if(KQ.i>=KQ.sel.length) KQ.i=Math.max(0,KQ.sel.length-1); draw(); need(); });
     app.querySelectorAll('[data-kqb]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.blind=!KQ.blind; lsSet('kq.blind',KQ.blind); draw(); });
-    app.querySelectorAll('[data-kqi]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.i=Number(b.dataset.kqi); draw(); need(); window.scrollTo(0,0); });
-    const no=KQ.sel[KQ.i], c=no&&KQ.cur[no]; if(!c) return;
+    app.querySelectorAll('[data-kqi]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.smp=null; KQ.i=Number(b.dataset.kqi); draw(); need(); window.scrollTo(0,0); });
+    app.querySelectorAll('[data-kqsm]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); KQ.smp=b.dataset.kqsm; draw(); need(); const e=$('#kqSmh'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'start',behavior:'smooth'}); });
+    app.querySelectorAll('[data-kqmk]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); kqMkOpen(st,()=>{ if(nav[nav.length-1]===top){ draw(); need(); } }); });
+    const no=noNow(), c=no&&KQ.cur[key()]; if(!c) return;
     app.querySelectorAll('[data-kqsc]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); c.sc[b.dataset.kqsc]=Number(b.dataset.v); draw(); });
     app.querySelectorAll('[data-kqtg]').forEach(b=>b.onclick=()=>{ kqSaveMemo(); const g=b.dataset.kqtg, t=b.dataset.t; c[g]=c[g].includes(t)?c[g].filter(x=>x!==t):c[g].concat(t); if(c.kz) c.kz=c.kz.filter(x=>!x.src).concat(kqAutoFor(no,c).filter(a=>!c.kz.some(x=>x.t===a.t)&&!(c.del||[]).includes(a.t))); draw(); });
     const op=app.querySelector('[data-kqopen]'); if(op) op.onclick=()=>{ kqSaveMemo(); c.open=1; draw(); };
@@ -23644,17 +23765,18 @@ function kqEval(st,top){
       const keys=['sogo','kaori','aji','kire','atoaji','yoin','kuse'], miss=keys.filter(x=>!c.sc[x]);
       if(miss.length){ rcStatus('未入力: '+miss.map(x=>RC_CRIT[x][0]).join('・'),true); return; }
       if(!rcUser()){ rcStatus('ログイン名がありません。ログインし直してください',true); return; }
-      const kz=c.kz||kqAutoFor(no,c);
+      const kz=c.kz||kqAutoFor(no,c), sm=smNow();
       $('#kqSave').disabled=true; rcStatus('記録中…');
-      try{ const res=await recApi({action:'hyoka_save',no,date:dtoday(),scores:c.sc,comment:kqPack({memo:c.memo,good:c.good,bad:c.bad,def:c.def,kz})},40000);
+      try{ const res=await recApi({action:'hyoka_save',no,date:dtoday(),scores:c.sc,comment:kqPack({memo:c.memo,good:c.good,bad:c.bad,def:c.def,kz,smp:sm?kqSmpMark(sm):''})},40000);
         if(res&&res.ok){ RC.karte[no]=null; c.saved=1; rcStatus('記録しました');
-          setTimeout(()=>{ if(KQ.i<KQ.sel.length-1){ KQ.i++; } draw(); need(); window.scrollTo(0,0); },350); }
+          setTimeout(()=>{ if(!sm&&KQ.i<KQ.sel.length-1){ KQ.i++; } draw(); need(); window.scrollTo(0,0); },350); }
         else { rcStatus('記録できませんでした: '+(res&&res.err||''),true); $('#kqSave').disabled=false; }
       }catch(e){ rcStatus('記録できませんでした。電波を確認してもう一度お試しください',true); $('#kqSave').disabled=false; } };
   }
-  function kqSaveMemo(){ const t=$('#kqMemo'), no=KQ.sel[KQ.i]; if(t&&no&&KQ.cur[no]) KQ.cur[no].memo=t.value; }
+  function kqSaveMemo(){ const t=$('#kqMemo'), kk=key(); if(t&&kk&&KQ.cur[kk]) KQ.cur[kk].memo=t.value; }
   KQ.redraw=draw;
   draw(); need();
+  mwLoad(false).then(()=>{ if(nav[nav.length-1]===top&&!kqBusy()){ draw(); need(); } }).catch(()=>{});
 }
 function kqAutoFor(no,c){ const m=rcMaster(no), k=RC.karte[no]; if(!m||!k) return []; return kqAuto(kqFacts(m,k),kqPrev(m.liquid),c.bad); }
 function kqFactsHTML(m,k,c){
@@ -23718,6 +23840,7 @@ function kqSum(st,top){
     const saved=kqFixGet(KQ.liq,by), pick=KQ.pick||(KQ.pick=new Set((saved&&saved.fix||[]).map(x=>x.p+'|'+x.t)));
     const loaded=list.filter(m=>RC.karte[m.no]).length;
     let h=kqTabs()+`<div class="card"><div class="kq-chips">${liqs.map(l=>`<button class="kq-c ${l===KQ.liq?'on':''}" data-kql="${esc(l)}">${esc(l)}</button>`).join('')}</div></div>`;
+    h+=kqSmpSumCard(by);   /* 2026-12-16 見本ごと kqmk1216 */
     h+=`<div class="card"><div class="k" style="margin-top:0">みんなの評価（平均）　${by} ${list.length}本・のべ${rows.length}評価${loaded<list.length?`（読み込み中 ${loaded}/${list.length}）`:''}</div>
       <table class="kq-t"><tr><th></th>${['総合','香り','味わい','キレ','後味','余韻','クセ'].map(x=>`<th>${x.slice(0,2)}</th>`).join('')}</tr>
       <tr><td class="n">${by}</td>${['総合','香り','味わい','キレ','後味','余韻','クセ'].map(x=>{ const a=avg(x); return `<td class="${a!=null&&a<2.8?'lo':''}">${a==null?'—':a.toFixed(1)}</td>`; }).join('')}</tr></table>
@@ -23746,6 +23869,7 @@ function kqSum(st,top){
     const past=kqFixAll().filter(x=>kqSame(x.liquid,KQ.liq)&&x.kind!==by);
     if(past.length) h+=`<div class="card"><div class="k" style="margin-top:0">これまでの修正案</div>${past.map(x=>`<div class="kq-past"><b>${esc(x.kind)}</b> ${esc(kqFixText(x))}</div>`).join('')}</div>`;
     app.innerHTML=h; kqBindTabs();
+    app.querySelectorAll('[data-kqsm]').forEach(b=>b.onclick=()=>{ const v=b.dataset.kqsm; KQ.sumSmp=KQ.sumSmp===v?null:v; const hs=$('#kqHansei'),ex=$('#kqExtra'); if(hs||ex) KQ.draft={h:hs&&hs.value,e:ex&&ex.value}; draw(); });
     app.querySelectorAll('[data-kql]').forEach(b=>b.onclick=()=>{ KQ.liq=b.dataset.kql; lsSet('kq.liq',KQ.liq); KQ.pick=null; kikiScreen('sum'); });
     app.querySelectorAll('[data-kqpick]').forEach(b=>b.onchange=()=>{ const k=b.dataset.kqpick; b.checked?pick.add(k):pick.delete(k); const hs=$('#kqHansei'),ex=$('#kqExtra'); KQ.draft={h:hs&&hs.value,e:ex&&ex.value}; draw(); });
     if(KQ.draft){ const hs=$('#kqHansei'),ex=$('#kqExtra'); if(hs&&KQ.draft.h!=null) hs.value=KQ.draft.h; if(ex&&KQ.draft.e!=null) ex.value=KQ.draft.e; }
@@ -23757,7 +23881,8 @@ function kqSum(st,top){
         KQ.draft=null; rcStatus('保存しました'); fb.disabled=false; }catch(e){ rcStatus('保存できませんでした：'+(e.message||e),true); fb.disabled=false; } };
   };
   draw();
-  mwLoad(false).then(()=>{ if(!KQ.draft) { KQ.pick=null; draw(); } }).catch(()=>{});
+  mwLoad(false).then(()=>{ if(!KQ.draft) { KQ.pick=null; draw(); }
+    kqSmpNeed(()=>{ const a=document.activeElement; if(!(a&&/kqHansei|kqExtra/.test(a.id))) draw(); }); }).catch(()=>{});
   const need=list.filter(m=>!RC.karte[m.no]).map(m=>m.no);
   if(need.length&&typeof shFetchMany==='function'){ let t=null; shFetchMany(need,'karte',RC.karte,()=>{ clearTimeout(t); t=setTimeout(()=>{ const a=document.activeElement; if(!(a&&/kqHansei|kqExtra/.test(a.id))) draw(); },300); }); }
 }
@@ -23809,7 +23934,35 @@ function kqFudaHTML(){
 .kq-sug label{display:flex;gap:6px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px dotted #eee5d3}.kq-sug label i{font-style:normal;margin-left:auto;background:#f3efe4;border-radius:6px;padding:0 6px;font-size:11px}.kq-sug input{width:18px;height:18px}
 .kq-ro{font-size:13px;padding:4px 0}.kq-past{font-size:12.5px;padding:4px 0;border-bottom:1px dotted #eee5d3}
 .szi-fold .szi-ub{display:inline-block!important;width:auto!important;min-width:16px;background:#d62b22!important;color:#fff!important;border-radius:9px;padding:0 5px!important;font-size:10px!important;margin:0 0 0 3px!important;line-height:16px;vertical-align:1px}
-.kq-fuda{background:#fff8e1;border:1px solid #ecd58f;border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.6;margin:0 0 8px}`; document.head.appendChild(s); })();
+.kq-fuda{background:#fff8e1;border:1px solid #ecd58f;border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.6;margin:0 0 8px}
+.kq-gA{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 6px;padding:4px 0}
+.kq-iA{border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:center;position:relative}
+.kq-iA .cup{width:80px;height:80px;margin:0 auto;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;position:relative}
+.kq-iA .cup::before{content:"";position:absolute;inset:5px;border-radius:50%;border:7px solid #1f4e9c}
+.kq-iA .cup::after{content:"";position:absolute;inset:22px;border-radius:50%;border:5px solid #1f4e9c;opacity:.18}
+.kq-iA.mae .cup::before,.kq-iA.mae .cup::after{border-color:#c9771f}
+.kq-iA .lq{position:relative;z-index:1;font-weight:900;font-size:14px;color:#1b2a41;line-height:1.1;max-width:54px;word-break:keep-all;overflow-wrap:anywhere}
+.kq-iA .no{font-size:11.5px;font-weight:800;margin-top:4px;color:#333}.kq-iA .sb{margin-top:2px}
+.kq-iA .cnt,.kq-iA .me{position:absolute;top:-2px;right:8px;background:#2e7d32;color:#fff;border-radius:999px;font-size:10px;font-weight:800;padding:1px 6px;z-index:2}
+.kq-iA.sel .cup{box-shadow:0 0 0 3px #f2c14e,0 1px 3px rgba(0,0,0,.2)}
+.kq-iA.add .cup{border:2px dashed #9fb1cf;box-shadow:none}.kq-iA.add .cup::before,.kq-iA.add .cup::after{display:none}.kq-iA.add .lq{color:#1f4e9c;font-size:28px}.kq-iA.add .no{color:#1f4e9c}
+.kq-tg{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff;line-height:1.5;white-space:nowrap}
+.kq-tg.ro{background:#2c6fb7}.kq-tg.mae{background:#c9771f}.kq-tg.no{background:#efe9dc;color:#5b4a2a}
+.kq-smh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:2px solid #f2c14e;border-radius:10px;padding:7px 9px;margin:0 0 8px;font-size:15px;scroll-margin-top:60px}.kq-smh .mut{font-size:11px}
+.kq-mkbg{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.kq-mk{background:#fff;width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:10px 12px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}
+.kq-mk .grab{width:40px;height:4px;border-radius:2px;background:#ccc;margin:0 auto 8px}.kq-mk .h{font-weight:800;font-size:16px;color:#1f4e9c}
+.kq-mk .k{font-size:11.5px;color:var(--sub);margin:9px 0 4px}
+.kq-big2{display:flex;gap:8px}.kq-big2 button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px;font:inherit;font-weight:900;font-size:16px;cursor:pointer;color:#333}
+.kq-big2 button small{display:block;font-weight:400;font-size:11px;color:var(--sub);margin-top:2px}
+.kq-big2 button.ro.on{border-color:#2c6fb7;background:#eaf2fb;color:#2c6fb7}.kq-big2 button.mae.on{border-color:#c9771f;background:#fdf1e3;color:#c9771f}
+.kq-rl button{display:flex;width:100%;gap:8px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 8px;margin:0 0 5px;font:inherit;font-size:13px;cursor:pointer;text-align:left;color:#333}
+.kq-rl button b{min-width:44px}.kq-rl button .mut{margin-left:auto;font-size:11.5px}.kq-rl button.on{border:2px solid #2c6fb7;background:#eaf2fb}
+.kq-mkpv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#f6f3ec;border:1px dashed #cdbf9f;border-radius:12px;padding:8px;margin:10px 0 4px;font-size:14px}
+#kqMkOk:disabled{opacity:.45}
+.kq-mkit{display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 0;border-bottom:1px dotted #e3dac3}.kq-mkit button{margin-left:auto;border:0;background:none;font-size:16px;cursor:pointer}
+.kq-smsum{border:2px solid #f2c14e;border-radius:10px;padding:7px 8px;margin-top:8px}.kq-smsum .hh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:15px}
+.kq-smcm{font-size:12.5px;padding:5px 0;border-bottom:1px dotted #eee5d3}.kq-smcm .kq-c{font-size:11px;padding:1px 7px}`; document.head.appendChild(s); })();
 
 </script>
 <!-- /kiki1207 -->
