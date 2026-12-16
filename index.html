@@ -9810,6 +9810,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-16-3','📊','仕込み','🍶仕込みの表の順号の欄（ℹ・⚙ の下）に「比較」を足しました。押すと、昨年（R7BY）・一昨年（R6BY）の同じ液種や今年のほかの仕込みを選べます（いくつでも）。選んだ仕込みは、その順号の表のすぐ上に紫の行で、同じ「〇日目」の列にそろえて出ます。日本酒度とアルコールは最初からチェック、酸・アミノ酸・品温も選べます。いちばん上に選んだ仕込みとの差が今年のマスに小さく出ます（赤＝今年が上、青＝下）。'],
+  ['2026-12-16-2','🎯','仕込み','🍶仕込みの上に「🎯 目標」を足しました。液種ごとに、上槽日（四段・アル添の前の醪だけ）と上槽後の 日本酒度・アルコールの目標が見られます（入力は伊藤だけ）。表の上槽日・上槽後の日のマスの下に目標が小さく出て、入った値が目標の幅なら緑、外れたら赤になります。分けた酒母の表示は「酒母 77ℓ/162」と短くしました。いちばん下の「✓ 全部届いています」は × で消せます（送信中・未送信のときはまた出ます）。'],
   ['2026-12-16-1','🍶','きき酒','きき酒の［評価］に「見本」の並びと「＋ 作成」を足しました。作成で 濾過済／濾過前 を選び（濾過済は「どの濾過」を押すと入っている仕込みが選ばれます）、どの仕込みの液種かを選んで作ると、評価の画面にお猪口の蛇の目の丸（藍＝濾過済、橙＝濾過前）で液種・仕込〇号・濾過の日が並びます。何本でも続けて作れます。丸を押すとその見本を評価できます。評価のときはほかの人の評価は出ません（自分が評価した見本に✓済）。みんなの評価は［集計］の「見本ごとのみんなの評価」で丸を押すと見られます。'],
   ['2026-12-14-1','🚦','保存・分析','画面のいちばん下に送信の状況の帯（半透明）が出るようになりました。緑＝全部届いた、オレンジ＝送信中、赤＝送れずに待っている（PCを閉じないで）。帯を押すと1件ずつの状況が見られます。未送信が残ったまま閉じようとすると確認が出ます。🧪分析の表の右上の「🔄 更新」で、ほかの端末で入れた値をすぐ読み直せます。'],
   ['2026-12-12-2','⚠','原料処理（手洗い）','今年の輝（kagayaki）を選ぶと、赤い警告「今年の輝は米が溶けやすい」が出ます。酒母の初発ボーメが例年より高いため、麹米・掛米とも吸水を抑えめにしてください。'],
@@ -23327,7 +23329,7 @@ function owPaintMoromi(box){
     td.querySelectorAll('.ow-mk').forEach(x=>x.remove());
     let h='';
     const it=last[no]; if(it){ const kg=owKg(it), tot=owTotal(no);
-      h+=`<span class="ow-mk src">酒母 ${kg==null?'—':kg}ℓ<small>（${esc(no)}号の酒母 全${tot==null?'—':Math.round(tot)}ℓのうち）</small></span>`; }
+      h+=`<span class="ow-mk src" title="${esc(no)}号の酒母 全${tot==null?'—':Math.round(tot)}ℓのうち ${kg==null?'—':kg}ℓ">酒母 ${kg==null?'—':kg}ℓ/${tot==null?'—':Math.round(tot)}</span>`; }   // 2026-12-16 泰広さん：すっきり「酒母 77ℓ/162」
     Object.values(last).forEach(x=>{ const q=owParse(x); if(String(q.to)!==no) return; const kg=owKg(x), tot=owTotal(x.no), rest=(tot!=null&&kg!=null)?Math.round(tot-kg):null;
       h+=`<span class="ow-mk dst">＋${esc(String(x.no))}号の酒母 ${rest==null?'—':rest}ℓ${x.kind==='済'?'':'<small>（予定）</small>'}</span>`; });
     if(!h) return;
@@ -23732,9 +23734,9 @@ function kqEval(st,top){
     head('きき酒', sm?(KQ.blind?`見本 ${String.fromCharCode(65+sl)}`:`${sm.liquid||''} ${kqSmpNos(sm)}`):(m?(KQ.blind?`${lab(KQ.i)}（${KQ.i+1}／${KQ.sel.length}本）`:`${no}号 ${m.liquid||''}`):'評価'));
     let h=kqTabs();
     h+=kqSmpGrid(SM);
-    h+=`<div class="card kq-pick"><div class="k">利く順号（上槽した順。押して選ぶ）</div><div class="kq-chips">${C.slice(0,24).map(x=>`<button class="kq-c ${KQ.sel.includes(String(x.no))?'on':''}" data-kqs="${x.no}">${x.no} ${esc(x.liquid||'')}</button>`).join('')}</div>
-      <div class="kq-chips" style="margin-top:6px"><button class="kq-c ${KQ.blind?'on':''}" data-kqb="1">🙈 ブラインド（液種・順号を隠す）</button></div></div>`;
-    if(!m){ app.innerHTML=h+`<div class="shk-none">上の見本か順号を押して、利く酒を選んでください</div>`; kqBindEval(); return; }
+    /* 2026-12-16 泰広さん指示：評価の下の「利く順号」の欄は削除。評価は見本から（ブラインドの切り替えはここに残す） */
+    h+=`<div class="kq-chips" style="margin:-2px 0 8px"><button class="kq-c ${KQ.blind?'on':''}" data-kqb="1">🙈 ブラインド（液種・順号を隠す）</button></div>`;
+    if(!sm||!m){ app.innerHTML=h+`<div class="shk-none">上の見本を押して、利く酒を選んでください（見本は「＋ 作成」で作ります）</div>`; kqBindEval(); return; }
     const c=KQ.cur[key()]||(KQ.cur[key()]={sc:{}, good:[], bad:[], def:[], kz:null, memo:''});
     if(sm) h+=`<div class="kq-smh" id="kqSmh">${KQ.blind?`<b>見本 ${String.fromCharCode(65+sl)}</b> ${kqSmpTag(sm,true)}`:`<b>${esc(sm.liquid||'')}</b> <span class="kq-tg no">${kqSmpNos(sm)}</span> ${kqSmpTag(sm)}${sm.t?` <span class="mut">T${esc(sm.t)}</span>`:''}`}<span class="mut" style="margin-left:auto">🔒 ほかの人の評価は［集計］で</span></div>`;
     else h+=`<div class="kq-nav">${KQ.sel.map((x,i)=>`<button class="${i===KQ.i?'on':''} ${KQ.cur[x]&&KQ.cur[x].saved?'sv':''}" data-kqi="${i}">${lab(i)}${KQ.cur[x]&&KQ.cur[x].saved?' ✓':''}</button>`).join('')}</div>`;
@@ -24460,7 +24462,7 @@ table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:bl
    ================================================================================== */
 (function(){
   if(typeof recQ!=='function') return;
-  const SB=window.SB={el:null, open:false, lastOkAt:0, lastOkN:0, sent0:-1, batchTotal:0, batchSent:0, done:[], prev:[], rtt:0, rttAt:0};
+  const SB=window.SB={hideG:(()=>{ try{ return localStorage.getItem('sb.hideG')==='1'; }catch(e){ return false; } })(), el:null, open:false, lastOkAt:0, lastOkN:0, sent0:-1, batchTotal:0, batchSent:0, done:[], prev:[], rtt:0, rttAt:0};
   const isMob=/iPhone|iPad|Android/.test(navigator.userAgent);
   const WHO=isMob?'アプリを閉じないで':'PCを閉じないで';
   const hm=t=>{ const d=new Date(t); return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); };
@@ -24499,8 +24501,11 @@ table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:bl
     let el=SB.el; if(!el){ el=SB.el=document.createElement('div'); el.id='sbBar'; el.setAttribute('role','status'); document.body.appendChild(el);
       el.addEventListener('click',e=>{ const b=e.target.closest('[data-sb]'); if(b){ e.stopPropagation(); act(b.dataset.sb); return; } SB.open=!SB.open; paint(); }); }
     el.className='sb-'+s.kind+(SB.open?' sb-open':'');
+    /* 2026-12-16 泰広さん：緑（全部届いています）は × で消せる。送信中・未送信のときはまた出る */
+    if(s.kind==='g' && SB.hideG){ if(el.style.display!=='none'){ el.style.display='none'; document.documentElement.style.setProperty('--sbh','0px'); } return; }
+    if(el.style.display==='none') el.style.display='';
     let line='';
-    if(s.kind==='g') line=`<span class="sb-t">✓ 全部届いています${SB.lastOkAt?`（最後の保存 ${hm(SB.lastOkAt)}）`:''}</span><span class="sb-sp"></span><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
+    if(s.kind==='g') line=`<span class="sb-t">✓ 全部届いています${SB.lastOkAt?`（最後の保存 ${hm(SB.lastOkAt)}）`:''}</span><span class="sb-sp"></span><span class="sb-mr">${SB.open?'▼':'▲'}</span><button type="button" class="sb-x" data-sb="hide" aria-label="この表示を消す">×</button>`;
     else if(s.kind==='o') line=`<span class="sb-t">⏳ 送信中 ${SB.batchSent}/${SB.batchTotal}　閉じないで</span><span class="sb-sp"></span><span class="sb-pg"><i style="width:${SB.batchTotal?Math.round(100*SB.batchSent/SB.batchTotal):0}%"></i></span><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
     else line=`<span class="sb-t">⚠ ${WHO}　未送信${s.n}件${(window.QE&&QE.nextAt&&Date.now()<QE.nextAt)?`（${hm(QE.nextAt)}に再送）`:''}</span><span class="sb-sp"></span><button type="button" class="sb-go" data-sb="go">今すぐ送る</button><span class="sb-mr">${SB.open?'▼':'▲'}</span>`;
     const html=(SB.open?panel(s):'')+`<div class="sb-line">${line}</div>`;
@@ -24525,6 +24530,7 @@ table.ch2.hian tr.mk1 td.k{white-space:nowrap}table.ch2.hian th small{display:bl
     </div>`;
   }
   function act(a){
+    if(a==='hide'){ SB.hideG=true; SB.open=false; try{ localStorage.setItem('sb.hideG','1'); }catch(e){} paint(); return; }
     if(a==='go'){ if(window.QE) QE.nextAt=0; try{ recFlush(true); }catch(e){} setTimeout(paint,100); }
     if(a==='list'){ try{ if(typeof qvBadge==='function') qvBadge(); const b=document.getElementById('qvBadge'); if(b) b.click(); }catch(e){} }
   }
@@ -24588,5 +24594,321 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 })();
 </script>
 <!-- /sendbar1214 -->
+<!-- tgt1216 -->
+<script>
+/* ================= 🎯 液種ごとの目標値（2026-12-16 泰広さん指示・見本「目標値_決定案」案B改） =================
+   ・🍶仕込みの上のアイコンに「🎯 目標」→ 液種ごとの目標の表。入力は伊藤（stoBoss：伊藤・会社PC）だけ、ほかの人は見るだけ
+   ・目標は2つ：上槽日＝四段・アル添を入れる前の醪だけの 日本酒度・alc ／ 上槽後＝上槽後の分析の 日本酒度・alc
+     幅は「+4.0〜+4.5」、1つの値（「20.5」）でもよい
+   ・🍶仕込みの表：上槽日のマス・上槽後の日のマス（Be/度・alc の行）の下に小さく目標。値が入っていれば 幅に入った＝緑／外れた＝赤
+   ・記録先：Apps Script「製造ツール 共有データ」の表「醪作業」 作業＝液種目標（no＝液種名、memo に JSON {ms,ma,as,aa}）。サーバーの変更なし
+   控え：seishu-workbook_github\_src_tgt1216.js（<!-- tgt1216 --> ブロック、</body> の直前） */
+(function(){
+  const TG_JOB='液種目標';
+  const key=s=>String(s==null?'':s).normalize('NFKC').replace(/[\s　]/g,'');
+  const ex=s=>(typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const N=v=>{ if(v==null) return null; const t=String(v).normalize('NFKC').replace(/[−－]/g,'-').replace(/[^\d.+\-]/g,''); if(!t||t==='-'||t==='+') return null; const n=Number(t); return isNaN(n)?null:n; };
+  function parseR(s){ s=String(s||'').normalize('NFKC').replace(/[−－]/g,'-').replace(/\s/g,''); if(!s) return null;
+    const p=s.split(/[〜~]/).map(N); if(p.some(x=>x===null)||p.length>2) return undefined; return [Math.min(...p), Math.max(...p)]; }
+  const fS=v=>(v>0?'+':'')+v.toFixed(1), fA=v=>v.toFixed(1);
+  const fR=(r,sg)=>!r?'':((sg?fS:fA)(r[0])+(r[0]===r[1]?'':'〜'+(sg?fS:fA)(r[1])));
+  function all(){ const o={};
+    (MW.items||[]).filter(x=>!x.deleted&&x.name===TG_JOB).sort((a,b)=>String(a.upd||a.at||'').localeCompare(String(b.upd||b.at||'')))
+      .forEach(x=>{ try{ o[key(x.no)]=Object.assign(JSON.parse(String(x.memo||'{}')),{_id:x.id,_by:x.updBy||x.by||'',_at:x.upd||x.at||''}); }catch(e){} });
+    return o; }
+  function of(liq){ const A=all(), k=key(liq); if(A[k]) return A[k];
+    const hit=Object.keys(A).sort((a,b)=>b.length-a.length).find(x=>x&&k.indexOf(x)>=0); return hit?A[hit]:null; }
+  window.tgOf=of;
+  function liqs(){ const s=new Set(); ((RC.state&&RC.state.master)||[]).forEach(m=>{ const k=key(m.liquid); if(k) s.add(k); }); Object.keys(all()).forEach(k=>s.add(k)); return [...s]; }
+
+  /* ---------- 目標の表（窓） ---------- */
+  const F=[['ms',1,'+3.0〜+3.5'],['ma',0,'18.0'],['as',1,'+4.0〜+4.5'],['aa',0,'20.5']];
+  const LIM={ms:[-60,30],ma:[0,25],as:[-60,30],aa:[0,25]};
+  function open(){
+    const boss=typeof stoBoss==='function'&&stoBoss();
+    const w=document.createElement('div'); w.className='o2-mask tg-mask'; document.body.appendChild(w);
+    const close=()=>{ w.remove(); mark(); }; w.onclick=e=>{ if(e.target===w) close(); };
+    const draw=()=>{
+      const A=all(), L=liqs();
+      let h=`<div class="tg-pn"><div class="tg-h"><b>🎯 液種ごとの目標</b><button type="button" class="tg-x" aria-label="閉じる">×</button></div>
+        <p class="tg-n">上槽日＝四段・アル添を入れる前の<b>醪だけ</b>の目標。上槽後＝上槽後の分析の目標。幅は「+4.0〜+4.5」、1つの値でも入れられます。${boss?'':'<br><b>入力は伊藤だけです（見るだけ）。</b>'}</p>
+        <div class="tg-sc"><table class="tg-t"><tr><th rowspan="2">液種</th><th colspan="2" class="tg-j">上槽日（醪だけ）</th><th colspan="2" class="tg-a">上槽後</th><th rowspan="2">更新</th></tr>
+        <tr><th class="tg-j">日本酒度</th><th class="tg-j">alc</th><th class="tg-a">日本酒度</th><th class="tg-a">alc</th></tr>`;
+      L.forEach(k=>{ const t=A[k]||{};
+        h+=`<tr><td class="tg-l">${ex(k)}</td>`+F.map(([f,sg,ph])=>`<td>${boss?`<input class="tg-in" data-k="${ex(k)}" data-f="${f}" value="${ex(fR(t[f],sg))}" placeholder="${ph}" inputmode="decimal">`:`<span class="tg-v">${t[f]?ex(fR(t[f],sg)):'—'}</span>`}</td>`).join('')
+          +`<td class="tg-u">${t._at?ex(String(t._at).slice(5,10).replace('-','/')):''}</td></tr>`; });
+      h+=`</table></div>${boss?`<div class="tg-b"><span class="tg-msg"></span><button type="button" class="tg-sv">保存</button></div>`:''}</div>`;
+      w.innerHTML=h;
+      w.querySelector('.tg-x').onclick=close;
+      if(boss) w.querySelector('.tg-sv').onclick=()=>save(w, draw);
+    };
+    draw();
+    mwLoad(true).then(()=>{ if(document.body.contains(w) && !w.querySelector('.tg-in:focus')) draw(); }).catch(()=>{});
+  }
+  async function save(w, draw){
+    const A=all(), ch={}; let bad=null;
+    w.querySelectorAll('.tg-in').forEach(el=>{ el.classList.remove('tg-bad');
+      const k=el.dataset.k, f=el.dataset.f, sg=F.find(x=>x[0]===f)[1], r=parseR(el.value), old=fR((A[k]||{})[f],sg);
+      if(r===undefined || (r && (r[0]<LIM[f][0]||r[1]>LIM[f][1]))){ el.classList.add('tg-bad'); bad=bad||el; return; }
+      if(fR(r,sg)!==old){ ch[k]=ch[k]||Object.assign({},A[k]||{}); if(r) ch[k][f]=r; else delete ch[k][f]; } });
+    const msg=w.querySelector('.tg-msg');
+    if(bad){ msg.textContent='赤い欄の数字を直してください（例：+4.0〜+4.5）'; bad.focus(); return; }
+    const ks=Object.keys(ch); if(!ks.length){ msg.textContent='変更はありません'; return; }
+    const btn=w.querySelector('.tg-sv'); btn.disabled=true;
+    try{
+      let j=null;
+      for(const k of ks){ msg.textContent=`保存中… ${k}`; const t=ch[k], o={}; ['ms','ma','as','aa'].forEach(f=>{ if(t[f]) o[f]=t[f]; });
+        j=await mwApi({action:'save', item:{id:t._id||'', name:TG_JOB, kind:'目標', no:k, liquid:k, tank:'', plan:'', date:dtoday(), memo:JSON.stringify(o)}}); }
+      if(j) mwKeep(j);
+      if(typeof rcToast==='function') rcToast(`目標を保存しました（${ks.join('・')}）`);
+      draw(); mark();
+    }catch(e){ msg.textContent='保存できませんでした：'+(e.message||e); btn.disabled=false; }
+  }
+
+  /* ---------- 🍶仕込みの表：上槽日・上槽後の日のマスに目標 ---------- */
+  function mark(){
+    const box=document.querySelector('.kg-home'); if(!box||!document.getElementById('kgHd')) return;
+    box.querySelectorAll('.tg-mk').forEach(x=>x.remove());
+    box.querySelectorAll('td.tg-c').forEach(x=>x.classList.remove('tg-c'));
+    box.querySelectorAll('.kg-t tr.top[data-kg]').forEach(tr=>{
+      const m=rcMaster(tr.dataset.kg); if(!m||!m.tome) return;
+      const t=of(m.liquid); if(!t) return;
+      let jo=''; try{ const s=typeof ydSch==='function'?ydSch(m):null; jo=(s&&s.jo)||''; }catch(e){}
+      if(!jo){ try{ jo=typeof rkJoso==='function'?rkJoso(m):(m.joso||''); }catch(e){ jo=m.joso||''; } }
+      if(!jo) return;
+      const ij=rcDays(m.tome, jo)+1, ia=ij+1;
+      const rows=[...box.querySelectorAll(`.kg-t tr[data-kg="${CSS.escape(String(m.no))}"]`)];
+      const rowOf=lab=>rows.find(r=>{ const f=r.querySelector('td.f'); return f&&f.textContent.trim()===lab; });
+      const tdOf=(lab,i)=>{ const r=rowOf(lab); return r?r.querySelector(`td[data-i="${i}"]`):null; };
+      const cv=td=>{ if(!td) return null; const inp=td.querySelector('input.kg-i'); if(inp) return N(inp.value); const d=td.querySelector('.dv'); return d?N(d.textContent):null; };
+      const put=(td,r,sg,v,lab)=>{ if(!td||!r) return;
+        const st=v==null?'':(v>=r[0]-1e-9&&v<=r[1]+1e-9?' ok':' ng');
+        td.classList.add('tg-c'); td.insertAdjacentHTML('beforeend',`<span class="tg-mk${st}" title="${lab}の目標">${lab==='上槽後'?'後':'醪'} ${ex(fR(r,sg))}</span>`); };
+      const jb=tdOf('Be/度',ij), ja=tdOf('alc',ij);
+      put(jb,t.ms,1,cv(jb),'醪だけ'); put(ja,t.ma,0,cv(ja),'醪だけ');
+      let S=null; try{ S=typeof ydSum==='function'?ydSum(m):null; }catch(e){}
+      put(tdOf('Be/度',ia),t.as,1,S&&S.any?S.smv:null,'上槽後'); put(tdOf('alc',ia),t.aa,0,S&&S.any?S.alc:null,'上槽後');
+    });
+  }
+  window.tgMark=mark;
+  if(typeof window.ydPaint==='function'){ const p0=window.ydPaint; window.ydPaint=function(){ const r=p0.apply(this, arguments); try{ mark(); }catch(e){ console.log('tgMark',e); } return r; }; }
+
+  /* ---------- 🍶仕込みの上のアイコン「🎯 目標」 ---------- */
+  function icon(){
+    const app=document.getElementById('app'); const row=app&&app.querySelector('.shk-icons'); if(!row||!document.getElementById('kgHd')) return;
+    if(row.querySelector('[data-tgic]')) return;
+    const b=document.createElement('button'); b.type='button'; b.className='st-ic'; b.dataset.tgic='1'; b.setAttribute('aria-label','液種ごとの目標');
+    b.innerHTML='<span class="e">🎯</span><small>目標</small>'; b.onclick=open;
+    const done=row.querySelector('[data-sfdone]'); done?row.insertBefore(b, done):row.appendChild(b);
+  }
+  let tm=0; const soon=()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ icon(); }catch(e){} try{ if(!document.querySelector('.kg-home .tg-mk')) mark(); }catch(e){} }, 250); };
+  const app=document.getElementById('app'); if(app) new MutationObserver(soon).observe(app,{childList:true,subtree:false});
+  setInterval(()=>{ if(document.visibilityState==='visible'){ try{ icon(); }catch(e){} } }, 1500);
+  soon();
+
+  const s=document.createElement('style'); s.textContent=`
+.kg-t td.tg-c{position:relative;padding-bottom:12px!important}
+.tg-mk{position:absolute;left:1px;right:1px;bottom:0;font-size:9.5px;font-weight:800;line-height:11px;color:#b0302a;border-top:1px dashed #b0302a;text-align:center;white-space:nowrap;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.85)}
+.tg-mk.ok{color:#fff;background:#2e7d4f;border-top-color:#2e7d4f;border-radius:0 0 3px 3px}
+.tg-mk.ng{color:#fff;background:#b0302a;border-radius:0 0 3px 3px}
+.tg-mask{align-items:center}
+.tg-pn{background:#fff;border-radius:14px;max-width:760px;width:calc(100% - 20px);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(0,0,0,.25);overflow:hidden}
+.tg-h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#1f3f72;color:#fff;font-size:16px}
+.tg-x{background:none;border:0;color:#fff;font-size:24px;line-height:1;cursor:pointer;min-width:44px;min-height:36px}
+.tg-n{margin:8px 14px;font-size:12.5px;color:#444;line-height:1.5}
+.tg-sc{overflow:auto;padding:0 10px 10px}
+.tg-t{border-collapse:collapse;width:100%;font-size:13px}
+.tg-t th,.tg-t td{border:1px solid #e3ded2;padding:4px 5px;text-align:center;white-space:nowrap}
+.tg-t th{background:#efe9dc;font-weight:700;position:sticky;top:0}
+.tg-t th.tg-j{background:#f6d6d6}.tg-t th.tg-a{background:#eadcf6}
+.tg-l{text-align:left!important;font-weight:700;background:#faf7f0}
+.tg-in{width:108px;font-size:16px;padding:5px 6px;border:1px solid #c9c2b2;border-radius:6px;text-align:center;font-family:inherit}
+.tg-in.tg-bad{border-color:#b0302a;background:#fde8e6}
+.tg-v{font-weight:700;color:#b0302a}
+.tg-u{font-size:11px;color:#888}
+.tg-b{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:10px 14px;border-top:1px solid #eee}
+.tg-msg{font-size:12.5px;color:#b0302a;margin-right:auto}
+.tg-sv{background:#1f3f72;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.tg-sv:disabled{opacity:.5}
+#sbBar .sb-x{background:rgba(255,255,255,.25);border:0;color:#fff;border-radius:50%;width:26px;height:26px;font-size:15px;line-height:1;margin-left:8px;cursor:pointer;font-family:inherit}
+`; document.head.appendChild(s);
+})();
+</script>
+<!-- /tgt1216 -->
+<!-- cmp1216 -->
+<script>
+/* ================= 比 仕込みの比較（2026-12-16 泰広さん指示・見本「目標値_酒母表示_比較」案1） =================
+   ・🍶仕込みの表の順号の欄（ℹ・⚙ の下）に「比較」→ 比べる仕込みを選ぶ窓（複数可）
+       昨年（R7BY：昨年度参照 zennen_get）・一昨年（R6BY：R6BY_DATA）の同じ液種／今年のほかの仕込み（RC.bun、無ければ bunseki_get で読む）
+       比べる項目：日本酒度（Be/度）・alc は初めからチェック。酸・ｱﾐﾉ・品温AM・品温PM も選べる
+   ・選んだ仕込みは、その順号の表のすぐ上に紫の行で並ぶ（同じ「〇日目」の列にそろえる。留＝1日目）
+   ・いちばん上に選んだ仕込みの差を、今年の Be/度・alc のマスに小さく（赤＝今年が上・青＝今年が下。日本酒度はメーター前も日本酒度に直して差）
+   ・選んだものは端末に保存（localStorage cmp.sel）。比較の行の「×」で閉じる
+   ・サーバーの変更なし。控え：seishu-workbook_github\_src_cmp1216.js（<!-- cmp1216 --> ブロック、</body> の直前） */
+(function(){
+  const LSK='cmp.sel';
+  const ex=s=>(typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const norm=s=>String(s==null?'':s).normalize('NFKC').replace(/[\s　]/g,'');
+  const liqKey=l=>{ const s=norm(l); return /純米辛口/.test(s)?'やわらか':s; };
+  const same=(a,b)=>{ a=liqKey(a); b=liqKey(b); return !!a&&!!b&&(a===b||a.indexOf(b)>=0||b.indexOf(a)>=0); };
+  const N=v=>{ if(v===''||v==null) return null; const n=Number(String(v).normalize('NFKC').replace(/[−－]/g,'-')); return isNaN(n)?null:n; };
+  const FLD=[['sm','Be/度',1],['alc','alc',1],['ta','酸',0],['aa','ｱﾐﾉ',0],['tAM','品温AM',0],['tPM','品温PM',0]];
+  const C={ sel: (()=>{ try{ return JSON.parse(localStorage.getItem(LSK)||'{}')||{}; }catch(e){ return {}; } })(), req:{} };
+  const keep=()=>{ try{ localStorage.setItem(LSK, JSON.stringify(C.sel)); }catch(e){} };
+  const selOf=no=>C.sel[String(no)]||null;
+
+  /* ---------- 比べる元の一覧（id：Y=今年の順号／R7-順号／R6-順号） ---------- */
+  function srcList(m){
+    const L=[];
+    const z=(typeof ZN!=='undefined'&&ZN.data&&ZN.data.moromi)||[];
+    z.filter(x=>same(x.lq||x.liquid, m.liquid)).forEach(x=>L.push({id:'R7-'+x.no, g:'R7', lab:`R7 ${x.no}号`, liq:norm(x.lq), tk:x.tk||'', x}));
+    const r6=(typeof R6BY_DATA!=='undefined'&&R6BY_DATA.moromi)||[];
+    r6.filter(x=>same(x.lq, m.liquid)).forEach(x=>L.push({id:'R6-'+(x.n6||x.no), g:'R6', lab:`R6 ${x.n6||x.no}号`, liq:norm(x.lq), tk:x.tk||'', x}));
+    const ms=((RC.state&&RC.state.master)||[]).filter(y=>y.tome&&String(y.no)!==String(m.no)).sort((a,b)=>(same(b.liquid,m.liquid)-same(a.liquid,m.liquid))||(Number(a.no)-Number(b.no)));
+    ms.forEach(y=>L.push({id:'Y-'+y.no, g:'Y', lab:`${y.no}号`, liq:norm(y.liquid), tk:y.tank||'', y}));
+    return L;
+  }
+  /* その元の日ごとの値 {day:{sm,alc,ta,aa,tAM,tPM}} */
+  function series(s){
+    const o={};
+    if(s.g==='Y'){ const b=RC.bun&&RC.bun[s.y.no]; if(!b||!b.days) return null;
+      b.days.forEach(d=>{ o[d.day]={sm:N(d.be), alc:N(d.alc), ta:N(d.ta), aa:N(d.aa), tAM:N(d.tAM), tPM:N(d.tPM)}; }); return o; }
+    const x=s.x; (x.v||[]).forEach((r,i)=>{ if(!r) return; o[i+1]={sm:N(r[0]), alc:N(r[1]), ta:N(r[2]), aa:N(r[3]), tAM:N(r[5]), tPM:N(r[6])}; });
+    return o;
+  }
+  /* Be→メーター：その日がメーター入り後か（負の値が一度出たら後） */
+  function meterDays(o){ const ks=Object.keys(o).map(Number).sort((a,b)=>a-b), r={}; let mt=false; ks.forEach(d=>{ const v=o[d]&&o[d].sm; if(v!=null&&v<0) mt=true; r[d]=mt; }); return r; }
+  const smv=(v,mt)=>v==null?null:(mt?v:-v*10);
+  const fSm=(v,mt)=>v==null?'':(mt&&v>0?'+':'')+v.toFixed(1);
+  const fN=(k,v)=>v==null?'':(k==='aa'||k==='ta'||k==='alc'||k==='tAM'||k==='tPM')?v.toFixed(1):String(v);
+
+  /* ---------- 選ぶ窓 ---------- */
+  async function open(no){
+    const m=rcMaster(no); if(!m) return;
+    const w=document.createElement('div'); w.className='o2-mask cmp-mask'; document.body.appendChild(w);
+    const close=()=>w.remove(); w.onclick=e=>{ if(e.target===w) close(); };
+    const cur=selOf(no)||{ids:[], f:['sm','alc']};
+    const draw=()=>{
+      const L=srcList(m), g=k=>L.filter(s=>s.g===k);
+      const it=s=>`<label class="cmp-o"><input type="checkbox" data-id="${ex(s.id)}" ${cur.ids.indexOf(s.id)>=0?'checked':''}><span><b>${ex(s.lab)}</b> ${ex(s.liq)}${s.tk?`（T${ex(String(s.tk))}）`:''}</span></label>`;
+      const sec=(t,a,emp)=>`<div class="cmp-g">${t}</div>`+(a.length?a.map(it).join(''):`<div class="cmp-e">${emp}</div>`);
+      const y=g('Y'), ys=y.filter(s=>same(s.liq,m.liquid)), yo=y.filter(s=>!same(s.liq,m.liquid));
+      w.innerHTML=`<div class="cmp-pn"><div class="cmp-h"><b>比 ${ex(String(no))}号 ${ex(m.liquid||'')} と比べる</b><button type="button" class="cmp-x" aria-label="閉じる">×</button></div>
+        <div class="cmp-sc">
+        ${sec('昨年（R7BY）の同じ液種', g('R7'), (typeof ZN!=='undefined'&&ZN.data)?'昨年は同じ液種がありません':'昨年度のデータを読んでいます…')}
+        ${sec('一昨年（R6BY）の同じ液種', g('R6'), '一昨年は同じ液種がありません')}
+        ${sec('今年の同じ液種', ys, 'ほかにありません')}
+        <details class="cmp-d"${yo.some(s=>cur.ids.indexOf(s.id)>=0)?' open':''}><summary>今年のほかの仕込み（${yo.length}本）</summary>${yo.map(it).join('')}</details>
+        <div class="cmp-g">比べる項目</div>
+        <div class="cmp-fs">${FLD.map(([k,lb])=>`<label class="cmp-fl"><input type="checkbox" data-f="${k}" ${cur.f.indexOf(k)>=0?'checked':''}>${ex(lb==='Be/度'?'日本酒度（Be）':lb)}</label>`).join('')}</div>
+        </div>
+        <div class="cmp-b"><button type="button" class="cmp-clr">比較をやめる</button><button type="button" class="cmp-ok">表に出す</button></div></div>`;
+      w.querySelector('.cmp-x').onclick=close;
+      w.querySelectorAll('input[data-id]').forEach(el=>el.onchange=()=>{ const id=el.dataset.id; cur.ids=cur.ids.filter(x=>x!==id); if(el.checked) cur.ids.push(id); });
+      w.querySelectorAll('input[data-f]').forEach(el=>el.onchange=()=>{ const k=el.dataset.f; cur.f=cur.f.filter(x=>x!==k); if(el.checked) cur.f.push(k); cur.f.sort((a,b)=>FLD.findIndex(z=>z[0]===a)-FLD.findIndex(z=>z[0]===b)); });
+      w.querySelector('.cmp-clr').onclick=()=>{ delete C.sel[String(no)]; keep(); close(); paint(); };
+      w.querySelector('.cmp-ok').onclick=()=>{ if(!cur.ids.length||!cur.f.length){ delete C.sel[String(no)]; } else C.sel[String(no)]={ids:cur.ids.slice(), f:cur.f.slice()}; keep(); close(); need(); paint(); };
+    };
+    draw();
+    if(!(typeof ZN!=='undefined'&&ZN.data) && typeof znLoad==='function'){ try{ await znLoad(); }catch(e){} if(document.body.contains(w)) draw(); }
+  }
+
+  /* 今年のほかの仕込みの分析値が端末に無ければ読む */
+  function need(){
+    if(typeof shFetchMany!=='function') return;
+    const nos=[]; Object.values(C.sel).forEach(s=>(s.ids||[]).forEach(id=>{ if(/^Y-/.test(id)){ const n=id.slice(2); if(!(RC.bun&&RC.bun[n])&&!C.req[n]){ C.req[n]=1; nos.push(n); } } }));
+    if(nos.length) shFetchMany(nos,'bunseki_get',RC.bun,()=>{ clearTimeout(C.t); C.t=setTimeout(paint,300); });
+    if(Object.values(C.sel).some(s=>(s.ids||[]).some(id=>/^R7-/.test(id))) && !(typeof ZN!=='undefined'&&ZN.data) && typeof znLoad==='function' && !C.zn){ C.zn=1; znLoad().then(()=>paint()).catch(()=>{}); }
+  }
+
+  /* ---------- 表に描く ---------- */
+  function paint(){
+    const box=document.querySelector('.kg-home'); if(!box||!document.getElementById('kgHd')) return;
+    box.querySelectorAll('tr.cmp-tr').forEach(x=>x.remove());
+    box.querySelectorAll('.cmp-df').forEach(x=>x.remove());
+    box.querySelectorAll('.kg-t tr.top[data-kg]').forEach(top=>{
+      const no=String(top.dataset.kg), m=rcMaster(no); if(!m) return;
+      btn(top, no);
+      const S=selOf(no); if(!S||!S.ids.length||!S.f.length) return;
+      const rows=[...box.querySelectorAll(`.kg-t tr[data-kg="${CSS.escape(no)}"]`)];
+      const rowOf=lab=>rows.find(r=>{ const f=r.querySelector('td.f'); return f&&f.textContent.trim()===lab; });
+      const ref=rowOf('Be/度'); if(!ref) return;
+      const cells=[...ref.children].filter(td=>!td.classList.contains('f'));   // 添・踊・仲・留（4）＋日ごと
+      const all=srcList(m), srcs=S.ids.map(id=>all.find(s=>s.id===id)).filter(Boolean);
+      const own=(()=>{ const b=RC.bun&&RC.bun[no]; if(!b||!b.days) return null; const o={}; b.days.forEach(d=>o[d.day]={sm:N(d.be), alc:N(d.alc)}); return o; })();
+      let html='';
+      const nRows=srcs.length*S.f.length;
+      const lead=`<td class="n cmp-n" rowspan="${nRows}"><b>比較</b><button type="button" class="cmp-close" data-cmpx="${ex(no)}" aria-label="比較を閉じる">× 閉じる</button><button type="button" class="cmp-edit" data-cmpno="${ex(no)}">選び直す</button><small>留＝1日目</small></td>`;
+      srcs.forEach((s,si)=>{
+        const o=series(s)||{}, mt=meterDays(o);
+        S.f.forEach((k,fi)=>{
+          const lb=FLD.find(z=>z[0]===k)[1];
+          html+=`<tr class="cmp-tr${si%2?' cmp-alt':''}${fi===0?' cmp-top':''}">${(si===0&&fi===0)?lead:''}<td class="f cmp-f" title="${ex(s.lab+' '+s.liq)}">${fi===0?`<b class="cmp-lb">${ex(s.lab)}</b>`:''}${ex(lb)}</td>`+cells.map((td,ci)=>{
+            const i=Number(td.dataset.i); if(!(i>=1)||ci<4) return `<td class="cmp-c"></td>`;
+            const v=o[i]?o[i][k]:null; const t=k==='sm'?fSm(v,mt[i]):fN(k,v);
+            return `<td class="cmp-c${td.className.indexOf('today')>=0?' cmp-td':''}">${t}</td>`; }).join('')+`</tr>`;
+        });
+        if(si===0 && own){   /* いちばん上に選んだものとの差を今年のマスに */
+          const omt=meterDays(own);
+          ['sm','alc'].forEach(k=>{ if(S.f.indexOf(k)<0) return; const tr=rowOf(k==='sm'?'Be/度':'alc'); if(!tr) return;
+            tr.querySelectorAll('td[data-i]').forEach(td=>{ const i=Number(td.dataset.i); if(!(i>=2)) return; const a=own[i], b=o[i]; if(!a||!b||a[k]==null||b[k]==null) return;
+              const d=k==='sm'?smv(a.sm,omt[i])-smv(b.sm,mt[i]):a.alc-b.alc; if(Math.abs(d)<0.05) return;
+              td.insertAdjacentHTML('beforeend',`<span class="cmp-df ${d>0?'up':'dn'}">${d>0?'+':''}${d.toFixed(1)}</span>`); }); });
+        }
+      });
+      top.insertAdjacentHTML('beforebegin', html);
+    });
+  }
+  function btn(top, no){
+    const tn=top.querySelector('td.n'); if(!tn||tn.querySelector('.kg-cmp')) return;
+    const ref=tn.querySelector('.sto-b')||tn.querySelector('.kg-info'); if(!ref) return;
+    (ref.closest('.sto-pr')||ref).insertAdjacentHTML('afterend',`<button type="button" class="kg-cmp${selOf(no)?' on':''}" data-cmpno="${ex(no)}" aria-label="順号${ex(no)}を比べる">比較</button>`);
+  }
+  window.cmpPaint=paint;
+  document.addEventListener('click', e=>{
+    const b=e.target.closest&&e.target.closest('.kg-cmp,.cmp-edit,.cmp-close'); if(!b) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if(b.dataset.cmpx){ delete C.sel[String(b.dataset.cmpx)]; keep(); paint(); return; }
+    open(b.dataset.cmpno);
+  }, true);
+  if(typeof window.ydPaint==='function'){ const p0=window.ydPaint; window.ydPaint=function(){ const r=p0.apply(this, arguments); try{ paint(); }catch(e){ console.log('cmpPaint',e); } return r; }; }
+  let tm=0; const soon=()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ const box=document.querySelector('.kg-home'); if(!box) return;
+    const lack=[...box.querySelectorAll('.kg-t tr.top[data-kg]')].some(t=>!t.querySelector('.kg-cmp') || (selOf(t.dataset.kg) && !(t.previousElementSibling&&t.previousElementSibling.classList.contains('cmp-tr'))));
+    if(lack){ need(); paint(); } }catch(e){} }, 300); };
+  const app=document.getElementById('app'); if(app) new MutationObserver(soon).observe(app,{childList:true,subtree:true});
+
+  const st=document.createElement('style'); st.textContent=`
+.kg-t td.n .kg-cmp{display:block;margin:4px auto 0;width:64px;height:28px;border-radius:14px;border:0;background:#6b4fa0;color:#fff;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+.kg-t td.n .kg-cmp.on{box-shadow:0 0 0 3px #f1b400}
+.kg-t tr.cmp-tr td{background:#f3eefb!important;color:#4b2f81;font-size:12px;height:20px}
+.kg-t tr.cmp-tr.cmp-alt td{background:#ebe3f7!important}
+.kg-t tr.cmp-tr td.cmp-f{text-align:left;white-space:nowrap}
+.kg-t tr.cmp-tr.cmp-top td{border-top:2px solid #6b4fa0}
+.kg-t td.cmp-f .cmp-lb{display:block;font-size:9.5px;line-height:10px;color:#6b4fa0}
+.kg-t td.cmp-n small{display:block;font-size:10px;color:#6b4fa0;margin-top:2px}
+.kg-t td.cmp-n{vertical-align:top;text-align:center}
+.cmp-close,.cmp-edit{display:block;margin:3px auto;border:0;border-radius:6px;background:#fff;color:#4b2f81;font-weight:700;cursor:pointer;font-family:inherit;min-width:40px;min-height:28px;font-size:12px}
+.kg-t tr.cmp-tr td.cmp-td{outline:2px solid #f1b400;outline-offset:-2px}
+.cmp-df{display:block;font-size:9.5px;line-height:10px;font-weight:700;color:#b0302a}
+.cmp-df.dn{color:#2a5fb0}
+.cmp-mask{align-items:center}
+.cmp-pn{background:#fff;border-radius:14px;width:calc(100% - 20px);max-width:420px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.cmp-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#6b4fa0;color:#fff;font-size:15px}
+.cmp-x{background:none;border:0;color:#fff;font-size:24px;min-width:44px;min-height:36px;cursor:pointer}
+.cmp-sc{overflow:auto;padding:4px 14px 10px}
+.cmp-g{font-size:11.5px;color:#888;margin:10px 0 2px}
+.cmp-e{font-size:12px;color:#aaa;padding:4px 2px}
+.cmp-o,.cmp-fl{display:flex;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
+.cmp-o input,.cmp-fl input{width:20px;height:20px}
+.cmp-fs{display:grid;grid-template-columns:1fr 1fr}
+.cmp-d summary{font-size:12.5px;color:#4b2f81;padding:8px 2px;cursor:pointer}
+.cmp-b{display:flex;gap:10px;justify-content:space-between;padding:10px 14px;border-top:1px solid #eee}
+.cmp-b button{border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.cmp-clr{background:#eee;color:#555}.cmp-ok{background:#6b4fa0;color:#fff}
+`; document.head.appendChild(st);
+  setTimeout(()=>{ need(); paint(); }, 2500);
+})();
+</script>
+<!-- /cmp1216 -->
 </body>
 </html>
