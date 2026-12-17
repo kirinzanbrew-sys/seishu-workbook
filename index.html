@@ -190,6 +190,52 @@ window.onerror=function(m,s,l,c){
   return false;
 };
 </script>
+<!-- authtk1217 -->
+<script>
+/* ================= 🔒 ログイン確認（2026-12-17） =================
+   泰広さん指示（漆原常務のセキュリティ投稿をうけて点検）：
+   醸造記録 R8BY（REC_URL）・製造ツール 共有データ（SHARED_URL）・製造部 やることリスト（TODO_URL）の窓口が
+   ログインを確かめずに読み書きしていたので、窓口側でログインの合言葉（token）を確かめるようにした。
+   画面側は、この3つへの送信に自動で token（_tk）を付けるだけ。どの画面の送り方でも付くように fetch に割り込む。
+   ・窓口が「not_login」を返したら、ログインし直しの案内を出す（送信待ちは消さずに残る）。
+   ・画面を消すときのビーコン送信（beaconAll）は、その場で _tk を付けている。
+   控え：_src_authtk1217.js
+   ============================================================================ */
+(function(){
+  if(typeof window.fetch!=='function' || window.fetch._authtk) return;
+  const f0=window.fetch;
+  function urls(){ const a=[]; try{ if(REC_URL) a.push(REC_URL); }catch(e){} try{ if(SHARED_URL) a.push(SHARED_URL); }catch(e){} try{ if(TODO_URL) a.push(TODO_URL); }catch(e){} return a; }
+  function tk(){ try{ return (ST && ST.token) || ''; }catch(e){ return ''; } }
+  window.authTk=tk;
+  let shownAt=0;
+  function notice(){
+    if(Date.now()-shownAt<60000) return; shownAt=Date.now();
+    const t='ログインの確認ができませんでした。右上の名前 → ログアウトして、もう一度ログインしてください（入力した値は消えずに送信待ちに残っています）。';
+    try{ if(typeof rcToast==='function'){ rcToast(t,true,12000); return; } }catch(e){}
+    try{ let el=document.getElementById('authTkMsg'); if(!el){ el=document.createElement('div'); el.id='authTkMsg';
+        el.style.cssText='position:fixed;left:8px;right:8px;bottom:12px;z-index:99999;background:#b3261e;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.5';
+        el.onclick=()=>el.remove(); document.body.appendChild(el); }
+      el.textContent=t; setTimeout(()=>{ try{ el.remove(); }catch(e){} },12000); }catch(e){}
+  }
+  const wrapped=function(input, init){
+    try{
+      const u=String(typeof input==='string'?input:(input&&input.url)||'');
+      const L=urls();
+      if(L.length && L.some(x=>u.indexOf(x)===0) && init && typeof init.body==='string' && String(init.method||'').toUpperCase()==='POST'){
+        const t=tk();
+        if(t){ const b=JSON.parse(init.body); if(b && typeof b==='object' && !Array.isArray(b) && !b._tk){ b._tk=t; init=Object.assign({},init,{body:JSON.stringify(b)}); } }
+        const p=f0.call(window, input, init);
+        p.then(r=>{ try{ r.clone().text().then(x=>{ if(x && x.length<2000 && x.indexOf('not_login')>=0) notice(); }).catch(()=>{}); }catch(e){} }).catch(()=>{});
+        return p;
+      }
+    }catch(e){}
+    return f0.apply(window, arguments);
+  };
+  wrapped._authtk=true;
+  window.fetch=wrapped;
+})();
+</script>
+<!-- /authtk1217 -->
 <script>
 /* 問題データはサーバーから配信されます（ログイン成功時） */
 let COURSES=[], TABLES={}, QUESTIONS=[];
@@ -9810,6 +9856,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-17-1','🔒','ログイン','醸造記録（麹・酒母・仕込み・分析など）・連絡先や資材などの共有データ・やることリストへ送るときに、ログインしている人かどうかを窓口で確かめるようにしました（社外から読み書きされないように）。使い方は変わりません。「ログインし直して」の案内が出たら、右上の名前 → ログアウト → もう一度ログインしてください（入力した値は消えずに残ります）。'],
   ['2026-12-16-6','🗂️','仕込み計画','造りexの仕込計画表（r8by.xls）・仕込み配合・洗米予定表を書き出すと、会社PCの同期が自動で 醪管理・麹管理の仕込マスタ（日程・記号・kg・アル添・洗米日）と 各種予定の「仕込み計画」を新しくするようにしました。これで資材の添加アルコールの予定も最後の順号まで出ます。直した内容・要確認は 醪管理R8BY の「計画の反映」「洗米予定の反映」シートに残ります。'],
   ['2026-12-16-5','🧰','資材','資材 › アルコールの「入荷予定」の便を押すと、日付・発注先（発注済なら日付・数量）を直せるほか、「この便を消す」で消せるようにしました（2回押して確定）。消した便は便のボタンの下の「消した便：○/○ を戻す」で戻せます。'],
   ['2026-12-16-4','🧰','資材','資材 › アルコールの「入荷予定」で、来年度の同じ便がもう1組並んでいたのをやめ、今年度の便だけにしました。アルコールタンクの画面で「受入」を入れた便（例：10/27）は、自動で「入荷済」と出るようにしました。'],
@@ -15642,10 +15689,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   function beaconAll(){
     if(!navigator.sendBeacon) return; const q=recQ(); if(!q.length) return; const now=Date.now(); let ch=false;
     if(BS.ok && !BS.off){ const L=q.filter(it=>IDEMP.test(String((it.body||{}).action||'')) && !(it.bk && now-it.bk<10000));
-      if(L.length>=2){ try{ const blob=new Blob([JSON.stringify({user:rcUser(), device:dev(), via:'beacon', action:'rec_put_many', items:L.slice(0,60).map(it=>it.body)})],{type:'text/plain;charset=utf-8'});
+      if(L.length>=2){ try{ const blob=new Blob([JSON.stringify({user:rcUser(), device:dev(), via:'beacon', _tk:(window.authTk?window.authTk():''), action:'rec_put_many', items:L.slice(0,60).map(it=>it.body)})],{type:'text/plain;charset=utf-8'});
           if(navigator.sendBeacon(REC_URL, blob)){ L.slice(0,60).forEach(it=>{ it.bk=now; }); lsSet('rec.q',q); return; } }catch(e){} } }
     q.forEach(it=>{ const b=it.body||{}; if(!IDEMP.test(String(b.action||''))) return; if(it.bk && now-it.bk<10000) return;
-      try{ const blob=new Blob([JSON.stringify(Object.assign({user:rcUser(), device:dev(), via:'beacon'}, b))],{type:'text/plain;charset=utf-8'});
+      try{ const blob=new Blob([JSON.stringify(Object.assign({user:rcUser(), device:dev(), via:'beacon', _tk:(window.authTk?window.authTk():'')}, b))],{type:'text/plain;charset=utf-8'});
         if(navigator.sendBeacon(REC_URL, blob)){ it.bk=now; ch=true; } }catch(e){} });
     if(ch) lsSet('rec.q',q);
   }
