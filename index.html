@@ -9856,6 +9856,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-17-8','📅','日付の色','🍶仕込み・🧫酒母の分析表の日付に色を付けました。土曜＝水色、日曜＝赤、祝日＝赤＋小さな「祝」の札です。会社の休み（営業カレンダーの休日）は日付のマスを薄いピンクにしました。出勤表などほかの画面の土日の色も同じ色にそろえました。'],
   ['2026-12-17-7','🔥','済の窓','🧴濾過調合・🔥火入の「済」のタンクの札を押すと、尺・数量・温度（火入のみ）・分析値の欄が一番上に出るようにしました（タンクや順号を選ぶ所は出ません）。火入にも「尺」の欄を足し、尺を入れると数量が自動で入ります。'],
   ['2026-12-17-6','🧴','濾過調合','🧴濾過調合の「済」の段も、🔥火入と同じタンクの札にしました（濾過で入れたタンクを大きく、中の仕込順号は下に小さく）。要注意・予定・もうすぐ上槽は今までどおり仕込順号の札です。'],
   ['2026-12-17-5','🧴','濾過調合','濾過のときに調合もするので、濾過・火入の上のアイコンを「🧴濾過調合 › 🔥火入」にしました（⚗️調合のアイコンはなくしました）。濾過調合の中身は今までの濾過と同じです。'],
@@ -25419,5 +25420,81 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 })();
 </script>
 <!-- /hidone1217 -->
+<!-- wdcol1217 -->
+<script>
+/* ================= 📅 日付の色（土＝水色・日＝赤・祝＝赤＋「祝」）2026-12-17 泰広さん指示 =================
+   「分析表などの日付の色を変更。土曜を水色、日曜を赤、祝日は？」→ 見本（製造ツール_日付の色_土日祝_見本.html）から
+   案B（祝日＝赤＋小さな「祝」の札）・文字だけ・国民の祝日 に決定
+   ・🍶仕込み／🧫酒母などの分析表（kgBox の表 .kg-t）の「日付」の行（tr.dt）の td に wd-sat／wd-sun／wd-hol を付ける
+     日付＝その日の記録の date、無ければ r.start＋(i−1)。仕込み時の列（td.st、添・踊・仲の日付）も r.set の date で付ける
+     td の中身は変えない（class だけ。上槽後の重ねる箱などはそのまま）
+   ・国民の祝日は jpHol(日付) で計算（振替休日・国民の休日・春分/秋分の式・2020/2021の移動を含む）。会社休日は使わない
+   ・会社休日（出勤表ブックの「休日」シート＝MFG.shukkin.holidays）は日付の行だけ薄いピンク（#f6dede）の地色 wd-kh（2026-12-17 追加。見本 製造ツール_会社休日の地色_見本.html の案1・日付の行だけ）。きょう（黄色）・上槽日のマスは今の色を優先
+   ・ほかの画面で前から土日の色がある所（出勤表の月の表・流雪溝・予定・米の日付の帯など）は色だけ 土＝#1e9bd7・日＝#d32f2f にそろえる
+   ・サーバーの変更なし
+   控え：seishu-workbook_github\_src_wdcol1217.js、差し込み _曜日の色_20261217.py */
+const WDC={sat:'#1e9bd7',sun:'#d32f2f',kh:'#f6dede'};
+function wdKH(){ try{ return new Set((MFG&&MFG.shukkin&&MFG.shukkin.holidays)||[]); }catch(e){ return new Set(); } }
+function jpHol(ds){
+  if(!ds||ds.length<10) return '';
+  const y=+ds.slice(0,4), m=+ds.slice(5,7), d=+ds.slice(8,10);
+  const base=(yy,mm,dd)=>{
+    const dt=new Date(yy,mm-1,dd), w=dt.getDay(), nth=Math.floor((dd-1)/7)+1, k=mm*100+dd;
+    if(yy===2020){ if(k===723) return '海の日'; if(k===724) return 'スポーツの日'; if(k===810) return '山の日'; if(mm===7&&w===1&&nth===3) return ''; if(k===811) return ''; if(mm===10&&w===1&&nth===2) return ''; }
+    if(yy===2021){ if(k===722) return '海の日'; if(k===723) return 'スポーツの日'; if(k===808) return '山の日'; if(mm===7&&w===1&&nth===3) return ''; if(k===811) return ''; if(mm===10&&w===1&&nth===2) return ''; }
+    const ex={101:'元日',211:'建国記念の日',223:'天皇誕生日',429:'昭和の日',503:'憲法記念日',504:'みどりの日',505:'こどもの日',811:'山の日',1103:'文化の日',1123:'勤労感謝の日'};
+    if(ex[k]&&!(k===223&&yy<2020)) return ex[k];
+    if(w===1){ if(mm===1&&nth===2) return '成人の日'; if(mm===7&&nth===3) return '海の日'; if(mm===9&&nth===3) return '敬老の日'; if(mm===10&&nth===2) return 'スポーツの日'; }
+    const t=yy-1980;
+    if(mm===3&&dd===Math.floor(20.8431+0.242194*t-Math.floor(t/4))) return '春分の日';
+    if(mm===9&&dd===Math.floor(23.2488+0.242194*t-Math.floor(t/4))) return '秋分の日';
+    return '';
+  };
+  const b=base(y,m,d); if(b) return b;
+  const dt=new Date(y,m-1,d), sh=n=>{ const x=new Date(y,m-1,d+n); return [x.getFullYear(),x.getMonth()+1,x.getDate(),x.getDay()]; };
+  // 振替休日：日曜の祝日から続く祝日の次の日
+  for(let n=1;n<=3;n++){ const [a,bm,c,w]=sh(-n); if(!base(a,bm,c)) break; if(w===0) return '振替休日'; }
+  // 国民の休日：前後が祝日の平日
+  if(dt.getDay()!==0){ const p=sh(-1), q=sh(1); if(base(p[0],p[1],p[2])&&base(q[0],q[1],q[2])) return '国民の休日'; }
+  return '';
+}
+function wdCls(ds){ if(!ds||!/^\d{4}-\d{2}-\d{2}/.test(ds)) return ''; if(jpHol(ds)) return 'wd-hol'; const w=new Date(ds.slice(0,10)+'T00:00:00').getDay(); return w===0?'wd-sun':w===6?'wd-sat':''; }
+function wdPaint(box, rows){
+  if(!box||!rows||!rows.length) return;
+  const by={}; rows.forEach(r=>{ if(r&&r.no!=null) by[String(r.no)]=r; });
+  const KH=wdKH();
+  box.querySelectorAll('table.kg-t tbody tr.dt').forEach(tr=>{
+    const r=by[tr.getAttribute('data-kg')]; if(!r) return;
+    const dd={}; (r.days||[]).forEach(d=>{ if(d&&d.day!=null) dd[d.day]=d; });
+    tr.querySelectorAll('td[data-i]').forEach(td=>{
+      const i=+td.getAttribute('data-i'), d=dd[i];
+      let ds=(d&&d.date)?String(d.date):(r.start?dadd(r.start,i-1):'');
+      td.classList.remove('wd-sat','wd-sun','wd-hol','wd-kh');
+      if(!td.textContent.trim()) return;
+      const c=wdCls(ds); if(c){ td.classList.add(c); if(c==='wd-hol') td.title=jpHol(ds); }
+      if(ds&&KH.has(ds.slice(0,10))) td.classList.add('wd-kh');
+    });
+    // 仕込み時の列（添・踊・仲…の日付）
+    const st=[...tr.querySelectorAll('td.st')];
+    if(st.length&&typeof KG_STG!=='undefined'){ const ks=KG_STG.slice(0,-1).map(x=>x[0]);
+      st.forEach((td,ci)=>{ const o=(r.set||{})[ks[ci]]||{}; td.classList.remove('wd-sat','wd-sun','wd-hol','wd-kh'); const c=o.date?wdCls(String(o.date)):''; if(c){ td.classList.add(c); if(c==='wd-hol') td.title=jpHol(String(o.date)); } if(o.date&&KH.has(String(o.date).slice(0,10))) td.classList.add('wd-kh'); }); }
+  });
+}
+(function(){
+  const o=window.kgBox; if(typeof o!=='function') return;
+  window.kgBox=function(box, fields, rows){ const r=o.apply(this, arguments); try{ wdPaint(box, rows); }catch(e){ console.log('wdPaint',e); } return r; };
+  const s=document.createElement('style');
+  s.textContent=`
+.kg-t tr.dt td.wd-sat,.kg-t tr.dt td.wd-sat *{color:${WDC.sat}!important;font-weight:700}
+.kg-t tr.dt td.wd-sun,.kg-t tr.dt td.wd-sun *{color:${WDC.sun}!important;font-weight:700}
+.kg-t tr.dt td.wd-hol,.kg-t tr.dt td.wd-hol *{color:${WDC.sun}!important;font-weight:700}
+.kg-t tr.dt td.wd-hol:not(:has(div,input,button,select))::after{content:"祝";display:inline-block;margin-left:2px;font-size:8.5px;line-height:1;padding:1px 2px;border-radius:3px;background:${WDC.sun};color:#fff;font-weight:700;vertical-align:1px}
+.kg-t tr.dt td.wd-kh:not(.tday):not(.jo){background:${WDC.kh}}
+.ts1 td.sat,.ryu-t td.sat,.yk-day .h small.sat,.gr-ds button.sat,.sn tr.sat td.dt,.rc-dstrip .sat span{color:${WDC.sat}!important}
+.ts1 td.sun,.ryu-t td.sun,.yk-day .h small.sun,.gr-ds button.sun,.sn tr.sun td.dt,.rc-dstrip .sun span{color:${WDC.sun}!important}`;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- /wdcol1217 -->
 </body>
 </html>
