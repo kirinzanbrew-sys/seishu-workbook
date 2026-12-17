@@ -9856,6 +9856,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-17-7','🔥','済の窓','🧴濾過調合・🔥火入の「済」のタンクの札を押すと、尺・数量・温度（火入のみ）・分析値の欄が一番上に出るようにしました（タンクや順号を選ぶ所は出ません）。火入にも「尺」の欄を足し、尺を入れると数量が自動で入ります。'],
+  ['2026-12-17-6','🧴','濾過調合','🧴濾過調合の「済」の段も、🔥火入と同じタンクの札にしました（濾過で入れたタンクを大きく、中の仕込順号は下に小さく）。要注意・予定・もうすぐ上槽は今までどおり仕込順号の札です。'],
   ['2026-12-17-5','🧴','濾過調合','濾過のときに調合もするので、濾過・火入の上のアイコンを「🧴濾過調合 › 🔥火入」にしました（⚗️調合のアイコンはなくしました）。濾過調合の中身は今までの濾過と同じです。'],
   ['2026-12-17-4','🔥','火入','濾過・火入 › 🔥火入 の一覧を、仕込順号ではなく濾過後のタンクの札にしました（タンク番号を大きく、中の仕込順号は下に小さく）。注意も「⚠ 火入予定 T183 12・13・15号」とタンクごとに1つです。札を押すと、そのタンクの順号をまとめて選んだ火入の窓が開きます。火入の窓でもタンクの札を押して選べます。'],
   ['2026-12-17-3','🔒','開き直しのお願い','古い画面のままの端末だけ、ホームの「本日の予定」に「【開き直し】…閉じて開き直してください（期限12/21）」が出ます。開き直した端末（この画面）には出ません。'],
@@ -25126,7 +25128,9 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
    ・注意の札は「⚠ 火入予定 T183 12・13・15号」とタンク1本に1つ。押すと中身 →「火入の予定を入れる」でそのタンクの順号を選んだ窓
    ・札を押すと、そのタンクの順号をまとめて選んだ火入の窓
    ・火入の窓：仕込順号の並びをタンクの札に（押すと中の順号がまとめて選ばれる）。順号のボタンは隠して残す（保存などの仕組みはそのまま）
-   ・🧴濾過のタブ・📅予定のタブは変えない。サーバーの変更なし
+   ・2026-12-17 追記（泰広さん指示・見本「製造ツール_濾過調合_済をタンクで_見本.html」）：🧴濾過調合のタブも「済」の段だけ同じタンクの札に。
+     要注意・予定・もうすぐ上槽は順号の札のまま。濾過無は上槽先のタンクで「🚫 濾過無」。🧪は濾過後の分析（roan1210 と同じ決まり）。押すとそのタンクの順号の濾過調合の窓
+   ・📅予定のタブは変えない。サーバーの変更なし
    控え：seishu-workbook_github\_src_hitank1217.js */
 (function(){
   if(typeof rkDraw!=='function' || typeof rkAll!=='function') return;
@@ -25145,6 +25149,18 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       T.forEach(t=>{ if(!at[t]){ at[t]={t, nos:[], os:[]}; G.push(at[t]); } if(!at[t].nos.includes(String(n))){ at[t].nos.push(String(n)); at[t].os.push(o); } }); });
     G.forEach(g=>{ const i=g.nos.map((n,k)=>[n,g.os[k]]).sort((a,b)=>Number(a[0])-Number(b[0])); g.nos=i.map(x=>x[0]); g.os=i.map(x=>x[1]); });
     return G;
+  }
+  function htStateR(g){
+    const os=g.os, live=os.filter(o=>!o.roN);
+    if(!live.length) return {c:'hn', s:'🚫 濾過無'};
+    if(live.every(o=>o.roD)) return {c:'d', s:'済 '+rcMD(live.map(o=>o.roD).sort().pop())};
+    return {c:'g', s:'—'};
+  }
+  /* 🧪 濾過済（14日以内）で、このタンクの濾過後の分析がまだ */
+  function htAnMissR(g){
+    try{ if(!g.t||typeof rkmvFind!=='function') return false; const from=dadd(dtoday(),-14);
+      return g.os.some(o=>{ if(!o.roD||o.roN||o.roD<from) return false; const r=rkmvFind(o.m.no); const out=r?(r.j.out||[]).filter(x=>x&&rkT(x.t)===g.t):[]; if(!out.length) return false;
+        return out.some(x=>!(x.a&&csHas(x.a))); }); }catch(e){ return false; }
   }
   function htState(g){
     const os=g.os, live=os.filter(o=>!o.hiN);
@@ -25166,9 +25182,9 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
   }
   const liqOf=g=>[...new Set(g.os.map(o=>o.m.liquid||'').filter(Boolean))].join('・');
   const nosHTML=g=>`<span class="ht-nos">${g.nos.map(n=>`<i>${esc(n)}</i>`).join('')}</span>`;
-  function htTile(g){
-    const st=htState(g), an=st.c==='d'&&htAnMiss(g);
-    return `<button type="button" class="rks-t ht ${st.c}${an?' ran-w':''}" data-htnos="${g.nos.join(',')}">${an?'<span class="ran" title="火入後の分析が未入力">🧪</span>':''}
+  function htTile(g,K){
+    const isR=K==='濾過', st=isR?htStateR(g):htState(g), an=st.c==='d'&&(isR?htAnMissR(g):htAnMiss(g));
+    return `<button type="button" class="rks-t ht ${st.c}${an?' ran-w':''}" data-htnos="${g.nos.join(',')}">${an?`<span class="ran" title="${isR?'濾過後':'火入後'}の分析が未入力">🧪</span>`:''}
       ${g.t?`<span class="n"><small>T</small>${esc(g.t)}</span>`:`<span class="n un">濾過先 未定</span>`}<span class="l">${esc(liqOf(g))}</span><span class="s">${esc(st.s)}</span>${nosHTML(g)}</button>`;
   }
   function htPop(g){
@@ -25180,17 +25196,22 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
     const ps=document.querySelectorAll('.rks-pop'), p=ps[ps.length-1], go=p&&p.querySelector('[data-go]');
     if(go) go.onclick=()=>{ p.remove(); rkDialog('火入', g.nos.slice()); };
   }
-  function htList(){
+  function htList(K){
     const box=document.getElementById('rkBox'); if(!box) return;
     const by={}; rkAll().forEach(o=>by[String(o.m.no)]=o);
     const warnG=[];
-    box.querySelectorAll('.rks-tiles').forEach(grid=>{
+    let grids=[...box.querySelectorAll('.rks-tiles')];
+    if(K==='濾過'){ grids=grids.filter(g=>{ const h=g.previousElementSibling; return h&&h.classList.contains('shk-sec')&&/^済/.test(h.textContent.trim()); }); }
+    grids.forEach(grid=>{
       const nos=[...grid.querySelectorAll('.rks-t[data-no]')].map(b=>String(b.dataset.no)); if(!nos.length) return;
       const G=htGroups(nos, by);
-      grid.classList.add('ht-g'); grid.innerHTML=G.map(htTile).join('');
-      grid.querySelectorAll('[data-htnos]').forEach((b,i)=>b.onclick=()=>rkDialog('火入', G[i].nos.slice()));
-      G.forEach(g=>{ if(htState(g).c==='w') warnG.push(g); });
+      grid.classList.add('ht-g'); grid.innerHTML=G.map(g=>htTile(g,K)).join('');
+      grid.querySelectorAll('[data-htnos]').forEach((b,i)=>b.onclick=()=>{ const g=G[i], c=(K==='濾過'?htStateR(g):htState(g)).c;
+        window.HT_DONE=(c==='d')?{K, t:g.t, nos:g.nos.slice(), liq:liqOf(g), at:Date.now()}:null;   /* 2026-12-17 済の札 → 済の窓（hidone1217） */
+        rkDialog(K, g.nos.slice()); });
+      if(K==='火入') G.forEach(g=>{ if(htState(g).c==='w') warnG.push(g); });
     });
+    if(K!=='火入') return;
     /* 注意の札：タンク1本に1つ */
     const al=box.querySelector('.rks-al');
     if(al){ if(!warnG.length) al.remove();
@@ -25198,7 +25219,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
         al.querySelectorAll('[data-htal]').forEach(b=>b.onclick=()=>htPop(warnG[+b.dataset.htal])); } }
   }
   const _htDraw0=rkDraw;
-  rkDraw=function(){ _htDraw0.apply(this,arguments); try{ if(RK_TAB==='火入') htList(); }catch(e){} };
+  rkDraw=function(){ _htDraw0.apply(this,arguments); try{ if(RK_TAB==='火入'||RK_TAB==='濾過') htList(RK_TAB); }catch(e){} };
 
   /* 火入の窓：仕込順号をタンクの札で選ぶ */
   function htDlg(d){
@@ -25264,5 +25285,139 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 })();
 </script>
 <!-- /rocho1217 -->
+<!-- hidone1217 -->
+<script>
+/* ================= 済の札を押したときの窓（2026-12-17 泰広さん指示） =================
+   見本：Claude outputs/製造ツール_済の窓_見本.html（会話で送付）→ この形で決定
+   ・🧴濾過調合／🔥火入 の「済」のタンクの札（hitank1217）を押したときだけ（window.HT_DONE）。要注意・予定の札・「＋ 予定・記録を入れる」の窓は今のまま
+   ・見出し「🧴 T183 濾過調合 済 12/12」＋液種・順号の小札
+   ・🧴濾過調合：表は 濾過後の尺／数量（尺から早見表で自動）／🧪分析 だけ。元タンクの行・全量→・＋移送先・＋元タンク・合計・見込み尺・見込み・残り は出さない（保存されている内訳はそのまま）。
+     押したタンクの列を左に。予定日・期限の欄は隠す。済んだ日（取消）・担当・炭・メモ・消す は下に今のまま。🚫濾過無のボタンも出さない
+   ・🔥火入：上に表（列＝タンク）：尺〔新〕→ 数量（自動。直接入れても可）／温度／火入前・🧪分析（hian1210 の表を上へ移す）→ 保存。
+     タンクの札・仕込順号・火入無・予定日 は隠す。タンクの欄が空なら押した札のタンクを入れる。済んだ日・担当・メモ・消す は下に今のまま
+     尺の保存：表「醪作業」 name＝火入尺（no＝順号を・で、tank、date＝済んだ日、memo＝JSON {v:1,nos,mm:{T:尺}}）。火入の「保存」と一緒に。サーバーの変更なし
+   控え：seishu-workbook_github\_src_hidone1217.js */
+(function(){
+  const HM_REC='火入尺';
+  const hmItems=()=>(MW.items||[]).filter(x=>!x.deleted&&x.name===HM_REC).sort((a,b)=>String(a.upd||a.at||'').localeCompare(String(b.upd||b.at||'')));
+  function hmFind(no){ const L=hmItems(); for(let i=L.length-1;i>=0;i--){ const j=ydJ(L[i]); if(j&&(j.nos||[]).map(String).includes(String(no))) return {it:L[i], j}; } return null; }
+  const tks=v=>[...new Set(String(v||'').split(/[・,、\s\/]+/).map(rkT).filter(t=>/^\d+$/.test(t)))];
+  function headDone(d, H, K, dt){
+    const hd=d.querySelector('.rk-hd'); if(!hd) return;
+    const x=hd.querySelector('.x');
+    hd.innerHTML=`${K==='濾過'?'🧴':'🔥'} ${H.t?'T'+esc(H.t)+' ':''}${K==='濾過'?'濾過調合':'火入'}${dt?`<span class="hd-st">済 ${rcMD(dt)}</span>`:''}`;
+    if(x) hd.appendChild(x);
+    hd.insertAdjacentHTML('afterend',`<div class="hd-sub">${esc(H.liq||'')}　${H.nos.map(n=>`<i>${esc(n)}</i>`).join('')}号</div>`);
+  }
+  const rowOf=el=>el&&el.closest('.rk-f');
+
+  /* ---------- 🧴 濾過調合 ---------- */
+  function roDone(d, H){
+    d.classList.add('hd-done','hd-ro');
+    const dt=H.nos.map(n=>{ const r=rkRow('濾過',n); return r&&r.date||''; }).filter(Boolean).sort().pop()||'';
+    headDone(d,H,'濾過',dt);
+    [d.querySelector('#rkPlan'), ].forEach(e=>{ const r=rowOf(e); if(r) r.style.display='none'; });
+    const lim=d.querySelector('#rkLim'); if(lim) lim.style.display='none';
+    const box=d.querySelector('#rkmvBox'); if(!box) return;
+    let busy=false;
+    const fix=()=>{ if(busy) return; busy=true; try{
+      const tb=box.querySelector('table.ch2'); if(!tb||tb.dataset.hd) return; tb.dataset.hd='1';
+      const rows=[...tb.rows]; const hr=rows[0]; if(!hr) return;
+      /* 見出し：上槽タンク・いま → 空1つ、→T○ → T○、残り → なし */
+      const ths=[...hr.cells]; const nD=ths.length-3; if(nD<1) return;
+      ths[0].colSpan=2; ths[0].textContent=''; ths[1].remove(); ths[ths.length-1].remove();
+      const T=ths.slice(2,2+nD).map(th=>{ const m=th.textContent.match(/T\s*(\d+)/); return m?m[1]:''; });
+      ths.slice(2,2+nD).forEach((th,i)=>{ th.innerHTML=`<b>T${esc(T[i])}</b>`; });
+      let act=null;
+      rows.slice(1).forEach(tr=>{
+        if(tr.classList.contains('act')||tr.classList.contains('ana')){ if(tr.classList.contains('act')) act=tr; const c=tr.cells; c[c.length-1].remove(); }
+        else tr.style.display='none';
+      });
+      if(act){ const k=act.cells[0]; if(k) k.textContent='濾過後の尺';
+        const q=document.createElement('tr'); q.className='sum hd-q'; q.innerHTML=`<td class="k" colspan="2">数量</td>`;
+        [...act.cells].slice(1).forEach((td,i)=>{ const sm=td.querySelector('small'); const L=sm?(sm.textContent.match(/^([\d,]+)L/)||[])[1]:''; if(sm) sm.remove();
+          q.insertAdjacentHTML('beforeend',`<td class="hd-auto">${L?L+' ℓ':'—'}<small>尺から自動</small></td>`); });
+        act.after(q); }
+      /* 押したタンクの列を左に */
+      const ix=T.indexOf(String(H.t));
+      if(ix>0) [...tb.rows].forEach(tr=>{ const c=[...tr.cells]; const base=c.length-nD; if(base<0) return; const cell=c[base+ix], first=c[base]; if(cell&&first) tr.insertBefore(cell, first); });
+    }catch(e){} finally{ busy=false; } };
+    new MutationObserver(()=>fix()).observe(box,{childList:true}); fix();
+    /* 尺を打つと数量も（表を描き直さない間は小さい字から） */
+    box.addEventListener('input',e=>{ const i=e.target; if(!i.dataset||i.dataset.ract===undefined) return; try{
+      const tb=box.querySelector('table.ch2'); const td=i.closest('td'); const ci=[...td.parentNode.cells].indexOf(td); const t=(tb.rows[0].cells[ci]||{}).textContent.replace(/\D/g,'');
+      const q=tb.querySelector('tr.hd-q'); const L=t?rkVol(t,i.value):null; if(q&&q.cells[ci]) q.cells[ci].innerHTML=`${L!==null?rkL0(L)+' ℓ':'—'}<small>尺から自動</small>`; }catch(_){} });
+  }
+
+  /* ---------- 🔥 火入 ---------- */
+  function hiDone(d, H){
+    d.classList.add('hd-done','hd-hi');
+    const dt=(d.querySelector('#rkDate')||{}).value||'';
+    headDone(d,H,'火入',dt);
+    const tankI=d.querySelector('#rkTank'), qtyI=d.querySelector('#rkQty'), numI=d.querySelector('#rkNum'), save=d.querySelector('#rkSave');
+    if(!tankI||!qtyI||!numI||!save) return;
+    if(!tks(tankI.value).length && H.t){ tankI.value=H.t; tankI.dispatchEvent(new Event('input')); }
+    ['#rkPlan','#rkTank','#rkQty','#rkNum'].forEach(s=>{ const r=rowOf(d.querySelector(s)); if(r) r.style.display='none'; });
+    const lim=d.querySelector('#rkLim'); if(lim) lim.style.display='none';
+    const rec=hmFind(H.nos[0]); const MM=Object.assign({}, rec&&rec.j.mm||{});
+    const top=document.createElement('div'); top.className='hd-top';
+    const anchor=d.querySelector('.hd-sub')||d.querySelector('.rk-hd'); anchor.after(top);
+    const hian=d.querySelector('.hian-box');
+    let qtyTouched=false;
+    function draw(){
+      const T=tks(tankI.value); if(!T.length) T.push(H.t||'');
+      top.innerHTML=`<div class="ch2-wrap"><table class="ch2 hd-tb"><tr><th class="l"></th>${T.map(t=>`<th><b>T${esc(t)}</b></th>`).join('')}</tr>
+        <tr class="sum"><td class="k">尺</td>${T.map(t=>`<td><input class="in" inputmode="numeric" data-hdmm="${esc(t)}" value="${esc(MM[t]||'')}"></td>`).join('')}</tr>
+        <tr class="sum"><td class="k">数量</td><td colspan="${T.length}" class="hd-auto"><input class="in" inputmode="decimal" data-hdq value="${esc(qtyI.value||'')}"> ℓ<small>尺から自動（直接入れても可）</small></td></tr>
+        <tr class="sum"><td class="k">温度</td><td colspan="${T.length}"><input class="in" inputmode="decimal" data-hdt value="${esc(numI.value||'')}"> ℃</td></tr></table></div>`;
+      top.querySelectorAll('[data-hdmm]').forEach(i=>i.oninput=()=>{ MM[i.dataset.hdmm]=i.value.trim(); if(!MM[i.dataset.hdmm]) delete MM[i.dataset.hdmm];
+        const L=T.reduce((a,t)=>{ const v=MM[t]?rkVol(t,MM[t]):null; return v===null?a:(a===null?0:a)+v; },null);
+        if(L!==null){ qtyI.value=String(Math.round(L)); const q=top.querySelector('[data-hdq]'); if(q) q.value=qtyI.value; } });
+      const q=top.querySelector('[data-hdq]'); q.oninput=()=>{ qtyI.value=q.value.trim(); };
+      const tt=top.querySelector('[data-hdt]'); tt.oninput=()=>{ numI.value=tt.value.trim(); };
+      if(hian) top.appendChild(hian);
+      const sv=document.createElement('div'); sv.className='rk-svr'; sv.appendChild(save); top.appendChild(sv);
+      top.insertAdjacentHTML('beforeend','<div class="hd-low"></div>');
+    }
+    draw();
+    /* 尺の保存（火入の保存と一緒に） */
+    d.addEventListener('click',async e=>{ const btn=e.target.closest&&e.target.closest('#rkSave'); if(!btn) return;
+      const ic=d.querySelector('.hn-ic'); if(ic&&ic.classList.contains('on')) return;
+      const plan=(d.querySelector('#rkPlan')||{}).value, date=(d.querySelector('#rkDate')||{}).value; if(!plan&&!date) return;
+      const T=tks(tankI.value), mm={}; T.forEach(t=>{ if(MM[t]) mm[t]=MM[t]; });
+      if(!Object.keys(mm).length&&!rec) return;
+      const it={ id:rec?rec.it.id:'', name:HM_REC, kind:'', no:H.nos.join('・'), liquid:H.liq||'', tank:T.join('・'), plan:'', date:date||'', memo:JSON.stringify({v:1, nos:H.nos, mm}) };
+      try{ mwKeep(await mwApi({action:'save', item:it})); }catch(err){ rcToast('火入の尺を保存できませんでした：'+String(err.message||err),true,8000); }
+    },true);
+  }
+
+  function enh(d){
+    const H=window.HT_DONE; if(!H||d.dataset.hdone) return;
+    const hd=d.querySelector('.rk-hd'); if(!hd) return;
+    const isR=/濾過/.test(hd.textContent), isH=/火入/.test(hd.textContent);
+    if(!(H.K==='濾過'&&isR) && !(H.K==='火入'&&isH)) return;
+    window.HT_DONE=null; d.dataset.hdone='1';
+    if(H.K==='濾過') roDone(d,H); else hiDone(d,H);
+  }
+  /* 火入の窓は hinashi・hian・hitank の後に（setTimeout を重ねる）。濾過の窓は読み込みを待ってから出る */
+  new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1&&n.classList&&n.classList.contains('rk-dlg')) setTimeout(()=>setTimeout(()=>{ try{ enh(n); }catch(e){} },0),0); })); }).observe(document.body,{childList:true});
+  /* 済の札以外から開いたら印を消す（古い印で次の窓が変わらないように） */
+  setInterval(()=>{ const H=window.HT_DONE; if(H&&Date.now()-H.at>8000) window.HT_DONE=null; },2000);
+
+  const s=document.createElement('style'); s.textContent=`
+.rk-dlg.hd-done .rk-hd{gap:6px}
+.hd-st{font-size:12px;background:#e4f2ea;color:var(--ok);border-radius:999px;padding:1px 9px;font-weight:700}
+.hd-sub{font-size:12px;color:#6b5a2a;margin:2px 0 8px}
+.hd-sub i{font-style:normal;font-size:10.5px;font-weight:700;background:#f4ecd6;border-radius:6px;padding:0 5px;margin-right:2px}
+.rk-dlg.hd-done .rn-bar,.rk-dlg.hd-ro .rk-tb2,.rk-dlg.hd-ro .rk-addp,.rk-dlg.hd-ro .ch2-pad{display:none!important}
+.rk-dlg.hd-hi .rk-lb,.rk-dlg.hd-hi .ht-chips,.rk-dlg.hd-hi .rk-nos,.rk-dlg.hd-hi .hn-note{display:none!important}
+.hd-auto{font-weight:800;color:var(--navy)}.hd-auto small{display:block;font-weight:400;color:var(--sub);font-size:10px}
+.hd-tb th b{font-size:16px;color:var(--navy)}
+.hd-top .rk-svr{text-align:right;margin:8px 0}
+.hd-low{border-top:1px dashed #cfc8b8;margin:8px 0 2px}`;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- /hidone1217 -->
 </body>
 </html>
