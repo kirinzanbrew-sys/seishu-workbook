@@ -9810,6 +9810,9 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-16-6','🗂️','仕込み計画','造りexの仕込計画表（r8by.xls）・仕込み配合・洗米予定表を書き出すと、会社PCの同期が自動で 醪管理・麹管理の仕込マスタ（日程・記号・kg・アル添・洗米日）と 各種予定の「仕込み計画」を新しくするようにしました。これで資材の添加アルコールの予定も最後の順号まで出ます。直した内容・要確認は 醪管理R8BY の「計画の反映」「洗米予定の反映」シートに残ります。'],
+  ['2026-12-16-5','🧰','資材','資材 › アルコールの「入荷予定」の便を押すと、日付・発注先（発注済なら日付・数量）を直せるほか、「この便を消す」で消せるようにしました（2回押して確定）。消した便は便のボタンの下の「消した便：○/○ を戻す」で戻せます。'],
+  ['2026-12-16-4','🧰','資材','資材 › アルコールの「入荷予定」で、来年度の同じ便がもう1組並んでいたのをやめ、今年度の便だけにしました。アルコールタンクの画面で「受入」を入れた便（例：10/27）は、自動で「入荷済」と出るようにしました。'],
   ['2026-12-16-3','📊','仕込み','🍶仕込みの表の順号の欄（ℹ・⚙ の下）に「比較」を足しました。押すと、昨年（R7BY）・一昨年（R6BY）の同じ液種や今年のほかの仕込みを選べます（いくつでも）。選んだ仕込みは、その順号の表のすぐ上に紫の行で、同じ「〇日目」の列にそろえて出ます。日本酒度とアルコールは最初からチェック、酸・アミノ酸・品温も選べます。いちばん上に選んだ仕込みとの差が今年のマスに小さく出ます（赤＝今年が上、青＝下）。'],
   ['2026-12-16-2','🎯','仕込み','🍶仕込みの上に「🎯 目標」を足しました。液種ごとに、上槽日（四段・アル添の前の醪だけ）と上槽後の 日本酒度・アルコールの目標が見られます（入力は伊藤だけ）。表の上槽日・上槽後の日のマスの下に目標が小さく出て、入った値が目標の幅なら緑、外れたら赤になります。分けた酒母の表示は「酒母 77ℓ/162」と短くしました。いちばん下の「✓ 全部届いています」は × で消せます（送信中・未送信のときはまた出ます）。'],
   ['2026-12-16-1','🍶','きき酒','きき酒の［評価］に「見本」の並びと「＋ 作成」を足しました。作成で 濾過済／濾過前 を選び（濾過済は「どの濾過」を押すと入っている仕込みが選ばれます）、どの仕込みの液種かを選んで作ると、評価の画面にお猪口の蛇の目の丸（藍＝濾過済、橙＝濾過前）で液種・仕込〇号・濾過の日が並びます。何本でも続けて作れます。丸を押すとその見本を評価できます。評価のときはほかの人の評価は出ません（自分が評価した見本に✓済）。みんなの評価は［集計］の「見本ごとのみんなの評価」で丸を押すと見られます。'],
@@ -11158,9 +11161,13 @@ const szoQ=(v,u)=>{ const n=Number(v); return v===''||v==null||isNaN(n)?'':n.toL
 /* ---- 添加アルコールの便 ---- */
 function szoAlcSlots(){
   const t=dtoday(), y=+t.slice(0,4), m=+t.slice(5,7), by=m>=7?y:y-1, out=[];
-  [by,by+1].forEach(b=>SZO_ALC_SLOTS.forEach(s=>{ const yy=+s.md.slice(0,2)>=7?b:b+1, key=`${yy}-${s.md}`;
+  /* 2026-12-16 泰広さん「入荷済のものが未と出る・ダブっている」→ ①今の酒造年度の便だけ出す（来年度の同じ便が「未」で並んでいた）
+     ②アルコールタンクの「受入」が便の日の前後10日にあれば入荷済にする（11/7からの受入はタンクの画面で入れているため、便が発注済のままだった） */
+  const atRcv=(typeof atRecs==='function'?atRecs():[]).filter(r=>r.kind==='受入'&&r.date);
+  [by].forEach(b=>SZO_ALC_SLOTS.forEach(s=>{ const yy=+s.md.slice(0,2)>=7?b:b+1, key=`${yy}-${s.md}`;
     const rec=SZO.items.find(x=>x.name===SZO_A && x.slot===key)||null, pre=!rec&&SZO_PRE[key]?Object.assign({slot:key},SZO_PRE[key]):null, r=rec||pre;
-    const plan=(r&&r.plan)||key, kind=r?r.kind:'';
+    if(rec&&rec.kind==='削除') return;   /* 2026-12-16 泰広さん「入荷予定を変更したり消去したい」→ 消した便は出さない（「消した便：○/○ を戻す」で戻せる） */
+    const plan=(r&&r.plan)||key, got=atRcv.find(x=>Math.abs(rcDays(plan,x.date))<=10), kind=got?'入荷済':(r?r.kind:'');
     out.push({ key, plan, vendor:(r&&r.vendor)||s.v, tent:!!s.tent&&!(r&&r.plan), rec, pre, r, kind, ordered:kind==='発注済'||kind==='入荷済', done:kind==='入荷済', alertFrom:szoMon(plan,-1) }); }));
   out.sort((a,b)=>a.plan.localeCompare(b.plan));
   /* 次の便までに使う添加量（40%換算） */
@@ -11335,6 +11342,8 @@ function szoAlcHTML(alc){
   h+=`<div class="szo-slots">${sl.map(s=>{ const al=!s.ordered&&today>=s.alertFrom&&today<=s.plan, past=s.plan<today;
     const st_=s.done?'入荷済':s.ordered?`発注済${s.r&&s.r.qty?' '+szoQ(s.r.qty):''}`:al?'発注する':past?'—':`未（${rcMD(s.alertFrom)}から）`;
     return `<button type="button" data-szos="${esc(s.key)}" class="${al?'ng':s.ordered?'ok':''} ${SZO.alcEdit===s.key?'on':''}"><b>${rcMD(s.plan)}</b>${s.tent?'<i>仮</i>':''}<span>${esc(s.vendor)}</span><small>${st_}</small></button>`; }).join('')}</div>`;
+  { const by0=sl.length?sl[0].key:'', dl=SZO.items.filter(x=>x.name===SZO_A&&x.kind==='削除'&&x.slot&&x.slot>=by0.slice(0,4)+'-07');
+    if(dl.length) h+=`<div class="szo-del">消した便：${dl.map(x=>`<button type="button" data-szoun="${esc(x.slot)}">${rcMD(x.plan||x.slot)} ${esc(x.vendor||'')} を戻す</button>`).join('')}</div>`; }
   const s=sl.find(x=>x.key===SZO.alcEdit);
   if(s){ const r=s.r||{}, need=per(s.plan,s.next);
     h+=`<div class="szo-sd"><div class="szi-h" style="margin-top:4px">${rcMD(s.plan)} の便（${esc(s.vendor)}）<small>${s.next?rcMD(s.next)+' の便まで':'このあと'}の添加 ${sziF(need,0)}L（95度で約${sziF(need*40/95,0)}L）</small></div>
@@ -11344,8 +11353,9 @@ function szoAlcHTML(alc){
         <div class="r"><input type="text" inputmode="decimal" class="big" id="szoAq" value="${esc(r.qty||'')}" placeholder="数量"><span class="u">L</span>
           <input type="text" inputmode="decimal" id="szoAg" value="${esc(r.deg||'95')}" style="width:4.2em;text-align:right"><span class="u">度</span></div>
         <div class="szi-btns" style="flex-wrap:wrap">${s.ordered&&!s.done?`<button type="button" class="szi-btn" data-szoa="in">入荷を記録</button>`:''}
-          ${s.ordered?`<button type="button" class="szi-btn sub" data-szoa="ord">直す</button><button type="button" class="szi-btn sub" data-szoa="cx">発注を取り消す</button>`
-            :`<button type="button" class="szi-btn" data-szoa="ord">発注した</button><button type="button" class="szi-btn sub" data-szoa="date">日付・発注先だけ直す</button>`}
+          ${s.ordered?`<button type="button" class="szi-btn sub" data-szoa="ord">日付・数量を直す</button><button type="button" class="szi-btn sub" data-szoa="cx">発注を取り消す</button>`
+            :`<button type="button" class="szi-btn" data-szoa="ord">発注した</button><button type="button" class="szi-btn sub" data-szoa="date">日付・発注先を直す</button>`}
+          <button type="button" class="szi-btn sub" data-szoa="del" style="color:#b23b3b">この便を消す</button>
           <button type="button" class="szi-btn sub" data-szoa="no">閉じる</button></div>
         <div class="szi-msg" id="szoAmsg">${s.pre?'この便は 8/31 にFAXで発注済み（保管庫の記録）。':''}</div></div></div>`; }
   h+=`<button type="button" class="szi-btn sub" id="szoAllGo" style="width:100%;margin-top:8px">📋 ${SZO.alcAll?'全部の添加予定を閉じる':'全部の添加予定を見る'}</button>`;
@@ -11379,6 +11389,9 @@ function szoBind(st, draw){
   const ag=$('#szoAllGo'); if(ag) ag.onclick=()=>{ SZO.alcAll=!SZO.alcAll; draw(); };
   /* 添加アルコール */
   app.querySelectorAll('[data-szos]').forEach(tr=>tr.onclick=()=>{ SZO.alcEdit=SZO.alcEdit===tr.dataset.szos?null:tr.dataset.szos; draw(); });
+  app.querySelectorAll('[data-szoun]').forEach(b=>b.onclick=()=>{ const x=SZO.items.find(y=>y.name===SZO_A&&y.slot===b.dataset.szoun&&y.kind==='削除'); if(!x) return;
+    if(b.dataset.s!=='1'){ b.dataset.s='1'; b.textContent='押すと戻します：'+b.textContent; return; }
+    run('szoAmsg',[b],async()=>{ await szoSave(Object.assign({}, x, { kind:'予定' })); }); });
   app.querySelectorAll('[data-szoa]').forEach(b=>b.onclick=()=>{
     const s=szoAlcSlots().find(x=>x.key===SZO.alcEdit); if(!s) return; const a=b.dataset.szoa, r=s.rec;
     if(a==='no'){ SZO.alcEdit=null; draw(); return; }
@@ -11387,6 +11400,8 @@ function szoBind(st, draw){
     const btns=[...app.querySelectorAll('[data-szoa]')];
     if(a==='date') return run('szoAmsg',btns,async()=>{ await szoSave(Object.assign({}, r||{}, base, { kind:(r&&r.kind)||'予定' })); });
     if(a==='ord') return run('szoAmsg',btns,async()=>{ await szoSave(Object.assign({}, r||{}, base, { kind:'発注済', date:(r&&r.date)||(s.pre&&s.pre.date)||dtoday(), qty:q===null?'':String(q), memo:(r&&r.memo)||(s.pre&&s.pre.memo)||'' })); SZO.alcEdit=null; });
+    if(a==='del'){ if(b.dataset.s!=='1'){ b.dataset.s='1'; b.textContent='本当に消す（あとで戻せます）'; return; }
+      return run('szoAmsg',btns,async()=>{ await szoSave(Object.assign({}, r||{}, { name:SZO_A, slot:s.key, plan:s.plan, vendor:s.vendor, kind:'削除' })); SZO.alcEdit=null; }); }
     if(a==='cx'){ if(b.dataset.s!=='1'){ b.dataset.s='1'; b.textContent='本当に取り消す'; return; }
       return run('szoAmsg',btns,async()=>{ await szoSave(Object.assign({}, r||{}, base, { kind:'予定', date:'', qty:'' })); }); }
     if(a==='in'){ if(!(q>0)){ msg('szoAmsg','入荷した数量（L）を入れてください'); return; }
@@ -11396,6 +11411,7 @@ function szoBind(st, draw){
   });
 }
 (function(){ const s=document.createElement('style'); s.textContent=`
+.szo-del{font-size:11px;color:var(--sub);margin:4px 0 2px}.szo-del button{font-size:11px;margin:2px 4px 0 0;padding:2px 8px;border:1px dashed #999;border-radius:10px;background:#fff;color:#555}
 .szo-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:0 0 12px}
 .szo-box.ng{border:2px solid #b23b3b;background:#fff8f7}
 .szo-t{font-weight:800;color:var(--navy);font-size:14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px}
@@ -24976,5 +24992,42 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 })();
 </script>
 <!-- /cmp1216 -->
+<!-- shplanauto1216 -->
+<script>
+/* ================= 🗂️ 仕込み計画を自動で新しく（2026-12-16） =================
+   泰広さん指示「洗米予定や仕込み計画などを更新したら自動で更新されるようにしてほしい」
+   会社PCの同期が 造りex 仕込計画表（r8by.xls）を Apps Script「醸造記録 R8BY」の plan_apply に送り、シート「仕込計画表」に写す。
+   ここでは plan_get を読み、埋め込みの SHP（_仕込計画_20261105.py で入れた分）より新しい計画があれば置き換えて表示する。
+   読めないときは端末に覚えた分 → 埋め込みの SHP の順で使う（今までどおり）。
+   控え：_src_shplanauto1216.js
+   ============================================================================ */
+(function(){
+  if(typeof planScreen!=='function' || typeof SHP==='undefined') return;
+  let src='', at=0, busy=false;
+  function apply(j){
+    if(!j||!j.rows||j.rows.length<10) return false;
+    const a=j.rows.map(r=>({n:+r.n,lq:String(r.lq||''),k:String(r.k||''),soe:r.soe||'',tome:r.tome||'',alc:r.alc||'',jo:r.jo||'',ken:r.ken||'',mk:r.mk||'',mn:r.mn===''||r.mn==null?'':+r.mn,moto:r.moto||''}));
+    src=(j.src||'')+(j.at?'・'+j.at+' 反映':'');
+    if(JSON.stringify(a)===JSON.stringify(SHP)) return false;
+    SHP.splice(0,SHP.length,...a); return true;
+  }
+  function note(){ if(!src) return; const p=app.querySelector('.tl-note'); if(p&&p.textContent.indexOf(SHP_SRC)===0) p.textContent=p.textContent.replace(SHP_SRC,'造りex 仕込計画表 '+src+'（自動）'); }
+  try{ apply(lsGet('shp.auto',null)); }catch(e){}
+  const orig=planScreen;
+  planScreen=function(){
+    orig.apply(this,arguments); note();
+    if(busy || Date.now()-at<60000 || typeof recApi!=='function') return;
+    busy=true;
+    recApi({action:'plan_get'},30000).then(j=>{
+      busy=false; at=Date.now();
+      if(!(j&&j.ok&&j.rows&&j.rows.length>=10)) return;
+      lsSet('shp.auto',j);
+      const ch=apply(j);
+      if(app.dataset.mfg==='plan'){ if(ch){ const y=window.scrollY; orig(); window.scrollTo(0,y); } note(); }
+    }).catch(()=>{ busy=false; });
+  };
+})();
+</script>
+<!-- /shplanauto1216 -->
 </body>
 </html>
