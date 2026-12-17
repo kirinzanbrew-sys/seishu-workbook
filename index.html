@@ -9856,6 +9856,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-18-1','🍶','仕込み（比較）','比較のときに今年の Be/度・alc のマスの下に出る差を、いちばん上に選んだ1本との差から「比べた仕込み全部の平均」との差に変えました。紫の行の一番下に平均の行（下の小さい数字は平均に入った本数）を足しました。Be/度の差は入れた単位のまま（メーター前どうしはボーメの差、メーター後どうしは日本酒度の差で「度」付き）。今年と平均でメーターの前後がそろわない日は「—」、平均が1本だけの日は薄い字です。'],
   ['2026-12-17-10','🟫','粕','粕の報告（Slack）で選ぶ「粕の種類」に「その他」を足しました。'],
   ['2026-12-17-9','📅','会社の休み','分析表の日付で、会社の休み（営業カレンダーの休日）の印を、薄いピンクの地色から日付のマスの下の灰色の線に変えました（色が多くなりすぎないように）。'],
   ['2026-12-17-8','📅','日付の色','🍶仕込み・🧫酒母の分析表の日付に色を付けました。土曜＝水色、日曜＝赤、祝日＝赤＋小さな「祝」の札です。会社の休み（営業カレンダーの休日）は日付のマスの下に灰色の線を引きました。出勤表などほかの画面の土日の色も同じ色にそろえました。'],
@@ -24893,7 +24894,8 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
        昨年（R7BY：昨年度参照 zennen_get）・一昨年（R6BY：R6BY_DATA）の同じ液種／今年のほかの仕込み（RC.bun、無ければ bunseki_get で読む）
        比べる項目：日本酒度（Be/度）・alc は初めからチェック。酸・ｱﾐﾉ・品温AM・品温PM も選べる
    ・選んだ仕込みは、その順号の表のすぐ上に紫の行で並ぶ（同じ「〇日目」の列にそろえる。留＝1日目）
-   ・いちばん上に選んだ仕込みの差を、今年の Be/度・alc のマスに小さく（赤＝今年が上・青＝今年が下。日本酒度はメーター前も日本酒度に直して差）
+   ・（2026-12-18 まで）いちばん上に選んだ仕込みの差を、今年の Be/度・alc のマスに小さく（赤＝今年が上・青＝今年が下。日本酒度はメーター前も日本酒度に直して差）
+   ・2026-12-18〜 選んだ仕込み全部の平均との差に変更（案A：入れた単位のまま。メーター前後がそろわない日は「—」）。紫の行の下に平均の行
    ・選んだものは端末に保存（localStorage cmp.sel）。比較の行の「×」で閉じる
    ・サーバーの変更なし。控え：seishu-workbook_github\_src_cmp1216.js（<!-- cmp1216 --> ブロック、</body> の直前） */
 (function(){
@@ -24988,10 +24990,25 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       const all=srcList(m), srcs=S.ids.map(id=>all.find(s=>s.id===id)).filter(Boolean);
       const own=(()=>{ const b=RC.bun&&RC.bun[no]; if(!b||!b.days) return null; const o={}; b.days.forEach(d=>o[d.day]={sm:N(d.be), alc:N(d.alc)}); return o; })();
       let html='';
-      const nRows=srcs.length*S.f.length;
+      /* 2026-12-18 泰広さん指示（見本「比較_平均との差」案A）：差は「比べた仕込み全部の平均」との差に。
+         紫の行の一番下に平均の行（2本以上のとき）。Be/度は入れた単位のまま（メーター前どうし＝ボーメの差、メーター後どうし＝日本酒度の差「度」）。
+         今年と平均でメーターの前後がそろわない日・平均の中で前後が混ざる日は「—」。平均に入ったのが1本だけの日は差を薄い字に */
+      const SER=srcs.map(s=>{ const o=series(s)||{}; return {o, mt:meterDays(o)}; });
+      const AVG={};   /* AVG[k][day]={v,n,st}（st：Be/度だけ 'b'=全部メーター前／'m'=全部メーター後／'x'=混ざる） */
+      S.f.forEach(k=>{ AVG[k]={};
+        const days=new Set(); SER.forEach(q=>Object.keys(q.o).forEach(d=>days.add(Number(d))));
+        days.forEach(i=>{ const vs=[], ms=[]; SER.forEach(q=>{ const r=q.o[i]; if(r&&r[k]!=null){ vs.push(r[k]); ms.push(!!q.mt[i]); } });
+          if(!vs.length) return;
+          if(k==='sm'){ const allM=ms.every(Boolean), allB=ms.every(x=>!x);
+            const st=allM?'m':(allB?'b':'x'), arr=st==='x'?vs.map((v,j)=>smv(v,ms[j])):vs;
+            AVG[k][i]={v:arr.reduce((t,x)=>t+x,0)/arr.length, n:vs.length, st}; }
+          else AVG[k][i]={v:vs.reduce((t,x)=>t+x,0)/vs.length, n:vs.length};
+        }); });
+      const showAvg=srcs.length>=2;
+      const nRows=srcs.length*S.f.length+(showAvg?S.f.length:0);
       const lead=`<td class="n cmp-n" rowspan="${nRows}"><b>比較</b><button type="button" class="cmp-close" data-cmpx="${ex(no)}" aria-label="比較を閉じる">× 閉じる</button><button type="button" class="cmp-edit" data-cmpno="${ex(no)}">選び直す</button><small>留＝1日目</small></td>`;
       srcs.forEach((s,si)=>{
-        const o=series(s)||{}, mt=meterDays(o);
+        const o=SER[si].o, mt=SER[si].mt;
         S.f.forEach((k,fi)=>{
           const lb=FLD.find(z=>z[0]===k)[1];
           html+=`<tr class="cmp-tr${si%2?' cmp-alt':''}${fi===0?' cmp-top':''}">${(si===0&&fi===0)?lead:''}<td class="f cmp-f" title="${ex(s.lab+' '+s.liq)}">${fi===0?`<b class="cmp-lb">${ex(s.lab)}</b>`:''}${ex(lb)}</td>`+cells.map((td,ci)=>{
@@ -24999,14 +25016,27 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
             const v=o[i]?o[i][k]:null; const t=k==='sm'?fSm(v,mt[i]):fN(k,v);
             return `<td class="cmp-c${td.className.indexOf('today')>=0?' cmp-td':''}">${t}</td>`; }).join('')+`</tr>`;
         });
-        if(si===0 && own){   /* いちばん上に選んだものとの差を今年のマスに */
-          const omt=meterDays(own);
-          ['sm','alc'].forEach(k=>{ if(S.f.indexOf(k)<0) return; const tr=rowOf(k==='sm'?'Be/度':'alc'); if(!tr) return;
-            tr.querySelectorAll('td[data-i]').forEach(td=>{ const i=Number(td.dataset.i); if(!(i>=2)) return; const a=own[i], b=o[i]; if(!a||!b||a[k]==null||b[k]==null) return;
-              const d=k==='sm'?smv(a.sm,omt[i])-smv(b.sm,mt[i]):a.alc-b.alc; if(Math.abs(d)<0.05) return;
-              td.insertAdjacentHTML('beforeend',`<span class="cmp-df ${d>0?'up':'dn'}">${d>0?'+':''}${d.toFixed(1)}</span>`); }); });
-        }
       });
+      if(showAvg) S.f.forEach((k,fi)=>{
+        const lb=FLD.find(z=>z[0]===k)[1];
+        html+=`<tr class="cmp-tr cmp-avg${fi===0?' cmp-top':''}"><td class="f cmp-f">${fi===0?`<b class="cmp-lb">平均（下の数字＝本数）</b>`:''}${ex(lb)}</td>`+cells.map((td,ci)=>{
+          const i=Number(td.dataset.i); if(!(i>=1)||ci<4) return `<td class="cmp-c"></td>`;
+          const a=AVG[k][i]; if(!a) return `<td class="cmp-c${td.className.indexOf('today')>=0?' cmp-td':''}"></td>`;
+          const t=k==='sm'?(a.st==='x'?a.v.toFixed(1)+'<small class="cmp-u">度</small>':fSm(a.v,a.st==='m')):fN(k,a.v);
+          return `<td class="cmp-c${a.n===1?' cmp-thin':''}${td.className.indexOf('today')>=0?' cmp-td':''}">${t}<small class="cmp-nn">${a.n}本</small></td>`; }).join('')+`</tr>`;
+      });
+      if(own){   /* 今年のマスに、比べた仕込み全部の平均との差（案A） */
+        const omt=meterDays(own);
+        ['sm','alc'].forEach(k=>{ if(S.f.indexOf(k)<0) return; const tr=rowOf(k==='sm'?'Be/度':'alc'); if(!tr) return;
+          tr.querySelectorAll('td[data-i]').forEach(td=>{ const i=Number(td.dataset.i); if(!(i>=2)) return; const a=own[i], b=AVG[k][i]; if(!a||!b||a[k]==null) return;
+            const th=b.n===1?' cmp-thin':'';
+            if(k==='sm'){ const om=omt[i]?'m':'b';
+              if(b.st!==om){ td.insertAdjacentHTML('beforeend',`<span class="cmp-df na">—</span>`); return; }
+              const d=a.sm-b.v; if(Math.abs(d)<0.05) return;
+              td.insertAdjacentHTML('beforeend',`<span class="cmp-df ${d>0?'up':'dn'}${th}">${d>0?'+':''}${d.toFixed(1)}${om==='m'?'度':''}</span>`); return; }
+            const d=a.alc-b.v; if(Math.abs(d)<0.05) return;
+            td.insertAdjacentHTML('beforeend',`<span class="cmp-df ${d>0?'up':'dn'}${th}">${d>0?'+':''}${d.toFixed(1)}</span>`); }); });
+      }
       top.insertAdjacentHTML('beforebegin', html);
     });
   }
@@ -25042,6 +25072,13 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 .kg-t tr.cmp-tr td.cmp-td{outline:2px solid #f1b400;outline-offset:-2px}
 .cmp-df{display:block;font-size:9.5px;line-height:10px;font-weight:700;color:#b0302a}
 .cmp-df.dn{color:#2a5fb0}
+.cmp-df.na{color:#b8bec9;font-weight:400}
+.cmp-thin{opacity:.45}
+.kg-t tr.cmp-tr.cmp-avg td{background:#e4d9f5!important;color:#3a2266;font-weight:700}
+.kg-t tr.cmp-tr.cmp-avg td.cmp-f{font-weight:400}
+.kg-t tr.cmp-tr.cmp-avg td.cmp-f .cmp-lb{color:#3a2266}
+.cmp-nn{display:block;font-size:8.5px;line-height:9px;font-weight:400}
+.cmp-u{font-size:9px}
 .cmp-mask{align-items:center}
 .cmp-pn{background:#fff;border-radius:14px;width:calc(100% - 20px);max-width:420px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .cmp-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#6b4fa0;color:#fff;font-size:15px}
