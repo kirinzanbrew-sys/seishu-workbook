@@ -25008,7 +25008,10 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
           if(!vs.length) return;
           if(k==='sm'){ const allM=ms.every(Boolean), allB=ms.every(x=>!x);
             const st=allM?'m':(allB?'b':'x'), arr=st==='x'?vs.map((v,j)=>smv(v,ms[j])):vs;
-            AVG[k][i]={v:arr.reduce((t,x)=>t+x,0)/arr.length, n:vs.length, st}; }
+            let v=arr.reduce((t,x)=>t+x,0)/arr.length, s2=st;
+            /* 2026-12-18 泰広さん：前後が混ざる日は日本酒度にそろえて平均し、ボーメで3.0以上ならボーメ、3.0未満なら日本酒度で出す（「度」は付けない） */
+            if(st==='x'){ const be=-v/10; if(Math.round(be*10)/10>=3.0){ v=be; s2='b'; } else s2='m'; }
+            AVG[k][i]={v, n:vs.length, st:s2, mix:st==='x'}; }
           else AVG[k][i]={v:vs.reduce((t,x)=>t+x,0)/vs.length, n:vs.length};
         }); });
       const showAvg=srcs.length>=2;
@@ -25029,7 +25032,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
         html+=`<tr class="cmp-tr cmp-avg cmp-kr-${k}${fi===0?' cmp-top':''}"><td class="f cmp-f">${fi===0?`<b class="cmp-lb">平均</b>`:''}<span class="cmp-kc cmp-k-${k}">${ex(lb)}</span></td>`+cells.map((td,ci)=>{
           const i=Number(td.dataset.i); if(!(i>=1)||ci<4) return `<td class="cmp-c"></td>`;
           const a=AVG[k][i]; if(!a) return `<td class="cmp-c${td.className.indexOf('today')>=0?' cmp-td':''}"></td>`;
-          const t=k==='sm'?(a.st==='x'?a.v.toFixed(1)+'<small class="cmp-u">度</small>':fSm(a.v,a.st==='m')):fN(k,a.v);
+          const t=k==='sm'?fSm(a.v,a.st==='m'):fN(k,a.v);
           return `<td class="cmp-c${a.n===1?' cmp-thin':''}${td.className.indexOf('today')>=0?' cmp-td':''}">${t}</td>`; }).join('')+`</tr>`;
       });
       /* 2026-12-18 案1（見本「比較_見やすく」）：今年の行の項目名も、比べている項目は同じ色の札に（元の中身は data-cmpk に控え、描き直しで戻す） */
@@ -25042,7 +25045,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
           tr.querySelectorAll('td[data-i]').forEach(td=>{ const i=Number(td.dataset.i); if(!(i>=2)) return; const a=own[i], b=AVG[k][i]; if(!a||!b||a[k]==null) return;
             const th=b.n===1?' cmp-thin':'';
             if(k==='sm'){ const om=omt[i]?'m':'b';
-              if(b.st!==om){ td.insertAdjacentHTML('beforeend',`<span class="cmp-df na">—</span>`); return; }
+              if(b.mix||b.st!==om){ td.insertAdjacentHTML('beforeend',`<span class="cmp-df na">—</span>`); return; }   // 混ざる日の差は今までどおり「—」
               const d=a.sm-b.v; if(Math.abs(d)<0.05) return;
               td.insertAdjacentHTML('beforeend',`<span class="cmp-df ${d>0?'up':'dn'}${th}">${d>0?'+':''}${d.toFixed(1)}${om==='m'?'度':''}</span>`); return; }
             const d=a.alc-b.v; if(Math.abs(d)<0.05) return;
