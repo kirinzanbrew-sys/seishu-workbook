@@ -16203,6 +16203,12 @@ function ydBg(label, fn, keys){
   YDQ.p=YDQ.p.then(run, run); return YDQ.p;
 }
 function ydAfterJo(){ try{ jsApply(RC.state); }catch(e){} try{ moromiHome(); }catch(e){} }
+/* 2026-12-18 泰広さん「日程を直してもバグっている」：四段日程（醪作業）だけ読み直し、上槽日（濾過火入）が古いままだと
+   四アル添と上槽が別の日に分かれて出ていた。日程を描くときは必ず両方を読み、上槽日を当て直してから描く */
+function ydLoadBoth(force){
+  const jk=()=>{ try{ return ((RC.state&&RC.state.master)||[]).map(m=>m.no+':'+(m.joso||'')).join('|'); }catch(e){ return ''; } }, j0=jk();
+  return Promise.all([mwLoad(force), rkLoad(force)]).then(()=>{ try{ ydReapply(); jsApply(RC.state); }catch(e){}
+    if(jk()!==j0 && document.getElementById('kgHd') && !document.querySelector('.yd-ov:focus-within,.o2-mask')){ try{ moromiHome(); }catch(e){} } }); }   // 上槽日が変わっていたら表（上槽の列・上槽後の箱）も描き直す
 function ydMenu(m, d){   // 2026-11-05 泰広さん：押した日・翌日・翌々日を横に並べ、日付の下のマスを押して作業を選ぶだけ。下に「入力する」マス
   const w=document.createElement('div'); w.className='o2-mask yd-mask'; document.body.appendChild(w);
   const close=()=>w.remove(); w.onclick=e=>{ if(e.target===w) close(); };
@@ -16326,7 +16332,7 @@ document.addEventListener('click', e=>{
   const i=Number(td.dataset.i); if(!(i>=1)) return;
   e.stopImmediatePropagation(); e.preventDefault();
   ydMenu(m, dadd(m.tome, i-1));
-  mwLoad(false).then(()=>ydRepaint()).catch(()=>{});
+  ydLoadBoth(false).then(()=>ydRepaint()).catch(()=>{});
 }, true);
 
 /* 目標の日本酒度の初期値（2026-11-04 泰広さん：伝辛は +8.0 が基準）。ほかの液種は同じ液種で前に入れた値、無ければ +5.0 */
@@ -16624,14 +16630,14 @@ function ydRepaint(){ try{ ydPaint(); ydHomeApply(); }catch(e){} }
 })();
 (function(){ const o=window.moromiHome; if(typeof o!=='function') return;
   window.moromiHome=async function(...a){ const r=await o.apply(this, a);
-    try{ mwLoad(false).then(()=>ydPaint()).catch(()=>{}); if(!TANKS) loadTanks().catch(()=>{}); }catch(e){}
+    try{ ydLoadBoth(false).then(()=>ydPaint()).catch(()=>{}); if(!TANKS) loadTanks().catch(()=>{}); }catch(e){}
     return r; }; })();
 document.addEventListener('click', e=>{
   const b=e.target.closest && e.target.closest('.yd-box[data-ydno]'); if(!b) return;
   e.stopPropagation(); e.preventDefault();
   const m=rcMaster(b.dataset.ydno); if(!m) return;
   if(!ydDests(m).length) ydRecOpen(m.no, m.joso, '5'); else ydAnaOpen(m.no, b.dataset.ydt||undefined);
-  mwLoad(true).then(()=>ydRepaint()).catch(()=>{});
+  ydLoadBoth(true).then(()=>ydRepaint()).catch(()=>{});
 }, true);
 
 /* ---------- ホームの🍶に「上槽後 ◯」、🧪分析アイコンは出さない ---------- */
