@@ -3990,14 +3990,19 @@ const REC_CSS = `
 const RC = { state:null, at:0, koji:{}, bun:{}, shubo:{}, karte:{}, filter:'now', btab:'moromi', kday:null };
 const RC_PLACE1 = ['A','B','C','D'];
 const RC_PLACE2 = [...Array(10)].map((_,i)=>'麹棚'+(i+1)).concat([...Array(5)].map((_,i)=>'天幕L'+(i+1)), [...Array(5)].map((_,i)=>'天幕R'+(i+1)));
+/* 2026-12-21 泰広さん指示：点は「1＝よい、5＝悪い」（きき酒・原酒評価とも）。rcHv1221
+   表「原酒評価」の値は今までどおり 5＝よい のまま保存し、入力と表示で 6−点 に置き換える（今までの記録も新しい向きで読める） */
 const RC_CRIT = {
-  sogo:['総合',['出荷不可','要検討','標準','良い','非常に良い'],'商品としての総合印象。目標酒質にどれだけ合っているか'],
-  kaori:['香り',['弱い／オフフレーバー','弱め','適度','しっかり','華やか'],'吟醸香の強さと質。異臭があれば1〜2にしてコメントに書く'],
-  aji:['味わい',['薄い／荒い','やや物足りない','標準','旨味あり','豊か'],'口に含んだときの旨味・甘味・膨らみ'],
-  kire:['キレ',['だれる','やや残る','標準','良い','非常に良い'],'飲み込んだ後の切れ方。辛口系は4以上が目標'],
-  atoaji:['後味',['雑味あり','やや雑味','標準','きれい','非常にきれい'],'飲み込んだ直後に残る味（苦味・渋味・粕っぽさ）'],
-  yoin:['余韻',['短い','やや短い','標準','続く','長く心地よい'],'香味の残り方。吟醸系は4以上が目標'],
-  kuse:['クセ',['強い','やや強い','少し','ほぼなし','なし'],'銘柄の個性を超えた癖・異質さ。5が「クセなし」'] };
+  sogo:['総合',['非常に良い','良い','標準','要検討','出荷不可'],'商品としての総合印象。目標酒質にどれだけ合っているか'],
+  kaori:['香り',['華やか','しっかり','適度','弱め','弱い／オフフレーバー'],'吟醸香の強さと質。異臭があれば4〜5にしてコメントに書く'],
+  aji:['味わい',['豊か','旨味あり','標準','やや物足りない','薄い／荒い'],'口に含んだときの旨味・甘味・膨らみ'],
+  kire:['キレ',['非常に良い','良い','標準','やや残る','だれる'],'飲み込んだ後の切れ方。辛口系は2以下が目標'],
+  atoaji:['後味',['非常にきれい','きれい','標準','やや雑味','雑味あり'],'飲み込んだ直後に残る味（苦味・渋味・粕っぽさ）'],
+  yoin:['余韻',['長く心地よい','続く','標準','やや短い','短い'],'香味の残り方。吟醸系は2以下が目標'],
+  kuse:['クセ',['なし','ほぼなし','少し','やや強い','強い'],'銘柄の個性を超えた癖・異質さ。1が「クセなし」'] };
+/* 記録の値（5＝よい）⇔ 画面の値（1＝よい） */
+const rcHv=v=>{ if(v===''||v==null) return v; const n=Number(v); return (isNaN(n)||n<1||n>5)?v:Math.round((6-n)*100)/100; };
+const rcHvSc=sc=>{ const o={}; Object.keys(sc||{}).forEach(k=>{ o[k]=rcHv(sc[k]); }); return o; };
 const rcUser=()=>ST.name||ST.id||'';
 const rcN=v=>(v===''||v===null||v===undefined)?'—':(typeof v==='number'?(Math.round(v*100)/100):v);
 const rcMD=s=>s?`${+String(s).slice(5,7)}/${+String(s).slice(8,10)}`:'—';
@@ -4682,7 +4687,7 @@ async function compareScreen(force){
       const tmax=days.map(x=>cmpNum(x[6])).filter(x=>x!=null&&x>0); const kasu=cmpNum(jo['粕重量kg']), sm=cmpNum(m.soumai);
       const hy=m.hyoka||{};
       return {m,k:keyOf(m),v:{days:josoDays,tmax:tmax.length?Math.max(...tmax):null,smv:cmpNum(jo['上槽 日本酒度']),alc:cmpNum(jo['上槽 alc']),ta:cmpNum(jo['上槽 酸度']),aa:cmpNum(jo['上槽 アミノ酸度']),kasu:(kasu!=null&&sm)?kasu/sm*100:null,
-        sogo:cmpNum(hy['総合']),kaori:cmpNum(hy['香り']),aji:cmpNum(hy['味わい']),kire:cmpNum(hy['キレ'])}}; })
+        sogo:rcHv(cmpNum(hy['総合'])),kaori:rcHv(cmpNum(hy['香り'])),aji:rcHv(cmpNum(hy['味わい'])),kire:rcHv(cmpNum(hy['キレ']))}}; })
       .filter(x=>x.k&&((x.m.days||[]).length||x.v.smv!=null||x.v.sogo!=null));
     const cnt2={}; items.forEach(x=>cnt2[x.k]=(cnt2[x.k]||0)+1);
     const keys2=order.filter(k=>cnt2[k]).concat(Object.keys(cnt2).filter(k=>!order.includes(k)).sort((a,b)=>a.localeCompare(b,'ja')));
@@ -4959,7 +4964,7 @@ async function karteScreen(no, force){
   const has=x=>x.be!==''||x.alc!==''||x.tAM!==''||x.tPM!==''||x.oimizu!=='';
   const mdays=b?b.days.filter(has):[]; const last=mdays[mdays.length-1]; const lc=last?(b.calc[last.day]||{}):{};
   const kasu=(j['粕重量kg']&&M.soumai)?Math.round(j['粕重量kg']/M.soumai*1000)/10:'';
-  const avg=key=>{ const v=k.hyoka.map(x=>Number(x[key])).filter(x=>x>0); return v.length?Math.round(v.reduce((a,c)=>a+c,0)/v.length*10)/10:'—'; };
+  const avg=key=>{ const v=k.hyoka.map(x=>rcHv(Number(x[key]))).filter(x=>x>0); return v.length?Math.round(v.reduce((a,c)=>a+c,0)/v.length*10)/10:'—'; };
   let h=sec('配合・日程', kv([['麹米',esc(M.kome||'—')],['掛米',esc(M.kake||'—')],['総米',(M.soumai||'—')+'kg'],['酵母',esc(M.yeast||'—')],['酒母T',esc(M.shuboT||'—')],['酒母記号',esc(M.shuboSym||'—')],
       ['酛立',rcMD(M.motodate)],['添',rcMD(M.soe)],['仲',rcMD(M.naka)],['留',rcMD(M.tome)],['上槽予定',rcMD(M.joso)],['醪日数計画',(M.period||'—')+'日'],['追水計画',(M.oimizu||'—')+'L'],['四段',(M.yodan||'—')+'L'],['アル添',(M.alc||'—')+'L'],['最高温度',(M.tmax||'—')+'℃']]));
   h+=sec('米の吸水', k.wash&&k.wash.length?`<div class="tl-scroll"><table class="rc-kv"><tr><th>段</th><th>米</th><th>品種</th><th>%</th><th>kg</th><th>洗米</th><th>浸漬</th><th>水温</th><th>吸水%</th></tr>${k.wash.map(w=>`<tr><td>${esc(w.stage)}</td><td>${esc(w.rice)}</td><td>${esc(w.kind)}</td><td>${w.ratio}</td><td>${w.kg}</td><td>${rcMD(w.date)}</td><td>${rcN(w.shinseki)}</td><td>${rcN(w.suion)}</td><td><b>${rcN(w.kyusui)}</b></td></tr>`).join('')}</table></div>`:'<p class="muted">洗米の記録なし</p>');
@@ -4973,7 +4978,7 @@ async function karteScreen(no, force){
   h+=sec('上槽・粕・最終分析値', `<div class="rc-calc"><div>醪日数<b>${j['醪日数']||'—'}<small style="font-size:11px;color:var(--sub)"> 計画${M.period||'—'}</small></b></div><div>粕歩合<b id="kasu">${kasu!==''?kasu+'%':'—'}</b></div><div>醪最終 日本酒度<b>${rcN(j['醪最終日 日本酒度'])}</b></div><div>醪最終 alc<b>${rcN(j['醪最終日 alc'])}</b></div></div>
     <div class="rc-grid">${jd.map(([c,l,o])=>rcField(rcId(c),l,j[c],o)).join('')}</div><div class="rc-status" id="rcStatus"></div><div class="rc-actions"><button class="rc-btn" id="rcSaveJoso">上槽を保存</button></div><p class="tl-note">上槽日を入れると「今日の状況」が上槽済になり、タンク洗浄管理の期限計算にも使われる。正式値は rp2090（検定せん）。</p>`);
   h+=sec('原酒評価', `<div class="rc-calc">${['sogo','kaori','aji','kire','atoaji','yoin','kuse'].map(key=>`<div>${RC_CRIT[key][0]}<b>${avg(RC_CRIT[key][0])}</b></div>`).join('')}<div>評価数<b>${k.hyoka.length}</b></div></div>
-    ${k.hyoka.length?`<div class="tl-scroll"><table class="rc-kv"><tr><th>日付</th><th>評価者</th><th>総合</th><th>香</th><th>味</th><th>キレ</th><th>後味</th><th>余韻</th><th>クセ</th><th>コメント</th></tr>${k.hyoka.map(x=>`<tr><td>${rcMD(x['評価日'])}</td><td style="text-align:left">${esc(x['評価者'])}</td><td><b>${x['総合']}</b></td><td>${x['香り']}</td><td>${x['味わい']}</td><td>${x['キレ']}</td><td>${x['後味']}</td><td>${x['余韻']}</td><td>${x['クセ']}</td><td style="text-align:left;white-space:normal;min-width:120px">${esc(x['コメント']||'')}</td></tr>`).join('')}</table></div>`:'<p class="muted">まだ評価がありません</p>'}
+    ${k.hyoka.length?`<div class="tl-scroll"><table class="rc-kv"><tr><th>日付</th><th>評価者</th><th>総合</th><th>香</th><th>味</th><th>キレ</th><th>後味</th><th>余韻</th><th>クセ</th><th>コメント</th></tr>${k.hyoka.map(x=>`<tr><td>${rcMD(x['評価日'])}</td><td style="text-align:left">${esc(x['評価者'])}</td><td><b>${rcHv(x['総合'])}</b></td><td>${rcHv(x['香り'])}</td><td>${rcHv(x['味わい'])}</td><td>${rcHv(x['キレ'])}</td><td>${rcHv(x['後味'])}</td><td>${rcHv(x['余韻'])}</td><td>${rcHv(x['クセ'])}</td><td style="text-align:left;white-space:normal;min-width:120px">${esc(x['コメント']||'')}</td></tr>`).join('')}</table></div>`:'<p class="muted">まだ評価がありません</p>'}
     <div class="rc-actions"><button class="rc-btn" id="goHyoka">評価する（${esc(rcUser())}）</button></div>`);
   h+=`<p class="tl-note">印刷用（グラフ付き）は <a href="${REC_SS_MOROMI}" target="_blank" rel="noopener">醪管理R8BY › 仕込カルテ</a> で順号 ${no} を選ぶ。</p>`;
   app.innerHTML=h;
@@ -5005,7 +5010,7 @@ function hyokaScreen(no){
     const miss=keys.filter(k=>!sc[k]); if(miss.length){ rcStatus('未入力: '+miss.map(k=>RC_CRIT[k][0]).join('・'),true); return; }
     if(!rcUser()){ rcStatus('ログイン名がありません。ログインし直してください',true); return; }
     $('#rcSave').disabled=true; rcStatus('記録中…');
-    try{ const res=await recApi({action:'hyoka_save',no,date:$('#rc_hdate').value,scores:sc,comment:$('#rc_hcomment').value},40000);
+    try{ const res=await recApi({action:'hyoka_save',no,date:$('#rc_hdate').value,scores:rcHvSc(sc),comment:$('#rc_hcomment').value},40000);
       if(res&&res.ok){ RC.karte[no]=null; rcStatus('記録しました'); setTimeout(()=>hBack.click(),400); }
       else { rcStatus('記録できませんでした: '+(res&&res.err||''),true); $('#rcSave').disabled=false; }
     }catch(e){ rcStatus('記録できませんでした。電波を確認してもう一度お試しください',true); $('#rcSave').disabled=false; }
@@ -9856,6 +9861,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-21-1','🍶','きき酒・原酒評価','評価の点を「1＝よい、5＝悪い」に変えました（きき酒と仕込カルテの原酒評価の両方）。今までに記録した評価も、新しい向き（1＝よい）に読み替えて表示・集計します。きき酒で見本を押すと、自分がすでに記録した評価も見られます（ほかの人の評価は［集計］で）。'],
   ['2026-12-19-1','🍶','仕込み（比較）','比較で選べる項目に「追水」を足しました。比べた仕込みの追水の量（L）が水色で並び、2本以上なら平均の行にも出ます。'],
   ['2026-12-18-1','🍶','仕込み（比較）','比較のときに今年の Be/度・alc のマスの下に出る差を、いちばん上に選んだ1本との差から「比べた仕込み全部の平均」との差に変えました。紫の行の一番下に平均の行を足しました。比較の行の項目名を色の札にして、数字も項目ごとの色にしました（Be/度＝青・alc＝赤・酸＝緑・ｱﾐﾉ＝茶・品温AM＝橙・品温PM＝黄土）。今年の行の項目名も、比べている項目は同じ色の札になります。Be/度の差は入れた単位のまま（メーター前どうしはボーメの差、メーター後どうしは日本酒度の差で「度」付き）。今年と平均でメーターの前後がそろわない日は「—」、平均が1本だけの日は薄い字です。'],
   ['2026-12-17-10','🟫','粕','粕の報告（Slack）で選ぶ「粕の種類」に「その他」を足しました。'],
@@ -11966,7 +11972,7 @@ function ksStrip(m,k){
   const kT=av(kj.map(x=>x['出麹 品温'])), kW=av(kj.map(x=>x['出麹 水分%']));
   const sd=s&&s.days?s.days.filter(x=>x.be!==''||x.ta!==''):[]; const sl=sd[sd.length-1];
   const kasu=(j['粕重量kg']&&m.soumai)?Math.round(j['粕重量kg']/m.soumai*1000)/10:null;
-  const hs=av(hy.map(x=>x['総合']));
+  const hs=av(hy.map(x=>rcHv(Number(x['総合']))));
   const ro=typeof rkOf==='function'?rkOf(m):null;
   const c=(ic,l,v,cls)=>`<div class="${cls||''}"><span>${ic} ${l}</span><b>${v}</b></div>`;
   return `<div class="ks-strip">
@@ -23823,6 +23829,16 @@ function kqMkOpen(st,after){
   draw();
   mwLoad(false).then(()=>{ if(document.getElementById('kqMk')) draw(); }).catch(()=>{});
 }
+/* 2026-12-21 泰広さん「既に評価した内容を見てみたい」：見本を押したとき、自分がすでに記録した評価（点は 1＝よい）。ほかの人の分は出さない */
+function kqMineHTML(sm){
+  const me=String(rcUser()||''), R=kqSmpRows(sm).filter(r=>String(r['評価者']||'')===me);
+  if(!R.length) return '';
+  const K=['総合','香り','味わい','キレ','後味','余韻','クセ'];
+  return `<div class="card kq-mine"><div class="k" style="margin-top:0">これまでの自分の評価（${R.length}回）</div><table class="kq-t"><tr><th></th>${K.map(k=>`<th>${k.slice(0,2)}</th>`).join('')}</tr>${R.map(r=>`<tr><td class="n">${rcMD(String(r['評価日']||'').slice(0,10))}</td>${K.map(k=>`<td>${esc(String(r[k]==null||r[k]===''?'':rcHv(r[k])))}</td>`).join('')}</tr>`).join('')}</table>
+    ${R.map(r=>{ const p=kqParse(r['コメント']); const tg=[...p.good.map(t=>`<span class="kq-c g st">${esc(t)}</span>`), ...p.bad.map(t=>`<span class="kq-c r st">${esc(t)}</span>`), ...p.def.map(t=>`<span class="kq-c r st">${esc(t)}</span>`)].join('');
+      return (tg||p.memo||p.kz.length)?`<div class="kq-smcm"><b>${rcMD(String(r['評価日']||'').slice(0,10))}</b> ${tg} ${esc(p.memo||'')}${p.kz.length?`<div class="mut">改善案：${esc(p.kz.map(z=>kqProc(z.p).lb+'：'+z.t).join('／'))}</div>`:''}</div>`:''; }).join('')}
+    <div class="tl-note">下でもう一度記録すると、追加で1行増えます。</div></div>`;
+}
 /* 集計：見本ごとのみんなの評価 */
 function kqSmpSumCard(by){
   const SS=kqSmpAll().filter(x=>!x.kind||x.kind===by).filter(x=>kqSame(x.liquid,KQ.liq)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.at-b.at));
@@ -23836,8 +23852,8 @@ function kqSmpSumHTML(x){
   if(!RC.karte[String(x.nos[0])]) return h+'<div class="mut">読み込んでいます…</div></div>';
   const R=kqSmpRows(x);
   if(!R.length) return h+'<div class="mut">まだ評価がありません</div></div>';
-  const av=k=>{ const v=R.map(r=>Number(r[k])).filter(v=>v>0); return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'—'; };
-  h+=`<table class="kq-t"><tr><th></th>${K.map(k=>`<th>${k.slice(0,2)}</th>`).join('')}</tr>${R.map(r=>`<tr><td class="n">${esc(r['評価者']||'')}</td>${K.map(k=>`<td>${esc(String(r[k]==null?'':r[k]))}</td>`).join('')}</tr>`).join('')}<tr><td class="n">平均</td>${K.map(k=>`<td><b>${av(k)}</b></td>`).join('')}</tr></table>`;
+  const av=k=>{ const v=R.map(r=>rcHv(Number(r[k]))).filter(v=>v>0); return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'—'; };
+  h+=`<table class="kq-t"><tr><th></th>${K.map(k=>`<th>${k.slice(0,2)}</th>`).join('')}</tr>${R.map(r=>`<tr><td class="n">${esc(r['評価者']||'')}</td>${K.map(k=>`<td>${esc(String(r[k]==null||r[k]===''?'':rcHv(r[k])))}</td>`).join('')}</tr>`).join('')}<tr><td class="n">平均</td>${K.map(k=>`<td><b>${av(k)}</b></td>`).join('')}</tr></table>`;
   h+=R.map(r=>{ const p=kqParse(r['コメント']);
     const tg=[...p.good.map(t=>`<span class="kq-c g st">${esc(t)}</span>`), ...p.bad.map(t=>`<span class="kq-c r st">${esc(t)}</span>`), ...p.def.map(t=>`<span class="kq-c r st">${esc(t)}</span>`)].join('');
     return `<div class="kq-smcm"><b>${esc(r['評価者']||'')}</b> ${tg} ${esc(p.memo||'')}${p.kz.length?`<div class="mut">改善案：${esc(p.kz.map(z=>kqProc(z.p).lb+'：'+z.t).join('／'))}</div>`:''}</div>`; }).join('');
@@ -23882,7 +23898,8 @@ function kqEval(st,top){
     if(!sm||!m){ app.innerHTML=h+`<div class="shk-none">上の見本を押して、利く酒を選んでください（見本は「＋ 作成」で作ります）</div>`; kqBindEval(); return; }
     const c=KQ.cur[key()]||(KQ.cur[key()]={sc:{}, good:[], bad:[], def:[], kz:null, memo:''});
     if(!sm) h+=`<div class="kq-nav">${KQ.sel.map((x,i)=>`<button class="${i===KQ.i?'on':''} ${KQ.cur[x]&&KQ.cur[x].saved?'sv':''}" data-kqi="${i}">${lab(i)}${KQ.cur[x]&&KQ.cur[x].saved?' ✓':''}</button>`).join('')}</div>`;
-    h+=`<div class="card">${['sogo','kaori','aji','kire','atoaji','yoin','kuse'].map(key=>`<div class="kq-row"><div class="kq-l"><b>${RC_CRIT[key][0]}</b><small>${c.sc[key]?esc(c.sc[key]+'＝'+RC_CRIT[key][1][c.sc[key]-1]):esc(RC_CRIT[key][2])}</small></div><div class="kq-seg">${[1,2,3,4,5].map(v=>`<button data-kqsc="${key}" data-v="${v}" class="${c.sc[key]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')}</div>`;
+    if(sm) h+=kqMineHTML(sm);   /* 2026-12-21 自分がすでに記録した評価 */
+    h+=`<div class="card"><div class="kq-scale">1＝よい　…　5＝悪い</div>${['sogo','kaori','aji','kire','atoaji','yoin','kuse'].map(key=>`<div class="kq-row"><div class="kq-l"><b>${RC_CRIT[key][0]}</b><small>${c.sc[key]?esc(c.sc[key]+'＝'+RC_CRIT[key][1][c.sc[key]-1]):esc(RC_CRIT[key][2])}</small></div><div class="kq-seg">${[1,2,3,4,5].map(v=>`<button data-kqsc="${key}" data-v="${v}" class="${c.sc[key]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')}</div>`;
     h+=`<div class="card">${[['good','よい所','g'],['bad','気になる所','r'],['def','欠点の香り','r']].map(([g,l,cl])=>`<div class="k">${l}</div><div class="kq-chips">${KQ_TAGS[g].map(t=>`<button class="kq-c ${cl} ${c[g].includes(t)?'on':''}" data-kqtg="${g}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`).join('')}
       <div class="k">ひとこと</div><textarea class="kq-ta" id="kqMemo" rows="2" placeholder="なぜその点か、1行で">${esc(c.memo)}</textarea></div>`;
     if(KQ.blind&&!c.open) h+=`<button class="rc-ghost kq-open" data-kqopen="1" style="width:100%">🙈 ブラインドを開けて、この仕込の数字と改善案を見る</button>`;
@@ -23922,7 +23939,7 @@ function kqEval(st,top){
       if(!rcUser()){ rcStatus('ログイン名がありません。ログインし直してください',true); return; }
       const kz=c.kz||kqAutoFor(no,c), sm=smNow();
       $('#kqSave').disabled=true; rcStatus('記録中…');
-      try{ const res=await recApi({action:'hyoka_save',no,date:dtoday(),scores:c.sc,comment:kqPack({memo:c.memo,good:c.good,bad:c.bad,def:c.def,kz,smp:sm?kqSmpMark(sm):''})},40000);
+      try{ const res=await recApi({action:'hyoka_save',no,date:dtoday(),scores:rcHvSc(c.sc),comment:kqPack({memo:c.memo,good:c.good,bad:c.bad,def:c.def,kz,smp:sm?kqSmpMark(sm):''})},40000);
         if(res&&res.ok){ RC.karte[no]=null; c.saved=1; rcStatus('記録しました');
           setTimeout(()=>{ if(!sm&&KQ.i<KQ.sel.length-1){ KQ.i++; } draw(); need(); window.scrollTo(0,0); },350); }
         else { rcStatus('記録できませんでした: '+(res&&res.err||''),true); $('#kqSave').disabled=false; }
@@ -23989,7 +24006,7 @@ function kqSum(st,top){
     if(nav[nav.length-1]!==top) return;
     head('きき酒','集計');
     const rows=[]; list.forEach(m=>{ const k=RC.karte[m.no]; ((k&&k.hyoka)||[]).forEach(x=>rows.push({m,x,p:kqParse(x['コメント'])})); });
-    const avg=key=>{ const v=rows.map(r=>Number(r.x[key])).filter(v=>v>0); return v.length?(v.reduce((a,b)=>a+b,0)/v.length):null; };
+    const avg=key=>{ const v=rows.map(r=>rcHv(Number(r.x[key]))).filter(v=>v>0); return v.length?(v.reduce((a,b)=>a+b,0)/v.length):null; };
     const cnt={}; rows.forEach(r=>[...r.p.bad.map(t=>['r',t]),...r.p.def.map(t=>['r',t]),...r.p.good.map(t=>['g',t])].forEach(([c,t])=>{ const k=c+'|'+t; cnt[k]=(cnt[k]||0)+1; }));
     const kz={}; rows.forEach(r=>r.p.kz.forEach(x=>{ const k=x.p+'|'+x.t; kz[k]=(kz[k]||0)+1; }));
     const saved=kqFixGet(KQ.liq,by), pick=KQ.pick||(KQ.pick=new Set((saved&&saved.fix||[]).map(x=>x.p+'|'+x.t)));
@@ -23998,7 +24015,7 @@ function kqSum(st,top){
     h+=kqSmpSumCard(by);   /* 2026-12-16 見本ごと kqmk1216 */
     h+=`<div class="card"><div class="k" style="margin-top:0">みんなの評価（平均）　${by} ${list.length}本・のべ${rows.length}評価${loaded<list.length?`（読み込み中 ${loaded}/${list.length}）`:''}</div>
       <table class="kq-t"><tr><th></th>${['総合','香り','味わい','キレ','後味','余韻','クセ'].map(x=>`<th>${x.slice(0,2)}</th>`).join('')}</tr>
-      <tr><td class="n">${by}</td>${['総合','香り','味わい','キレ','後味','余韻','クセ'].map(x=>{ const a=avg(x); return `<td class="${a!=null&&a<2.8?'lo':''}">${a==null?'—':a.toFixed(1)}</td>`; }).join('')}</tr></table>
+      <tr><td class="n">${by}</td>${['総合','香り','味わい','キレ','後味','余韻','クセ'].map(x=>{ const a=avg(x); return `<td class="${a!=null&&a>3.2?'lo':''}">${a==null?'—':a.toFixed(1)}</td>`; }).join('')}</tr></table>
       <div class="tl-note">去年までの評価（紙）は、PDFを取り込むとここに並びます</div>
       <div class="k">多かった指摘</div><div class="kq-chips">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,n])=>{ const [c,t]=k.split('|'); return `<span class="kq-c ${c} st">${esc(t)}<i>${n}</i></span>`; }).join('')||'<span class="mut">まだありません</span>'}</div></div>`;
     // 造りの数字（3年）
@@ -24104,6 +24121,7 @@ function kqFudaHTML(){
 .kq-tg{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff;line-height:1.5;white-space:nowrap}
 .kq-tg.ro{background:#2c6fb7}.kq-tg.mae{background:#c9771f}.kq-tg.no{background:#efe9dc;color:#5b4a2a}
 .kq-one{animation:kqop .3s ease}.kq-oneT{display:flex;align-items:flex-start;gap:10px}.kq-oneB{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;border-top:1px dotted #e3dac3;padding-top:6px}.kq-oneB .mut{font-size:11px}
+.kq-scale{font-size:11px;font-weight:700;color:#1c4f8a;background:#eaf2fb;border-radius:6px;padding:2px 8px;margin:0 0 4px;display:inline-block}.kq-mine{background:#fbfaf6}
 .kq-mtw{margin-top:8px;overflow-x:auto}.kq-mt{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.kq-mt th{font-size:9.5px;color:var(--sub);font-weight:600;padding:2px 3px;border-bottom:1px solid #e3dac3}.kq-mt td{text-align:center;font-weight:700;padding:4px 3px;border-bottom:1px dotted #eee5d3}.kq-mt td.n{color:#5b4a2a}.kq-mt td.lq{text-align:left;font-weight:800;color:#1b2a41}.kq-mt td.lq small{display:block;font-size:9.5px;font-weight:400;color:var(--sub)}@keyframes kqop{from{opacity:.4}to{opacity:1}}
 .kq-oneL{flex:none;width:100px}.kq-oneL .cup{width:96px;height:96px}.kq-oneL .cup::before{inset:6px;border-width:9px}.kq-oneL .cup::after{inset:26px;border-width:6px}.kq-oneL .lq{font-size:18px;max-width:64px}.kq-oneL .no,.kq-oneL .sb{display:none}
 .kq-oneR{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.kq-oneR .l{font-weight:900;font-size:20px;color:#1b2a41;line-height:1.1}
