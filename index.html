@@ -9861,6 +9861,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-22-1','🍶','仕込み（比較）','比較で選ぶ窓に「他社（参考）」を足しました。選ぶと他社の醪の経過が、薄いだいだい色の行で同じ〇日目の列に並びます。「約」の付いた数字は目安です。平均と今年との差は、今までどおり自社の仕込みだけで計算します（他社だけを選んだときは他社との差）。データは会社PCの 製造部\\マニュアル\\参考 の「他社の醪経過」Excel に書き足すと増えます。'],
   ['2026-12-21-4','🍶','仕込み','仕込みの表の推移予測（薄い字）を上槽予定日まで出すようにしました（四段の日程が未入力でも上槽日まで）。今年の同じ液種の記録が四段の日で終わった先の日は、昨年の平均の終わり（四段の影響で下がっている）を使わず、直前の今年の動きを引き継いで予測します。昨年（R7BY）の平均も、1本ずつ上槽日の分析値（四段を入れる前の値）までで作り直しました（四段後の値は使いません）。'],
   ['2026-12-21-3','🍶','きき酒','見本を押して評価しているとき、上に「‹ 一覧」とほかの見本の小さな丸が並ぶようにしました。「‹ 一覧」で見本の選択画面へ戻れ、ほかの丸を押すとその見本へ直接移れます。'],
   ['2026-12-21-2','🧫','酒母・仕込み','🧫酒母の表も🍶仕込みと同じく画面いっぱいに固定しました（表の中だけ動き、保存ボタンは下に浮きます）。酒母・仕込みの上のアイコンの右端に「🔄 更新」を付けました。押すとほかの端末で入れた値をサーバーから読み直します（横は最後に読んだ時刻）。'],
@@ -24938,6 +24939,9 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
    ・（2026-12-18 まで）いちばん上に選んだ仕込みの差を、今年の Be/度・alc のマスに小さく（赤＝今年が上・青＝今年が下。日本酒度はメーター前も日本酒度に直して差）
    ・2026-12-18〜 選んだ仕込み全部の平均との差に変更（案A：入れた単位のまま。メーター前後がそろわない日は「—」）。紫の行の下に平均の行
    ・選んだものは端末に保存（localStorage cmp.sel）。比較の行の「×」で閉じる
+   ・2026-12-22 他社の醪経過も選べる：会社PC 製造部\マニュアル\参考 の「他社の醪経過」Excel（1シート＝1仕込み）を、📘マニュアルと同じ
+     ログイン必須の窓口（mfg_man_list／mfg_man_get）から読む。★他社の蔵名・数字は公開の index.html に書かない（Excelにだけ書く）
+     他社は平均に入れない（平均・今年との差は自社だけ。他社だけを選んだときは他社との差）。「目安」の印がある値は「約」を付けて出す
    ・サーバーの変更なし。控え：seishu-workbook_github\_src_cmp1216.js（<!-- cmp1216 --> ブロック、</body> の直前） */
 (function(){
   const LSK='cmp.sel';
@@ -24951,7 +24955,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
   const keep=()=>{ try{ localStorage.setItem(LSK, JSON.stringify(C.sel)); }catch(e){} };
   const selOf=no=>C.sel[String(no)]||null;
 
-  /* ---------- 比べる元の一覧（id：Y=今年の順号／R7-順号／R6-順号） ---------- */
+  /* ---------- 比べる元の一覧（id：Y=今年の順号／R7-順号／R6-順号／X-他社のシート名） ---------- */
   function srcList(m){
     const L=[];
     const z=(typeof ZN!=='undefined'&&ZN.data&&ZN.data.moromi)||[];
@@ -24960,10 +24964,44 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
     r6.filter(x=>same(x.lq, m.liquid)).forEach(x=>L.push({id:'R6-'+(x.n6||x.no), g:'R6', lab:`R6 ${x.n6||x.no}号`, liq:norm(x.lq), tk:x.tk||'', x}));
     const ms=((RC.state&&RC.state.master)||[]).filter(y=>y.tome&&String(y.no)!==String(m.no)).sort((a,b)=>(same(b.liquid,m.liquid)-same(a.liquid,m.liquid))||(Number(a.no)-Number(b.no)));
     ms.forEach(y=>L.push({id:'Y-'+y.no, g:'Y', lab:`${y.no}号`, liq:norm(y.liquid), tk:y.tank||'', y}));
+    XS.list.forEach(x=>L.push({id:'X-'+x.key, g:'X', lab:x.kura, liq:x.name, tk:'', x}));
     return L;
+  }
+  /* ---------- 他社の醪経過（2026-12-22）。Excelの1シート＝1仕込み。見出し行（日目・日本酒度・alc…）を探して読む ---------- */
+  const XS={list:[], st:'', p:null, at:0};   // st：''＝まだ／ok／none（Excelが無い）／err
+  function xsParse(wb){
+    const out=[];
+    wb.SheetNames.forEach(sn=>{
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}), T=v=>norm(v);
+      const hi=rows.findIndex(r=>T(r[0])==='日目'); if(hi<0) return;
+      const meta={}; rows.slice(0,hi).forEach(r=>{ const k=T(r[0]); if(k) meta[k]=String(r[1]==null?'':r[1]).trim(); });
+      const H=rows[hi].map(T), col=re=>H.findIndex(h=>re.test(h));
+      const c={sm:col(/^日本酒度/), alc:col(/^(alc|アルコール)/i), ta:col(/^酸/), aa:col(/^アミノ酸/), oi:col(/^追水/), tAM:col(/^品温AM/i), tPM:col(/^品温PM/i)}, ap=col(/^目安/);
+      const o={}; let any=false;
+      rows.slice(hi+1).forEach(r=>{ const d=N(r[0]); if(!(d>=1&&d<=60)) return; const q={};
+        Object.keys(c).forEach(k=>{ q[k]=c[k]>=0?N(T(r[c[k]])):null; if(q[k]!=null) any=true; });
+        q.ap=ap>=0&&!!T(r[ap]); o[d]=q; });
+      if(meta['蔵名']&&any) out.push({key:norm(sn), kura:meta['蔵名'], name:meta['仕込み']||'', memo:meta['メモ']||'', o});
+    });
+    return out;
+  }
+  function xsLoad(){
+    if(XS.p) return XS.p;
+    if(XS.at&&Date.now()-XS.at<(XS.st==='ok'?10*60000:60000)) return Promise.resolve();
+    XS.p=(async()=>{ try{
+        if(!MAN_LIST||!(Date.now()-(MAN_LIST.got||0)<10*60000)) await manFetchList();
+        const f=((MAN_LIST&&MAN_LIST.files)||[]).filter(x=>x.genre==='参考'&&String(x.ext).toLowerCase()==='xlsx'&&norm(x.title).indexOf('他社の醪経過')>=0)
+          .sort((a,b)=>String(b.mtime).localeCompare(String(a.mtime)))[0];
+        if(!f){ XS.st=MAN_LIST?'none':'err'; if(MAN_LIST) XS.list=[]; return; }
+        if(XS.st==='ok'&&XS.sig===f.id+f.mtime) return;
+        const body=await manGetBody(f); await manLoadLib('xlsx');
+        XS.list=xsParse(XLSX.read(body.bytes,{type:'array'})); XS.sig=f.id+f.mtime; XS.st='ok';
+      }catch(e){ console.log('cmp 他社',e); if(!XS.list.length) XS.st='err'; } finally{ XS.at=Date.now(); XS.p=null; } })();
+    return XS.p;
   }
   /* その元の日ごとの値 {day:{sm,alc,ta,aa,oi,tAM,tPM}}（oi＝追水 L。2026-12-19 追加） */
   function series(s){
+    if(s.g==='X') return s.x.o;
     const o={};
     if(s.g==='Y'){ const b=RC.bun&&RC.bun[s.y.no]; if(!b||!b.days) return null;
       b.days.forEach(d=>{ o[d.day]={sm:N(d.be), alc:N(d.alc), ta:N(d.ta), aa:N(d.aa), oi:N(d.oimizu), tAM:N(d.tAM), tPM:N(d.tPM)}; }); return o; }
@@ -24986,12 +25024,14 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       const L=srcList(m), g=k=>L.filter(s=>s.g===k);
       const it=s=>`<label class="cmp-o"><input type="checkbox" data-id="${ex(s.id)}" ${cur.ids.indexOf(s.id)>=0?'checked':''}><span><b>${ex(s.lab)}</b> ${ex(s.liq)}${s.tk?`（T${ex(String(s.tk))}）`:''}</span></label>`;
       const sec=(t,a,emp)=>`<div class="cmp-g">${t}</div>`+(a.length?a.map(it).join(''):`<div class="cmp-e">${emp}</div>`);
-      const y=g('Y'), ys=y.filter(s=>same(s.liq,m.liquid)), yo=y.filter(s=>!same(s.liq,m.liquid));
+      const y=g('Y'), ys=y.filter(s=>same(s.liq,m.liquid)), yo=y.filter(s=>!same(s.liq,m.liquid)), xo=g('X');
+      const itX=s=>it(s)+(s.x.memo?`<div class="cmp-xm">${ex(s.x.memo)}</div>`:'');
       w.innerHTML=`<div class="cmp-pn"><div class="cmp-h"><b>比 ${ex(String(no))}号 ${ex(m.liquid||'')} と比べる</b><button type="button" class="cmp-x" aria-label="閉じる">×</button></div>
         <div class="cmp-sc">
         ${sec('昨年（R7BY）の同じ液種', g('R7'), (typeof ZN!=='undefined'&&ZN.data)?'昨年は同じ液種がありません':'昨年度のデータを読んでいます…')}
         ${sec('一昨年（R6BY）の同じ液種', g('R6'), '一昨年は同じ液種がありません')}
         ${sec('今年の同じ液種', ys, 'ほかにありません')}
+        <div class="cmp-g">他社（参考）</div>${xo.length?xo.map(itX).join(''):`<div class="cmp-e">${XS.st==='none'||XS.st==='ok'?'他社のデータはまだありません':XS.st==='err'?'他社のデータを読めませんでした':'他社のデータを読んでいます…'}</div>`}
         <details class="cmp-d"${yo.some(s=>cur.ids.indexOf(s.id)>=0)?' open':''}><summary>今年のほかの仕込み（${yo.length}本）</summary>${yo.map(it).join('')}</details>
         <div class="cmp-g">比べる項目</div>
         <div class="cmp-fs">${FLD.map(([k,lb])=>`<label class="cmp-fl"><input type="checkbox" data-f="${k}" ${cur.f.indexOf(k)>=0?'checked':''}>${ex(lb==='Be/度'?'日本酒度（Be）':lb)}</label>`).join('')}</div>
@@ -25004,11 +25044,13 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       w.querySelector('.cmp-ok').onclick=()=>{ if(!cur.ids.length||!cur.f.length){ delete C.sel[String(no)]; } else C.sel[String(no)]={ids:cur.ids.slice(), f:cur.f.slice()}; keep(); close(); need(); paint(); };
     };
     draw();
+    xsLoad().then(()=>{ if(document.body.contains(w)) draw(); });
     if(!(typeof ZN!=='undefined'&&ZN.data) && typeof znLoad==='function'){ try{ await znLoad(); }catch(e){} if(document.body.contains(w)) draw(); }
   }
 
   /* 今年のほかの仕込みの分析値が端末に無ければ読む */
   function need(){
+    if(!XS.at&&!XS.p&&Object.values(C.sel).some(s=>(s.ids||[]).some(id=>/^X-/.test(id)))) xsLoad().then(()=>paint());
     if(typeof shFetchMany!=='function') return;
     const nos=[]; Object.values(C.sel).forEach(s=>(s.ids||[]).forEach(id=>{ if(/^Y-/.test(id)){ const n=id.slice(2); if(!(RC.bun&&RC.bun[n])&&!C.req[n]){ C.req[n]=1; nos.push(n); } } }));
     if(nos.length) shFetchMany(nos,'bunseki_get',RC.bun,()=>{ clearTimeout(C.t); C.t=setTimeout(paint,300); });
@@ -25029,17 +25071,19 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       const rowOf=lab=>rows.find(r=>{ const f=r.querySelector('td.f'); return f&&f.textContent.trim()===lab; });
       const ref=rowOf('Be/度'); if(!ref) return;
       const cells=[...ref.children].filter(td=>!td.classList.contains('f'));   // 添・踊・仲・留（4）＋日ごと
-      const all=srcList(m), srcs=S.ids.map(id=>all.find(s=>s.id===id)).filter(Boolean);
+      const all=srcList(m), srcs=S.ids.map(id=>all.find(s=>s.id===id)).filter(Boolean).sort((a,b)=>(a.g==='X')-(b.g==='X'));   // 他社は下に
+      if(!srcs.length) return;
       const own=(()=>{ const b=RC.bun&&RC.bun[no]; if(!b||!b.days) return null; const o={}; b.days.forEach(d=>o[d.day]={sm:N(d.be), alc:N(d.alc)}); return o; })();
       let html='';
       /* 2026-12-18 泰広さん指示（見本「比較_平均との差」案A）：差は「比べた仕込み全部の平均」との差に。
          紫の行の一番下に平均の行（2本以上のとき）。Be/度は入れた単位のまま（メーター前どうし＝ボーメの差、メーター後どうし＝日本酒度の差「度」）。
          今年と平均でメーターの前後がそろわない日・平均の中で前後が混ざる日は「—」。平均に入ったのが1本だけの日は差を薄い字に */
       const SER=srcs.map(s=>{ const o=series(s)||{}; return {o, mt:meterDays(o)}; });
+      const mixX=srcs.some(s=>s.g==='X')&&srcs.some(s=>s.g!=='X'), ASER=mixX?SER.filter((q,i)=>srcs[i].g!=='X'):SER;   // 自社と他社を一緒に選んだら、平均は自社だけ
       const AVG={};   /* AVG[k][day]={v,n,st}（st：Be/度だけ 'b'=全部メーター前／'m'=全部メーター後／'x'=混ざる） */
       S.f.forEach(k=>{ AVG[k]={};
-        const days=new Set(); SER.forEach(q=>Object.keys(q.o).forEach(d=>days.add(Number(d))));
-        days.forEach(i=>{ const vs=[], ms=[]; SER.forEach(q=>{ const r=q.o[i]; if(r&&r[k]!=null){ vs.push(r[k]); ms.push(!!q.mt[i]); } });
+        const days=new Set(); ASER.forEach(q=>Object.keys(q.o).forEach(d=>days.add(Number(d))));
+        days.forEach(i=>{ const vs=[], ms=[]; ASER.forEach(q=>{ const r=q.o[i]; if(r&&r[k]!=null){ vs.push(r[k]); ms.push(!!q.mt[i]); } });
           if(!vs.length) return;
           if(k==='sm'){ const allM=ms.every(Boolean), allB=ms.every(x=>!x);
             const st=allM?'m':(allB?'b':'x'), arr=st==='x'?vs.map((v,j)=>smv(v,ms[j])):vs;
@@ -25049,22 +25093,22 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
             AVG[k][i]={v, n:vs.length, st:s2, mix:st==='x'}; }
           else AVG[k][i]={v:vs.reduce((t,x)=>t+x,0)/vs.length, n:vs.length};
         }); });
-      const showAvg=srcs.length>=2;
+      const showAvg=ASER.length>=2;
       const nRows=srcs.length*S.f.length+(showAvg?S.f.length:0);
       const lead=`<td class="n cmp-n" rowspan="${nRows}"><b>比較</b><button type="button" class="cmp-close" data-cmpx="${ex(no)}" aria-label="比較を閉じる">× 閉じる</button><button type="button" class="cmp-edit" data-cmpno="${ex(no)}">選び直す</button><small>留＝1日目</small></td>`;
       srcs.forEach((s,si)=>{
         const o=SER[si].o, mt=SER[si].mt;
         S.f.forEach((k,fi)=>{
           const lb=FLD.find(z=>z[0]===k)[1];
-          html+=`<tr class="cmp-tr cmp-kr-${k}${si%2?' cmp-alt':''}${fi===0?' cmp-top':''}">${(si===0&&fi===0)?lead:''}<td class="f cmp-f" title="${ex(s.lab+' '+s.liq)}">${fi===0?`<b class="cmp-lb">${ex(s.lab)}</b>`:''}<span class="cmp-kc cmp-k-${k}">${ex(lb)}</span></td>`+cells.map((td,ci)=>{
+          html+=`<tr class="cmp-tr cmp-kr-${k}${si%2?' cmp-alt':''}${fi===0?' cmp-top':''}${s.g==='X'?' cmp-xr':''}">${(si===0&&fi===0)?lead:''}<td class="f cmp-f" title="${ex(s.lab+' '+s.liq)}">${fi===0?`<b class="cmp-lb">${ex(s.lab)}</b>`:''}<span class="cmp-kc cmp-k-${k}">${ex(lb)}</span></td>`+cells.map((td,ci)=>{
             const i=Number(td.dataset.i); if(!(i>=1)||ci<4) return `<td class="cmp-c"></td>`;
-            const v=o[i]?o[i][k]:null; const t=k==='sm'?fSm(v,mt[i]):fN(k,v);
+            const v=o[i]?o[i][k]:null; const t=(v!=null&&o[i].ap?'<small>約</small>':'')+(k==='sm'?fSm(v,mt[i]):fN(k,v));
             return `<td class="cmp-c${td.className.indexOf('today')>=0?' cmp-td':''}">${t}</td>`; }).join('')+`</tr>`;
         });
       });
       if(showAvg) S.f.forEach((k,fi)=>{
         const lb=FLD.find(z=>z[0]===k)[1];
-        html+=`<tr class="cmp-tr cmp-avg cmp-kr-${k}${fi===0?' cmp-top':''}"><td class="f cmp-f">${fi===0?`<b class="cmp-lb">平均</b>`:''}<span class="cmp-kc cmp-k-${k}">${ex(lb)}</span></td>`+cells.map((td,ci)=>{
+        html+=`<tr class="cmp-tr cmp-avg cmp-kr-${k}${fi===0?' cmp-top':''}"><td class="f cmp-f">${fi===0?`<b class="cmp-lb">${mixX?'自社の平均':'平均'}</b>`:''}<span class="cmp-kc cmp-k-${k}">${ex(lb)}</span></td>`+cells.map((td,ci)=>{
           const i=Number(td.dataset.i); if(!(i>=1)||ci<4) return `<td class="cmp-c"></td>`;
           const a=AVG[k][i]; if(!a) return `<td class="cmp-c${td.className.indexOf('today')>=0?' cmp-td':''}"></td>`;
           const t=k==='sm'?fSm(a.v,a.st==='m'):fN(k,a.v);
@@ -25127,6 +25171,10 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 .kg-t tr.cmp-tr.cmp-kr-sm td.cmp-c{color:#1f5fa8}.kg-t tr.cmp-tr.cmp-kr-alc td.cmp-c{color:#b0302a}.kg-t tr.cmp-tr.cmp-kr-ta td.cmp-c{color:#2e7d32}
 .kg-t tr.cmp-tr.cmp-kr-aa td.cmp-c{color:#8a5d00}.kg-t tr.cmp-tr.cmp-kr-tAM td.cmp-c{color:#d07a00}.kg-t tr.cmp-tr.cmp-kr-tPM td.cmp-c{color:#b8860b}.kg-t tr.cmp-tr.cmp-kr-oi td.cmp-c{color:#0e8fb5}
 .cmp-thin{opacity:.45}
+.kg-t tr.cmp-tr.cmp-xr td{background:#fff4e2!important}
+.kg-t tr.cmp-tr.cmp-xr td.cmp-f .cmp-lb{color:#a05a00}
+.kg-t tr.cmp-xr td.cmp-c small{font-size:8.5px}
+.cmp-xm{font-size:11.5px;color:#777;line-height:1.5;padding:4px 2px 8px 30px;border-bottom:1px solid #eee}
 .kg-t tr.cmp-tr.cmp-avg td{background:#e4d9f5!important;color:#3a2266;font-weight:700}
 .kg-t tr.cmp-tr.cmp-avg td.cmp-f{font-weight:400}
 .kg-t tr.cmp-tr.cmp-avg td.cmp-f .cmp-lb{color:#3a2266}
