@@ -9862,6 +9862,7 @@ async function kiDialog(no, kind){
    ================================================================================== */
 const UPDATES=[
   ['2026-12-21-3','🍶','きき酒','見本を押して評価しているとき、上に「‹ 一覧」とほかの見本の小さな丸が並ぶようにしました。「‹ 一覧」で見本の選択画面へ戻れ、ほかの丸を押すとその見本へ直接移れます。'],
+  ['2026-12-21-2','🧫','酒母・仕込み','🧫酒母の表も🍶仕込みと同じく画面いっぱいに固定しました（表の中だけ動き、保存ボタンは下に浮きます）。酒母・仕込みの上のアイコンの右端に「🔄 更新」を付けました。押すとほかの端末で入れた値をサーバーから読み直します（横は最後に読んだ時刻）。'],
   ['2026-12-21-1','🍶','きき酒・原酒評価','評価の点を「1＝よい、5＝悪い」に変えました（きき酒と仕込カルテの原酒評価の両方）。今までに記録した評価も、新しい向き（1＝よい）に読み替えて表示・集計します。きき酒で見本を押すと、自分がすでに記録した評価も見られます（ほかの人の評価は［集計］で）。'],
   ['2026-12-19-1','🍶','仕込み（比較）','比較で選べる項目に「追水」を足しました。比べた仕込みの追水の量（L）が水色で並び、2本以上なら平均の行にも出ます。'],
   ['2026-12-18-1','🍶','仕込み（比較）','比較のときに今年の Be/度・alc のマスの下に出る差を、いちばん上に選んだ1本との差から「比べた仕込み全部の平均」との差に変えました。紫の行の一番下に平均の行を足しました。比較の行の項目名を色の札にして、数字も項目ごとの色にしました（Be/度＝青・alc＝赤・酸＝緑・ｱﾐﾉ＝茶・品温AM＝橙・品温PM＝黄土）。今年の行の項目名も、比べている項目は同じ色の札になります。Be/度の差は入れた単位のまま（メーター前どうしはボーメの差、メーター後どうしは日本酒度の差で「度」付き）。今年と平均でメーターの前後がそろわない日は「—」、平均が1本だけの日は薄い字です。'],
@@ -25577,5 +25578,72 @@ function wdPaint(box, rows){
 })();
 </script>
 <!-- /wdcol1217 -->
+<!-- sbfit1221 -->
+<script>
+/* ================= 🧫 酒母の表も仕込みと同じ形に／酒母・仕込みの表の右上に「🔄 更新」（2026-12-21 泰広さん指示） =================
+   ・🧫酒母の表を🍶仕込みの表（shkfast1101）と同じく画面に固定：表の高さ＝画面の残り、ページは動かさず表の中だけ動く。
+     表の下の説明（kg-leg）・「マスに直接入力 → 下の保存」・「更新」の行は出さない。保存ボタン（kg-sbar）は下に浮かせる
+   ・🧫酒母・🍶仕込みの上段アイコンの右端に「hh:mm 読込 🔄 更新」：端末の控え（rec:bunseki_get:／rec:shubo_get:）と更新番号（VR）を捨てて、
+     その画面の更新（#rcReload）を押す＝サーバーから読み直す（🧪分析の 🔄更新 と同じやり方）
+   ・保存の仕組み・サーバーは変更なし。控え：seishu-workbook_github\_src_sbfit1221.js
+   ================================================================================== */
+(function(){
+  const AP=()=>document.getElementById('app');
+  const RF=window.RF1221={at:{}};
+  const hm=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  function kind(){ const a=AP(); if(!a) return '';
+    if(a.querySelector(':scope > .st-icons.shk-icons') && a.querySelector(':scope > .kg-home.sk-mbox')) return 'mr';
+    if(a.querySelector(':scope > .st-icons') && a.querySelector(':scope > .kg-home.kg-shubo')) return 'sb';
+    return ''; }
+  /* 🔄 更新 */
+  function rfAdd(k){
+    const a=AP(), row=a&&a.querySelector(':scope > .st-icons'); if(!row) return;
+    let w=row.querySelector('.rf21');
+    if(!RF.at[k]) RF.at[k]=Date.now();
+    if(!w){ w=document.createElement('span'); w.className='rf21';
+      w.innerHTML='<small class="rf21-t"></small><button type="button" class="rf21-b" title="ほかの端末で入れた値を読み直す">🔄 更新</button>';
+      w.querySelector('button').onclick=e=>{ e.stopPropagation();
+        try{ if(typeof PC!=='undefined'&&PC.delPrefix){ PC.delPrefix('rec:bunseki_get:'); PC.delPrefix('rec:shubo_get:'); } }catch(x){}
+        try{ if(window.VR){ VR.map=null; VR.at=0; } }catch(x){}
+        RF.at[k]=Date.now();
+        const rl=document.getElementById('rcReload'); if(rl) rl.click(); };
+      row.appendChild(w); }
+    const t=hm(RF.at[k])+' 読込'; const s=w.querySelector('.rf21-t'); if(s.textContent!==t) s.textContent=t;
+  }
+  /* 🧫酒母の表を画面に固定 */
+  function fit(){
+    const root=document.documentElement, k=kind();
+    if(k) rfAdd(k);
+    const sb=k==='sb'; root.classList.toggle('sb-scr', sb);
+    const a=AP(), tw=sb?a.querySelector(':scope > .kg-home.kg-shubo .kg-tw'):null, on=!!(tw&&tw.offsetParent);
+    root.classList.toggle('sb-fit', on);
+    if(!on) return;
+    if(window.scrollY) window.scrollTo(0,0);
+    const vh=(window.visualViewport&&visualViewport.height)||innerHeight;
+    const h=Math.max(220, Math.floor(vh - tw.getBoundingClientRect().top - 10));
+    if(root.style.getPropertyValue('--sbfh')!==h+'px') root.style.setProperty('--sbfh', h+'px');
+  }
+  let raf=0; const soon=()=>{ if(raf) return; raf=requestAnimationFrame(()=>{ raf=0; fit(); }); };
+  const start=()=>{ const a=AP(); if(!a) return setTimeout(start,300);
+    new MutationObserver(soon).observe(a,{childList:true}); soon(); };
+  start();
+  window.addEventListener('resize', soon);
+  if(window.visualViewport) visualViewport.addEventListener('resize', soon);
+  window.addEventListener('orientationchange', ()=>setTimeout(fit,300));
+  document.addEventListener('click', e=>{ if(e.target.closest&&e.target.closest('#app .st-icons, #app .ks-sw')) setTimeout(fit,60); }, true);
+  setInterval(()=>{ if(document.visibilityState==='visible') fit(); }, 1500);
+  const s=document.createElement('style'); s.textContent=`
+html.sb-fit,html.sb-fit body{overflow:hidden;overscroll-behavior:none}
+html.sb-fit #app > .kg-shubo .kg-tw{height:var(--sbfh,70vh);max-height:var(--sbfh,70vh)}
+html.sb-scr #app > .rc-bar,html.sb-scr #app > .kg-shubo > .rc-bar,html.sb-scr #app > .kg-shubo .kg-leg{display:none!important}
+html.sb-fit #app > .kg-shubo .kg-sbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom) + var(--sbh,0px));margin:0;z-index:60}
+#app > .st-icons .rf21{margin-left:auto;display:inline-flex;align-items:center;gap:6px;align-self:center;flex:0 0 auto;white-space:nowrap}
+.rf21-t{font-size:10.5px;color:var(--sub,#6b7280);font-weight:400}
+.rf21-b{border:1px solid #9fb3cc;background:#fff;color:var(--navy,#1b2a41);border-radius:999px;padding:2px 10px;font:700 12px/1.4 inherit;font-family:inherit;cursor:pointer}
+.rf21-b:active{background:#e8eef6}`;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- /sbfit1221 -->
 </body>
 </html>
