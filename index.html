@@ -9861,6 +9861,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-22-2','🍶','仕込み（kagayaki）','kagayaki だけ、仕込みの表の「ｱﾐﾉ」の下に「ｸﾞﾙｺ」（グルコース）の行を足しました。その日のマスに入れると自動で保存されます。上槽予定日までの見込みが薄い字で並び、順号の「比較」の下に着地（上槽後）の見込みが出ます。そこを押すと、R1〜R7BY の kagayaki とのグラフ・日ごとの比較が見られます。上槽後の値は、上槽日になったらその窓の中で入れます。'],
   ['2026-12-22-1','🍶','仕込み（比較）','比較で選ぶ窓に「他社（参考）」を足しました。選ぶと他社の醪の経過が、薄いだいだい色の行で同じ〇日目の列に並びます。「約」の付いた数字は目安です。平均と今年との差は、今までどおり自社の仕込みだけで計算します（他社だけを選んだときは他社との差）。データは会社PCの 製造部\\マニュアル\\参考 の「他社の醪経過」Excel に書き足すと増えます。'],
   ['2026-12-21-4','🍶','仕込み','仕込みの表の推移予測（薄い字）を上槽予定日まで出すようにしました（四段の日程が未入力でも上槽日まで）。今年の同じ液種の記録が四段の日で終わった先の日は、昨年の平均の終わり（四段の影響で下がっている）を使わず、直前の今年の動きを引き継いで予測します。昨年（R7BY）の平均も、1本ずつ上槽日の分析値（四段を入れる前の値）までで作り直しました（四段後の値は使いません）。'],
   ['2026-12-21-3','🍶','きき酒','見本を押して評価しているとき、上に「‹ 一覧」とほかの見本の小さな丸が並ぶようにしました。「‹ 一覧」で見本の選択画面へ戻れ、ほかの丸を押すとその見本へ直接移れます。'],
@@ -25703,5 +25704,221 @@ html.sb-fit #app > .kg-shubo .kg-sbar{position:fixed;left:12px;right:12px;bottom
 })();
 </script>
 <!-- /sbfit1221 -->
+<!-- gluco1222 -->
+<script>
+/* ================= 🍬 kagayaki のグルコース：表の行・着地の見込み・過去との比較（2026-12-22 泰広さん指示・見本 B-1） =================
+   ・🍶仕込みの表（ホームProの醪の表も）の「ｱﾐﾉ」の下に「ｸﾞﾙｺ」の行。kagayaki（液種に kagayaki／輝）だけ。ほかの液種には出さない
+     行は tr[data-kg] にしない（data-gl）。行の順番で数えている所（背景のグラフ・上槽後の箱など）をずらさないため
+   ・2日目〜きょう（上槽日まで）は入力。マスを離れたら保存。明日〜上槽予定日は見込み（薄い字。「予測」スイッチを切ると消える）
+   ・順号の「比較」の下に「ｸﾞﾙｺ 3.4」のボタン（着地の見込み。上槽後の値を入れたら「ｸﾞﾙｺ後 3.2」）→ 窓：グラフ／過去と並べる
+   ・着地＝上槽後の値（泰広さん 12/22）。上槽後の値は、上槽日になったら窓の中で入れる。目標値は出さない（泰広さん 12/22）
+   ・単位は g/100mL。昔の書き方（6811 など 1000以上）で入れたら 1000 で割る
+   ・見込みの出し方：同じ麹の過去の着地の平均 ×（いちばん新しい値 ÷ 過去の同じ日の平均）^β。β は日目ごと（GL_BETA。8日目 0.11〜24日目 0.42）。幅は ±0.4
+     過去で1本ずつ抜いて試したずれは平均 0.2、±0.4 に 8割以上。いちばん外れたのは R3 21号（0.7〜0.8 低く予測）
+     麹は 仲・留 の種麹（黒粕の札と同じ KK）で 白夜／ハイG／混ぜ。分からない・ほかの麹は白夜で計算し、窓にそう書く
+   ・過去（GL_PAST）：各種分析シート R1〜R6BY と R7BY の「輝グルコ」（読むだけ）。着地が空欄の仕込みは28日目以降の醪の最後の値（＊）
+     R2BY 27・28号は上槽後だけ。R1 は「各種分析シート.XLS」
+   ・記録先：製造ツール 共有データの表「醪作業」 name＝グルコース（no＝順号、kind＝醪／上槽後、date＝測った日、memo＝{d:日目,v:値}）。サーバーの変更なし
+   控え：seishu-workbook_github\_src_gluco1222.js（<!-- gluco1222 --> ブロック、</body> の直前） */
+(function(){
+  const JOB='グルコース', W=0.4;
+  const GL_PAST=[["R1","34","H13BY","白夜",3.089,1,{"3":7.157,"4":7.483,"5":8.535,"6":7.552,"7":7.535,"8":8.159,"9":7.884,"10":7.306,"12":7.185,"13":6.243,"14":6.183,"16":5.399,"17":4.927,"18":4.664,"19":4.754,"20":4.541,"21":4.457,"33":3.825,"34":3.602}],["R1","35","K1801","ハイG",2.281,1,{"3":5.702,"4":6.028,"5":6.678,"6":7.182,"7":6.372,"9":6.974,"10":5.344,"11":5.727,"13":4.884,"15":3.886,"16":3.659,"17":3.58,"18":3.309,"30":3.022,"31":3.058,"32":2.879}],["R1","36","K1801","白夜",3.36,1,{"2":7.535,"3":6.86,"4":7.18,"5":6.961,"7":8.354,"8":8.154,"9":7.853,"11":7.238,"12":6.149,"13":5.971,"14":5.937,"15":5.455,"16":5.139,"25":4.745,"28":4.481,"29":4.557,"30":4.334}],["R1","49","K1801","ハイG",2.417,1,{"4":7.057,"6":7.193,"7":6.52,"8":6.473,"9":7.548,"10":6.378,"11":5.846,"12":5.191,"13":4.867,"14":4.639,"15":4.253,"17":3.719,"18":3.856,"21":3.369,"23":2.851,"26":2.978,"29":2.95,"31":2.636}],["R1","50","M310","混ぜ",2.554,1,{"3":6.861,"4":6.861,"5":8.432,"6":8.598,"7":7.801,"8":6.539,"9":5.801,"10":5.12,"11":4.701,"13":3.988,"15":3.625,"18":3.501,"20":2.951,"23":2.685,"26":2.833,"28":2.889}],["R2","27","H13BY","白夜",3.335,1,{}],["R2","28","K1801","ハイG",3.45,1,{}],["R2","39","H13BY","白夜",3.375,0,{"4":6.446,"5":8.554,"6":8.191,"7":7.845,"9":6.637,"10":6.076,"11":6.199,"12":5.41,"13":5.199,"14":4.753,"15":4.625,"16":4.215,"17":4.541,"18":3.976,"19":3.661,"20":3.769,"21":3.637,"22":3.51,"23":3.61,"26":3.418,"28":3.375}],["R2","40","K1801","ハイG",2.685,1,{"3":6.474,"4":6.422,"6":6.538,"7":6.092,"8":6.446,"9":5.657,"10":6.167,"11":5.486,"12":4.984,"13":4.558,"14":4.351,"15":4.414,"16":3.876,"17":4.008,"18":3.231,"19":3.375,"23":3.175,"25":3.139,"26":3.339,"27":3.239,"28":3.068,"29":2.964,"30":2.849,"31":2.761}],["R3","21","H13BY","白夜",4.016,0,{"5":7.249,"6":7.217,"7":7.01,"8":7.327,"9":7.951,"10":7.047,"11":6.467,"12":7.249,"13":6.735,"14":6.176,"17":5.506,"20":4.943,"22":4.722,"23":4.857,"29":4.437,"34":4.514,"35":4.016}],["R3","22","K1801","白夜",3.318,0,{"3":6.811,"4":7.047,"5":7.12,"6":6.576,"7":6.105,"8":7.453,"9":7.22,"10":7.033,"13":6.314,"16":5.339,"19":4.906,"21":4.616,"25":4.433,"28":3.682,"33":3.837,"34":3.318}],["R3","31","H13BY","ハイG",2.486,0,{"3":5.057,"4":4.845,"5":6.559,"6":7.151,"7":6.29,"9":6.62,"11":5.722,"12":5.42,"13":4.902,"14":4.388,"17":4.184,"18":3.935,"19":3.547,"20":3.478,"22":3.012,"24":3.082,"28":2.804,"32":2.486}],["R4","29","H13BY","白夜",3.309,1,{"4":5.682,"5":6.563,"6":6.653,"7":6.259,"8":7.553,"9":6.451,"10":6.762,"11":6.551,"12":6.063,"14":5.409,"15":4.754,"23":3.937,"26":3.782,"29":3.686,"34":3.309}],["R4","30","K1801","ハイG",2.155,1,{"3":6.168,"4":5.238,"5":5.49,"6":5.157,"7":5.039,"8":4.78,"9":4.133,"11":3.593,"12":3.046,"20":2.126,"23":2.052,"26":2.14,"29":2.155}],["R4","40","K1801","混ぜ",2.963,1,{"4":5.933,"5":6.199,"6":6.393,"7":6.476,"8":6.427,"9":5.835,"10":5.644,"11":5.558,"13":4.809,"14":4.15,"16":4.191,"17":4.045,"20":3.404,"22":3.397,"26":3.213}],["R4","41","M310","混ぜ",2.85,1,{"3":4.7,"4":6.165,"5":6.839,"6":6.562,"7":6.588,"8":6.498,"10":5.318,"11":4.933,"13":4.479,"14":4.109,"17":3.375,"19":3.315,"23":3.191}],["R4","71","H13BY","ハイG",null,0,{"7":4.682,"8":5.933,"10":4.187,"14":2.861,"24":2.067}],["R5","31","H13BY","白夜",2.984,1,{"2":6.553,"3":6.466,"4":6.162,"5":5.474,"6":6.359,"7":6.393,"8":6.328,"9":5.773,"10":5.107,"11":4.834,"13":3.79,"16":3.584,"18":3.424,"24":3.061,"30":2.984}],["R5","32","H13BY","白夜",3.024,1,{"3":6.595,"4":6.34,"5":6.053,"6":5.885,"7":6.447,"8":5.958,"10":5.011,"13":3.916,"15":3.656,"21":3.08,"28":2.989}],["R5","43","K1801","混ぜ",3.053,1,{"7":5.2,"9":5.4,"10":4.718,"12":4.454,"19":3.191,"31":3.053}],["R5","44","K1801","混ぜ",3.143,1,{"4":5.4,"6":6.4,"7":6.0,"9":4.748,"16":3.344,"30":3.143}],["R5","45","H13BY","白夜",3.286,1,{"4":5.676,"6":5.454,"13":4.206,"29":3.286}],["R6","29","H13BY","白夜",3.282,1,{"4":6.737,"5":6.579,"6":7.123,"7":7.274,"9":6.607,"10":6.048,"14":4.698,"24":3.349}],["R6","30","H13BY","白夜",3.262,1,{"3":4.4,"4":6.948,"6":6.567,"7":6.81,"11":5.968,"21":3.639}],["R6","41","H13BY","白夜",3.04,1,{"6":7.698,"8":7.131,"12":5.472}],["R6","42","H13BY","白夜",null,0,{"4":7.556,"6":6.997,"10":6.599}],["R6","43","K1801","ハイG",null,0,{"4":4.437,"8":4.905}],["R7","27","H13BY","白夜",3.346,1,{"3":6.624,"4":7.344,"5":7.021}],["R7","28","H13BY","白夜",3.476,1,{"3":5.903}],["R7","39","H13BY","白夜",null,0,{"5":7.501,"8":7.732}],["R7","40","H13BY","白夜",null,0,{"3":6.491,"6":7.501}],["R7","41","K1801","ハイG",null,0,{"4":6.952}]];
+  const GL_MD={"白H":{"L0":3.285,"n":13,"lo":2.98,"hi":4.02,"av":{"3":6.171,"4":6.624,"5":6.885,"6":6.941,"7":7.03,"8":7.043,"9":6.619,"10":6.201,"11":5.893,"12":5.571,"13":5.006,"14":4.87,"15":4.651,"16":4.649,"17":4.558,"18":4.287,"19":4.47,"20":4.39,"21":3.879,"22":4.071,"23":4.102,"24":3.447,"25":3.654,"26":3.595,"27":3.569,"28":3.347,"29":3.774},"cur":{"3":6.171,"4":6.624,"5":6.885,"6":6.941,"7":7.03,"8":7.043,"9":6.701,"10":6.356,"11":6.011,"12":5.671,"13":5.346,"14":5.049,"15":4.788,"16":4.565,"17":4.373,"18":4.21,"19":4.07,"20":3.959,"21":3.875,"22":3.82,"23":3.78,"24":3.74,"25":3.684,"26":3.615,"27":3.539,"28":3.462,"29":3.378,"30":3.285}},"白夜":{"L0":3.292,"n":15,"lo":2.98,"hi":4.02,"av":{"3":6.313,"4":6.697,"5":6.906,"6":6.962,"7":7.047,"8":7.154,"9":6.763,"10":6.37,"11":6.082,"12":5.718,"13":5.214,"14":5.094,"15":4.863,"16":4.838,"17":4.679,"18":4.43,"19":4.575,"20":4.48,"21":3.993,"22":4.231,"23":4.204,"24":3.633,"25":4.093,"26":3.983,"27":3.889,"28":3.617,"29":3.956,"30":3.596},"cur":{"3":6.313,"4":6.697,"5":6.906,"6":6.962,"7":7.047,"8":7.154,"9":6.803,"10":6.448,"11":6.095,"12":5.747,"13":5.414,"14":5.11,"15":4.843,"16":4.615,"17":4.418,"18":4.25,"19":4.106,"20":3.992,"21":3.905,"22":3.847,"23":3.805,"24":3.762,"25":3.703,"26":3.631,"27":3.553,"28":3.474,"29":3.387,"30":3.292}},"ハイG":{"L0":2.548,"n":6,"lo":2.15,"hi":3.45,"av":{"3":5.825,"4":5.774,"5":6.081,"6":6.225,"7":5.632,"8":5.904,"9":5.878,"10":5.252,"11":4.941,"12":4.471,"13":4.424,"14":4.066,"15":4.213,"16":3.937,"17":3.866,"18":3.569,"19":3.536,"20":3.053,"21":2.945,"22":2.814,"23":2.743,"24":2.61,"25":2.767,"26":2.813,"27":2.775,"28":2.72,"29":2.677,"30":2.824},"cur":{"3":5.825,"4":5.774,"5":6.081,"6":6.225,"7":5.632,"8":5.904,"9":5.723,"10":5.267,"11":4.837,"12":4.453,"13":4.113,"14":3.829,"15":3.595,"16":3.411,"17":3.253,"18":3.118,"19":2.999,"20":2.898,"21":2.811,"22":2.742,"23":2.7,"24":2.688,"25":2.696,"26":2.703,"27":2.695,"28":2.664,"29":2.612,"30":2.548}},"混ぜ":{"L0":2.905,"n":5,"lo":2.55,"hi":3.14,"av":{"3":5.679,"4":6.067,"5":6.777,"6":6.932,"7":6.357,"8":6.0,"9":5.52,"10":5.189,"11":4.931,"12":4.661,"13":4.412,"14":4.019,"15":3.88,"16":3.672,"17":3.643,"18":3.553,"19":3.333,"20":3.207,"21":3.164,"22":3.12,"23":3.062,"24":3.006,"25":3.012,"26":3.017},"cur":{"3":5.679,"4":6.067,"5":6.777,"6":6.932,"7":6.357,"8":6.0,"9":5.514,"10":5.125,"11":4.767,"12":4.449,"13":4.161,"14":3.912,"15":3.711,"16":3.557,"17":3.428,"18":3.302,"19":3.177,"20":3.065,"21":2.979,"22":2.921,"23":2.886,"24":2.869,"25":2.866,"26":2.874,"27":2.886,"28":2.897,"29":2.903,"30":2.905}}};
+  const GL_BETA={"4":0.012,"5":0.018,"6":0.035,"7":0.074,"8":0.113,"9":0.16,"10":0.198,"11":0.227,"12":0.243,"13":0.254,"14":0.274,"15":0.294,"16":0.308,"17":0.312,"18":0.32,"19":0.325,"20":0.341,"21":0.366,"22":0.388,"23":0.405,"24":0.417,"25":0.419,"26":0.419,"27":0.419,"28":0.419,"29":0.419,"30":0.419};
+  const PEND={};   // まだ届いていない分（端末の表には先に出す）
+  let WIN=null;
+  const ex=s=>esc(String(s==null?'':s));
+  const f1=v=>v==null?'':(Math.round(v*10+1e-6)/10).toFixed(1);
+  const isK=m=>!!m&&/kagayaki|輝/i.test(String(m.liquid||'').normalize('NFKC'));
+  const joDay=m=>m&&m.tome&&m.joso?rcDays(m.tome,m.joso)+1:null;
+  const keyOf=(no,kind,d)=>no+'|'+kind+'|'+(kind==='醪'?d:0);
+  const J=x=>{ try{ return JSON.parse(String(x.memo||'{}')); }catch(e){ return {}; } };
+  const showPy=()=>{ try{ return localStorage.getItem('py.show')!=='0'; }catch(e){ return true; } };
+
+  /* ---------- 記録 ---------- */
+  function rowsOf(no){ return (MW.items||[]).filter(x=>!x.deleted&&x.name===JOB&&String(x.no)===String(no)); }
+  function find(no,kind,d){ return rowsOf(no).filter(x=>x.kind===kind&&(kind!=='醪'||Number(J(x).d)===Number(d))).pop()||null; }
+  function data(no){   // {v:{日目:値}, end:上槽後}
+    const o={v:{},end:null};
+    rowsOf(no).forEach(x=>{ const j=J(x), n=Number(j.v); if(!(n>0)) return; if(x.kind==='上槽後') o.end=n; else if(j.d>=1) o.v[j.d]=n; });
+    Object.values(PEND).forEach(p=>{ if(String(p.no)!==String(no)) return; if(p.kind==='上槽後') o.end=p.v; else if(p.v==null) delete o.v[p.d]; else o.v[p.d]=p.v; });
+    return o;
+  }
+  function parse(s){ s=String(s==null?'':s).normalize('NFKC').replace(/[\s,]/g,''); if(s==='') return null; let n=Number(s); if(isNaN(n)) return NaN; if(n>=1000) n=n/1000; return n>=0.1&&n<=20?Math.round(n*1000)/1000:NaN; }
+  function put(m,kind,d,v){
+    const no=String(m.no), k=keyOf(no,kind,d), p=PEND[k]={no,kind,d,v}, lab=`${no}号 グルコース ${kind==='醪'?d+'日目':'上槽後'}`;
+    all();
+    ydBg(lab, async()=>{
+      if(PEND[k]!==p) return true;   // もっと新しい値を入れた
+      const it=find(no,kind,d);
+      if(v==null){ if(it&&it.id) mwKeep(await mwApi({action:'delete', id:it.id})); }
+      else mwKeep(await mwApi({action:'save', item:{id:(it&&it.id)||'', name:JOB, kind, no, liquid:m.liquid||'', tank:String(m.tank||''), plan:'', date:kind==='醪'?dadd(m.tome,d-1):dtoday(), memo:JSON.stringify(kind==='醪'?{d,v}:{v})}}));
+      return true;
+    }, []).then(r=>{ const cur=PEND[k]===p; if(cur) delete PEND[k]; all(); if(r&&cur) rcToast(`${lab} を保存しました`); });
+  }
+
+  /* ---------- 見込み ---------- */
+  function koji(no){   // 仲・留の種麹
+    const x=(typeof KK!=='undefined'&&KK.m)?KK.m[String(no)]:null; if(!x||!x.L) return '';
+    const s=new Set(); x.L.forEach(l=>{ if(l.ku==='仲'||l.ku==='留'||l.ku==='添') l.ts.forEach(t=>s.add(/白夜/.test(t.n)?'白夜':/ハイ(グルコ|G)/i.test(t.n.normalize('NFKC'))?'ハイG':'他')); });
+    if(!s.size) return ''; if(s.has('他')) return '他'; return s.size>1?'混ぜ':[...s][0];
+  }
+  function model(m){ const k=koji(m.no), h=String(m.yeast||'').normalize('NFKC').replace(/\s/g,'')==='H13BY', g=(k===''||k==='他')?'白夜':k;
+    return {k, g, h, id:g==='白夜'&&h?'白H':g, M:GL_MD[g==='白夜'&&h?'白H':g]}; }
+  const at=(o,d)=>{ const ks=Object.keys(o).map(Number), lo=Math.min(...ks), hi=Math.max(...ks); d=Math.max(lo,Math.min(hi,d)); while(o[d]==null&&d>lo) d--; return o[d]; };
+  function calc(m, day){   // day：この日までの値で（null＝全部）
+    const D=data(m.no), md=model(m), M=md.M, ks=Object.keys(D.v).map(Number).filter(d=>D.v[d]>0).sort((a,b)=>a-b);
+    if(!ks.length) return {D, md, M, L:null, land:null};
+    const L=ks[ks.length-1], g=D.v[L], hiA=Math.max(...Object.keys(M.av).map(Number)), ga=L>hiA?M.L0:at(M.av,L), b=L<4?0:at(GL_BETA,L);
+    const land=M.L0*Math.pow(g/ga,b), jo=joDay(m)||30;
+    const path=t=>{ if(t>=jo) return land; const c=at(M.cur,t), u=(t-L)/Math.max(1,jo-L); return c*Math.exp(Math.log(g/at(M.cur,L))*(1-u)+Math.log(land/at(M.cur,jo))*u); };
+    return {D, md, M, L, g, ga, land, jo, path};
+  }
+  const rng=v=>`${f1(v-W)}〜${f1(v+W)}`;
+
+  /* ---------- 表に描く ---------- */
+  function paint(){
+    if(!document.getElementById('kgHd')) return;
+    document.querySelectorAll('.kg-home .kg-t.mk').forEach(tb=>{
+      tb.querySelectorAll('tr.top[data-kg]').forEach(top=>{
+        const no=String(top.dataset.kg), m=rcMaster(no), tn=top.querySelector('td.n'); if(!tn||!isK(m)||!m.tome) return;
+        const old=tb.querySelector(`tr.gl-tr[data-gl="${CSS.escape(no)}"]`);
+        const C=calc(m); chip(tn, no, C);
+        if(old&&old.contains(document.activeElement)) return;   // 打っている間は描き直さない
+        const rows=[...tb.querySelectorAll(`tr[data-kg="${CSS.escape(no)}"]`)], aa=rows.find(r=>{ const f=r.querySelector('td.f'); return f&&f.textContent.trim()==='ｱﾐﾉ'; }); if(!aa) return;
+        const today=rcMoromiDay(m,dtoday()), jo=joDay(m), py=showPy()&&C.L!=null&&C.D.end==null;
+        let h='<td class="f">ｸﾞﾙｺ</td>';
+        [...aa.children].forEach(td=>{ if(td.classList.contains('f')||td.classList.contains('n')) return;
+          const i=td.dataset.i?Number(td.dataset.i):0, c=['st','se','mg','tday','jo','out'].filter(x=>td.classList.contains(x)).join(' ');
+          let v='';
+          if(i>=2&&i<=today&&(!jo||i<=jo)) v=`<input class="gl-i" type="text" inputmode="decimal" autocomplete="off" data-no="${ex(no)}" data-d="${i}" value="${ex(f1(C.D.v[i]))}" aria-label="順号${ex(no)} ${i}日目 グルコース">`;
+          else if(py&&i>today&&i>C.L&&jo&&i<=jo) v=`<span class="gl-p">${f1(C.path(i))}</span>`;
+          h+=`<td class="${c}">${v}</td>`; });
+        if(old) old.innerHTML=h;
+        else { const tr=document.createElement('tr'); tr.className='gl-tr'; tr.dataset.gl=no; tr.innerHTML=h; aa.after(tr); tn.rowSpan=tn.rowSpan+1; }
+      });
+    });
+  }
+  function chip(tn, no, C){
+    let b=tn.querySelector('.gl-c'); if(!b){ b=document.createElement('button'); b.type='button'; b.className='gl-c'; b.dataset.glno=no; }
+    const ref=tn.querySelector('.kg-cmp')||tn.querySelector('.sto-pr')||tn.querySelector('.kg-info');
+    if(ref){ if(ref.nextElementSibling!==b) ref.after(b); } else if(b.parentNode!==tn) tn.appendChild(b);
+    const h=C.D.end!=null?`<small>ｸﾞﾙｺ後</small>${f1(C.D.end)}`:`<small>ｸﾞﾙｺ</small>${C.land==null?'—':f1(C.land)}`;
+    if(b._h!==h){ b._h=h; b.innerHTML=h; } b.setAttribute('aria-label',`順号${no} グルコース ${C.D.end!=null?'上槽後 '+f1(C.D.end):C.land==null?'まだ値がありません':'着地の見込み '+f1(C.land)}`);
+  }
+  let bgT=0;
+  function all(){ try{ paint(); if(WIN) draw(); clearTimeout(bgT); bgT=setTimeout(()=>{ try{ if(typeof KGE!=='undefined'&&KGE.bg) KGE.bg(); }catch(e){} },60); }catch(e){ console.log('gluco',e); } }
+  window.glPaint=all;
+
+  /* ---------- 窓（グラフ／過去と並べる） ---------- */
+  function years(no){ const L=[]; ((RC.state&&RC.state.master)||[]).forEach(m=>{ if(String(m.no)===String(no)||!isK(m)) return; const d=data(m.no); if(!Object.keys(d.v).length&&d.end==null) return;
+      L.push(['R8',String(m.no),String(m.yeast||''),model(m).k||'—',d.end,1,d.v]); }); return L; }
+  function open(no){ if(!rcMaster(no)) return; close(); const w=document.createElement('div'); w.className='o2-mask gl-mask'; document.body.appendChild(w);
+    WIN={no:String(no), w, tab:'g', f:null}; w.addEventListener('click',e=>{ if(e.target===w) close(); }); draw(); }
+  function close(){ if(WIN){ WIN.w.remove(); WIN=null; } }
+  function draw(){
+    const {w,no}=WIN, m=rcMaster(no); if(!m) return close(); const ae=document.activeElement; if(ae&&ae.classList.contains('gl-e')&&w.contains(ae)) return;
+    const C=calc(m), M=C.M, jo=joDay(m), same=GL_PAST.filter(r=>r[3]===C.md.g&&(C.md.id!=='白H'||r[2]==='H13BY')), sc=w.querySelector('.gl-sc'), sl=sc?sc.scrollLeft:null, st=sc?sc.scrollTop:null, tb=WIN.drawn;
+    const canEnd=m.joso&&dtoday()>=m.joso;
+    let h=`<div class="gl-pn" role="dialog" aria-label="${ex(no)}号 グルコース"><div class="gl-h"><b>${ex(no)}号 ${ex(m.liquid)}　グルコース</b><button type="button" class="gl-x" aria-label="閉じる">×</button></div>
+      <div class="gl-s">${C.D.end!=null?`<b class="gl-big">${f1(C.D.end)}</b><span>上槽後の値${C.land!=null?`<br><small>見込みは ${f1(C.land)}（${rng(C.land)}）でした</small>`:''}</span>`:C.land!=null?`<b class="gl-big">${f1(C.land)}</b><span>着地（上槽後）の見込み　${rng(C.land)}<br><small>${C.L}日目 ${f1(C.g)}（過去の同じ日の平均 ${f1(C.ga)}）</small></span>`:`<span>まだ値がありません。過去の着地の平均は ${f1(M.L0)}（${f1(M.lo)}〜${f1(M.hi)}）です。</span>`}
+      ${canEnd?`<label class="gl-el">上槽後の値 <input class="gl-e" type="text" inputmode="decimal" autocomplete="off" value="${ex(f1(C.D.end))}"></label>`:''}</div>
+      <div class="gl-tb"><button type="button" data-gt="g" class="${WIN.tab==='g'?'on':''}">グラフ</button><button type="button" data-gt="h" class="${WIN.tab==='h'?'on':''}">過去と並べる</button></div>`;
+    h+=WIN.tab==='g'?graph(m,C,same):table(m,C);
+    h+=`<p class="gl-n">見込みは、${C.md.id==='白H'?'同じ H13BY×白夜':C.md.g==='混ぜ'?'白夜とハイGを混ぜた麹':'麹が'+C.md.g}の過去${M.n}本の着地をもとにしています。${C.md.k===''?'この仕込みの種麹がまだ読めないため、白夜として計算しています。':C.md.k==='他'?'過去に同じ種麹の記録がないため、白夜として計算しています。':''}過去で試したずれは平均 0.2 です。</p></div>`;
+    w.innerHTML=h; WIN.drawn=WIN.tab+'|'+WIN.f;
+    const s2=w.querySelector('.gl-sc'); if(s2&&sl!=null&&tb===WIN.drawn){ s2.scrollLeft=sl; s2.scrollTop=st; }
+    else if(s2&&WIN.tab==='h'){ const td=s2.querySelector('th.td'), l=s2.querySelector('th.l'); if(td&&td.offsetLeft+td.offsetWidth>s2.clientWidth-70) s2.scrollLeft=td.offsetLeft-l.offsetWidth-64; }
+    w.querySelector('.gl-x').onclick=close;
+    w.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{ WIN.tab=b.dataset.gt; draw(); });
+    w.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{ WIN.f=b.dataset.gf; draw(); });
+    const e=w.querySelector('.gl-e'); if(e){ e.onkeydown=x=>{ if(x.key==='Enter'){ x.preventDefault(); e.blur(); } }; e.onchange=()=>{ const v=parse(e.value), now=data(no).end; if(Number.isNaN(v)){ e.classList.add('bad'); rcToast('数字を確かめてください（例：3.2）',true); return; } e.classList.remove('bad'); if(f1(v)===f1(now)) return; setTimeout(()=>put(m,'上槽後',0,v),0); }; }
+    w.querySelectorAll('[data-tip]').forEach(c=>{ const go=()=>{ const t=w.querySelector('.gl-tip'); if(t) t.textContent=c.dataset.tip; }; c.addEventListener('mouseenter',go); c.addEventListener('click',go); });
+  }
+  function graph(m,C,same){
+    const jo=joDay(m)||30, xe=Math.max(35,jo+1), X=d=>40+(d-2)*(880/(xe-2)), Y=g=>330-(g-1.5)*(300/7.5), P=a=>a.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+    let s=`<div class="gl-tip">点を押すと、どの仕込みの値かが出ます</div><div class="gl-sc gl-g"><svg viewBox="0 0 1040 364" role="img" aria-label="グルコースの推移と着地の見込み">`;
+    for(let g=2;g<=9;g++) s+=`<line x1="40" x2="920" y1="${Y(g)}" y2="${Y(g)}" stroke="#ece6d8"/><text x="32" y="${Y(g)+4}" text-anchor="end" font-size="12" fill="#6b7280">${g}</text>`;
+    for(let d=5;d<=xe;d+=5) s+=`<text x="${X(d)}" y="352" text-anchor="middle" font-size="12" fill="#6b7280">${d}日目</text>`;
+    s+=`<line x1="${X(jo)}" x2="${X(jo)}" y1="26" y2="330" stroke="#d8967f" stroke-dasharray="3 3"/><text x="${X(jo)}" y="18" text-anchor="middle" font-size="12" fill="#6b7280">上槽${m.joso&&dtoday()>=m.joso?'':'予定'} ${rcMD(m.joso||'')}</text>`;
+    const dot=(p,t)=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="9" fill="transparent" data-tip="${ex(t)}"/>`, line=v=>Object.keys(v).map(Number).sort((a,b)=>a-b).filter(d=>d>=2&&d<=xe).map(d=>[d,v[d]]);
+    let hit='';
+    same.forEach(r=>{ const a=line(r[6]); if(a.length>1) s+=`<polyline points="${P(a)}" fill="none" stroke="#c9c3b4" stroke-width="1.5"/>`; a.forEach(p=>hit+=dot(p,`${r[0]} ${r[1]}号　${p[0]}日目 ${p[1].toFixed(2)}${r[4]?`　着地 ${r[4].toFixed(2)}`:''}`)); });
+    s+=`<polyline points="${P(Object.keys(C.M.cur).map(Number).sort((a,b)=>a-b).map(d=>[d,C.M.cur[d]]))}" fill="none" stroke="#6b7280" stroke-width="2"/>`;
+    const a=line(C.D.v);
+    if(C.L!=null&&C.D.end==null&&C.L<C.jo){ const T=[]; for(let t=C.L;t<=C.jo;t++) T.push([t,C.path(t)]); const wd=t=>W*(t-C.L)/(C.jo-C.L);
+      s+=`<polygon points="${P(T.map(p=>[p[0],p[1]+wd(p[0])]).concat(T.slice().reverse().map(p=>[p[0],p[1]-wd(p[0])])))}" fill="#7a4a9a" opacity=".14"/><polyline points="${P(T)}" fill="none" stroke="#7a4a9a" stroke-width="2.5" stroke-dasharray="7 5"/>`; }
+    if(a.length>1) s+=`<polyline points="${P(a)}" fill="none" stroke="#7a4a9a" stroke-width="2.5"/>`;
+    s+=hit; a.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" fill="#7a4a9a" stroke="#fff" stroke-width="2"/>`+dot(p,`${m.no}号　${p[0]}日目 ${f1(p[1])}`));
+    if(C.L!=null) s+=`<text x="${X(C.L)+10}" y="${Y(C.g)-9}" font-size="15" font-weight="700" fill="#22262b">${C.L}日目 ${f1(C.g)}</text>`;
+    const e=C.D.end!=null?C.D.end:C.land; if(e!=null) s+=`<circle cx="${X(jo)}" cy="${Y(e)}" r="6" fill="${C.D.end!=null?'#7a4a9a':'#fff'}" stroke="#7a4a9a" stroke-width="2.5"/><text x="930" y="${Y(e)}" font-size="15" font-weight="700" fill="#22262b">${C.D.end!=null?'上槽後':'着地'} ${f1(e)}</text>${C.D.end!=null?'':`<text x="930" y="${Y(e)+17}" font-size="12" fill="#6b7280">${rng(e)}</text>`}`;
+    s+=`<g font-size="12" fill="#4b5563"><line x1="500" x2="524" y1="40" y2="40" stroke="#c9c3b4" stroke-width="2"/><text x="530" y="44">過去の1本ずつ</text><line x1="500" x2="524" y1="60" y2="60" stroke="#6b7280" stroke-width="2"/><text x="530" y="64">過去の平均</text><line x1="500" x2="524" y1="80" y2="80" stroke="#7a4a9a" stroke-width="2.5" stroke-dasharray="7 5"/><text x="530" y="84">今年の見込み</text></g></svg></div>`;
+    return s;
+  }
+  function table(m,C){
+    if(!WIN.f) WIN.f=C.md.id==='白H'?'s':C.md.g;
+    const F=[['s','H13BY×白夜',r=>r[3]==='白夜'&&r[2]==='H13BY'],['白夜','白夜すべて',r=>r[3]==='白夜'],['ハイG','ハイG',r=>r[3]==='ハイG'],['混ぜ','混ぜ',r=>r[3]==='混ぜ'],['a','全部',()=>true]], ff=F.find(x=>x[0]===WIN.f)||F[0];
+    const L=GL_PAST.filter(ff[2]), Yr=years(m.no), jo=joDay(m)||30, N=Math.max(35,jo), ds=[...Array(N-1)].map((_,i)=>i+2), mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, tl=rcMoromiDay(m,dtoday());
+    let h=`<div class="gl-fl">${F.map(x=>`<button type="button" data-gf="${x[0]}" class="${x===ff?'on':''}">${x[1]}</button>`).join('')}</div><div class="gl-sc"><table class="gl-t"><thead><tr><th class="l">仕込み</th>${ds.map(d=>`<th${d===tl?' class="td"':''}>${d}</th>`).join('')}<th class="e">着地</th></tr></thead><tbody>`;
+    const row=(c,l,s,cell,e)=>`<tr class="${c}"><td class="l">${l}<small>${s}</small></td>${ds.map(d=>`<td${d===tl?' class="td"':''}>${cell(d)}</td>`).join('')}<td class="e">${e}</td></tr>`;
+    h+=row('me',`R8 ${ex(m.no)}号`,ex(`${m.yeast||''}・${C.md.k||'麹 未確認'}`),d=>C.D.v[d]!=null?f1(C.D.v[d]):(C.L!=null&&C.D.end==null&&d>C.L&&d<=jo?`<span class="gl-p">${f1(C.path(d))}</span>`:''),C.D.end!=null?f1(C.D.end):C.land!=null?'見込 '+f1(C.land):'');
+    h+=row('av','平均','その日に測った仕込みだけ',d=>{ const a=L.map(r=>r[6][d]).filter(x=>x!=null); return a.length>1?f1(mean(a)):''; },f1(mean(L.map(r=>r[4]).filter(x=>x!=null))));
+    const pr=r=>row('',`${r[0]} ${ex(r[1])}号`,ex(`${r[2]}・${r[3]}`),d=>f1(r[6][d]),r[4]!=null?f1(r[4])+(r[5]?'':'＊'):'—');
+    h+=Yr.map(pr).join('')+L.slice().reverse().map(pr).join('');
+    return h+'</tbody></table></div><p class="gl-n">＊は上槽後の記録がなく、醪の最後の値</p>';
+  }
+
+  /* ---------- 操作 ---------- */
+  document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return;
+    const b=t.closest('.gl-c'); if(b){ e.stopImmediatePropagation(); e.preventDefault(); open(b.dataset.glno); return; }
+    if(t.closest('.py-tog')) setTimeout(all,0); }, true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&WIN) close(); const el=e.target; if(e.key==='Enter'&&el&&el.classList&&el.classList.contains('gl-i')){ e.preventDefault(); el.blur(); } }, true);
+  document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.classList||!el.classList.contains('gl-i')) return;
+    const m=rcMaster(el.dataset.no), d=Number(el.dataset.d); if(!m) return; const v=parse(el.value), now=data(m.no).v[d];
+    if(Number.isNaN(v)){ el.classList.add('bad'); rcToast('数字を確かめてください（例：6.8）',true); return; }
+    el.classList.remove('bad'); if((v==null&&now==null)||(v!=null&&now!=null&&f1(v)===f1(now))) return;
+    setTimeout(()=>put(m,'醪',d,v),0); }, true);
+  if(typeof window.ydPaint==='function'){ const p0=window.ydPaint; window.ydPaint=function(){ const r=p0.apply(this,arguments); try{ paint(); }catch(e){ console.log('gluco',e); } return r; }; }
+  /* 比較のボタンが後から付いたとき・ほかの端末の値が届いたとき・種麹が読めたとき */
+  let sig=''; setInterval(()=>{ if(document.visibilityState!=='visible'||!document.querySelector('.kg-home .kg-t.mk')) return;
+    try{ const ms=((RC.state&&RC.state.master)||[]).filter(isK), s=JSON.stringify(ms.map(m=>[m.no,m.joso,koji(m.no),data(m.no)])), lack=ms.some(m=>document.querySelector(`.kg-home .kg-t.mk tr.top[data-kg="${CSS.escape(String(m.no))}"]`)&&!document.querySelector(`tr.gl-tr[data-gl="${CSS.escape(String(m.no))}"]`));
+      const mis=[...document.querySelectorAll('.kg-cmp')].some(c=>{ const g=c.parentNode.querySelector('.gl-c'); return g&&c.nextElementSibling!==g; });
+      if(s!==sig||lack||mis){ sig=s; all(); } }catch(e){} }, 1500);
+
+  const s=document.createElement('style'); s.textContent=`
+.kg-t td.n .gl-c{display:block;margin:4px auto 0;width:64px;height:28px;border-radius:14px;border:1.5px solid #7a4a9a;background:#fff;color:#7a4a9a;font-weight:800;font-size:13px;line-height:1;cursor:pointer;font-family:inherit;padding:0;white-space:nowrap}
+.kg-t td.n .gl-c small{display:inline;font-size:9px;color:#7a4a9a;margin-right:2px;line-height:1}
+.kg-t tr.gl-tr td{padding:1px;height:20px;line-height:1.15}
+.kg-t tr.gl-tr td.f{color:#7a4a9a;padding:1px 2px}
+.kg-t .gl-i{height:20px;width:42px;box-sizing:border-box;padding:0 3px;font:inherit;font-size:12px;font-weight:700;line-height:18px;border:1px solid rgba(122,74,154,.38);border-radius:4px;text-align:right;background:transparent;color:var(--navy);font-variant-numeric:tabular-nums}
+.kg-t .gl-i:focus{outline:2px solid #f0a500;outline-offset:-1px;background:#fff}
+.gl-i.bad,.gl-e.bad{border-color:#c0392b!important;background:#fdecea!important}
+.gl-p{color:#8f8676;font-weight:400;padding-right:3px}
+.gl-mask{align-items:center}
+.gl-pn{background:#fff;border-radius:14px;width:calc(100% - 16px);max-width:1080px;max-height:90vh;display:flex;flex-direction:column;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.25);color:var(--ink)}
+.gl-h{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#7a4a9a;color:#fff;font-size:16px;position:sticky;top:0;z-index:6}
+.gl-x{background:none;border:0;color:#fff;font-size:24px;min-width:44px;min-height:36px;cursor:pointer}
+.gl-s{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px 0;font-size:13.5px;line-height:1.45}.gl-s small{color:var(--sub)}
+.gl-big{font-size:34px;line-height:1.1;color:#7a4a9a}
+.gl-el{margin-left:auto;font-weight:700}.gl-e{width:78px;font:inherit;font-size:16px;font-weight:700;text-align:right;border:1.5px solid #7a4a9a;border-radius:6px;padding:5px 6px}
+.gl-tb,.gl-fl{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+.gl-tb button,.gl-fl button{border:1px solid #b9b09a;background:#fff;color:var(--navy);border-radius:16px;padding:5px 14px;min-height:34px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.gl-tb button.on{background:var(--navy);color:#fff}.gl-fl button.on{background:#efe6f5;border-color:#7a4a9a;color:#5d3478}
+.gl-tip{padding:6px 14px 0;font-size:12.5px;color:#4b5563;min-height:1.6em}
+.gl-sc{margin:6px 14px;overflow:auto;flex:0 1 auto}.gl-g svg{display:block;width:100%;min-width:760px;height:auto}.gl-g svg text{font-family:inherit}
+.gl-t{border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gl-t th,.gl-t td{border-bottom:1px solid #f1ecdf;border-right:1px solid #f1ecdf;padding:2px 4px;text-align:right;min-width:32px;background:#fff}
+.gl-t thead th{background:#f3efe4;color:var(--sub);text-align:center;position:sticky;top:0;z-index:3}
+.gl-t .l{position:sticky;left:0;z-index:2;text-align:left;background:#faf7ef;font-weight:700;min-width:104px}.gl-t thead .l,.gl-t thead .e{z-index:4}
+.gl-t .l small{display:block;font-size:10px;font-weight:400;color:var(--sub);line-height:1.2}
+.gl-t .e{position:sticky;right:0;z-index:2;background:#fde3dc!important;font-weight:800;min-width:64px}
+.gl-t tr.me td{background:#f6f0fa;font-weight:700}.gl-t tr.av td{background:#efece4;font-weight:700}.gl-t td.td{background:#fff4c9!important}
+.gl-n{margin:2px 14px 10px;font-size:12px;color:#4b5563;line-height:1.5}
+@media print{.gl-c{display:none!important}}
+`; document.head.appendChild(s);
+  setTimeout(all, 2500);
+})();
+</script>
+<!-- /gluco1222 -->
 </body>
 </html>
