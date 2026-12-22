@@ -3969,6 +3969,14 @@ const REC_CSS = `
 .rc-multi button{min-width:46px;padding:7px 8px;border:1px solid var(--line);background:#fff;border-radius:8px;font-family:inherit;font-size:13px;color:var(--ink)}
 .rc-multi button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
 .rc-map2 i.pb,.rc-map i.pb{font-style:normal;display:inline-block;margin:1px auto 0;background:#1d5fa8;color:#fff;border-radius:4px;font-size:9.5px;font-weight:700;padding:0 3px}
+/* 2026-12-22 泰広さん：2号室の箱は幅が狭く札がはみ出すので、箱の幅いっぱいの札に2段（番号／温度。℃は省く） */
+.rc-map2 i.pb{display:block;margin:2px -1px -1px;padding:2px 0;border-radius:0;line-height:1.1;overflow:hidden;white-space:nowrap}
+.rc-map2 i.pb .pbn{display:block;font-size:8px;font-weight:600;opacity:.85}
+.rc-map2 i.pb .pbt{display:block;font-size:9.5px;letter-spacing:-.3px}
+.rc-map2 i.pb small{display:none}
+.rc-map i.pb small{font-size:inherit}
+.rc-map2 .dn{flex:1 0 auto}
+.rc-map2:has(.up i.pb) .up{min-height:53px;box-sizing:border-box}
 .rc-map div{background:#fff;border:1px solid var(--line);border-radius:7px;min-height:44px;padding:3px 4px;font-size:11px;text-align:center;display:flex;flex-direction:column;justify-content:center}
 .rc-map div b{color:var(--sub);font-size:10px;font-weight:600}
 .rc-map div.on{background:#e9f3ec;border-color:var(--ok)} .rc-map div.on b{color:var(--ok)}
@@ -4051,7 +4059,7 @@ function rcDiff(defs, orig){ const out={}; defs.forEach(([c])=>{ const el=$('#'+
 const rcId=c=>'rc_'+c.replace(/[^\w]/g,m=>m.charCodeAt(0).toString(16));
 
 /* 2026-10-08 配置図の中の品温計の札（番号＋今の温度）と、部屋の横の室温 */
-function rcPbTag(pr,n){ const x=(pr||{})[n]||{}; return `<i class="pb">No${n} ${(x.temp!=null&&!x.stale)?x.temp+'℃':'—'}</i>`; }
+function rcPbTag(pr,n){ const x=(pr||{})[n]||{}; return `<i class="pb"><span class="pbn">No${n}</span> <span class="pbt">${(x.temp!=null&&!x.stale)?x.temp+'<small>℃</small>':'—'}</span></i>`; }   // 2026-12-22 番号と温度を分けた（2号室は2段）
 function rcRoomTag(x){ if(!x) return '';
   if(x.stale) return `<span class="st">停止中 ${esc(x.time||'')}から</span>`;
   return `<span class="t">${x.temp!=null?x.temp:'—'}<small>℃</small> ${x.hum!=null?x.hum:'—'}<small>%</small></span>`; }
@@ -9861,6 +9869,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-22-3','🍚','麹','配置図（2号室）の品温計（おんどとり）の札が箱からはみ出していたのを直しました。箱の幅に合わせて「No4」と温度を2段で出します（℃は省いています）。麹の色も箱の下まで塗るようにしました。'],
   ['2026-12-22-2','🍶','仕込み（kagayaki）','kagayaki だけ、仕込みの表の「ｱﾐﾉ」の下に「ｸﾞﾙｺ」（グルコース）の行を足しました。その日のマスに入れると自動で保存されます。上槽予定日までの見込みが薄い字で並び、順号の「比較」の下に着地（上槽後）の見込みが出ます。そこを押すと、R1〜R7BY の kagayaki とのグラフ・日ごとの比較が見られます。上槽後の値は、上槽日になったらその窓の中で入れます。'],
   ['2026-12-22-1','🍶','仕込み（比較）','比較で選ぶ窓に「他社（参考）」を足しました。選ぶと他社の醪の経過が、薄いだいだい色の行で同じ〇日目の列に並びます。「約」の付いた数字は目安です。平均と今年との差は、今までどおり自社の仕込みだけで計算します（他社だけを選んだときは他社との差）。データは会社PCの 製造部\\マニュアル\\参考 の「他社の醪経過」Excel に書き足すと増えます。'],
   ['2026-12-21-4','🍶','仕込み','仕込みの表の推移予測（薄い字）を上槽予定日まで出すようにしました（四段の日程が未入力でも上槽日まで）。今年の同じ液種の記録が四段の日で終わった先の日は、昨年の平均の終わり（四段の影響で下がっている）を使わず、直前の今年の動きを引き継いで予測します。昨年（R7BY）の平均も、1本ずつ上槽日の分析値（四段を入れる前の値）までで作り直しました（四段後の値は使いません）。'],
