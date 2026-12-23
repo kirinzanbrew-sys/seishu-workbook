@@ -9870,6 +9870,7 @@ async function kiDialog(no, kind){
    ================================================================================== */
 const UPDATES=[
   ['2026-12-23-1','🍶','きき酒','上のタブを［評価｜履歴｜集計］の3つにしました。［評価］には自分がまだ評価していない見本だけが並び、残りの本数が赤い数字で出ます。記録した見本は［履歴］へ移り、評価した日ごとに並びます。履歴の丸を押すと自分の点・指摘・ひとことが見られ、「もう一度評価する」もできます。履歴に出るのは自分の評価だけです（ほかの人の評価は［集計］で）。'],
+  ['2026-12-22-4','🧴','濾過調合・火入','「済」の札を、濾過・火入した日ごとに分けました。同じタンクを何度使っても1回ごとの札になり、その回の記録だけが開きます。開いた窓に順号と元タンクの内訳がいつも出ます。行を押すと、濾過調合は量の訂正と「外す」、火入は「外す」ができます。元タンク・移送先・順号も足せます。保存・消すで、ほかの回の記録が変わらないようにしました。'],
   ['2026-12-22-3','🍚','麹','配置図（2号室）の品温計（おんどとり）の札が箱からはみ出していたのを直しました。箱の幅に合わせて「No4」と温度を2段で出します（℃は省いています）。麹の色も箱の下まで塗るようにしました。'],
   ['2026-12-22-2','🍶','仕込み（kagayaki）','kagayaki だけ、仕込みの表の「ｱﾐﾉ」の下に「ｸﾞﾙｺ」（グルコース）の行を足しました。その日のマスに入れると自動で保存されます。上槽予定日までの見込みが薄い字で並び、順号の「比較」の下に着地（上槽後）の見込みが出ます。そこを押すと、R1〜R7BY の kagayaki とのグラフ・日ごとの比較が見られます。上槽後の値は、上槽日になったらその窓の中で入れます。'],
   ['2026-12-22-1','🍶','仕込み（比較）','比較で選ぶ窓に「他社（参考）」を足しました。選ぶと他社の醪の経過が、薄いだいだい色の行で同じ〇日目の列に並びます。「約」の付いた数字は目安です。平均と今年との差は、今までどおり自社の仕込みだけで計算します（他社だけを選んだときは他社との差）。データは会社PCの 製造部\\マニュアル\\参考 の「他社の醪経過」Excel に書き足すと増えます。'],
@@ -19540,14 +19541,15 @@ async function rkfDialog(nos,pre){
   try{ await Promise.all([loadTanks(), mwLoad(false)]); }catch(e){}
   const today=dtoday(), K='濾過';
   const cand=rkAll().filter(o=>o.J&&o.J<=dadd(today,21)&&o.J>=dadd(today,-60));
-  nos.forEach(n=>{ if(!cand.some(o=>String(o.m.no)===String(n))){ const m=(st.master||[]).find(x=>String(x.no)===String(n)); if(m) cand.push(rkOf(m,today)); } });
+  /* 2026-12-22 この記録に入っている順号も必ず候補に（60日より前の上槽でも。候補から落ちて保存で消えないように） */
+  const rec=nos.length?rkmvFind(nos[0]):null;
+  [...new Set([...nos, ...((rec&&rec.j.nos)||[])].map(String))].forEach(n=>{ if(!cand.some(o=>String(o.m.no)===n)){ const m=(st.master||[]).find(x=>String(x.no)===n); if(m) cand.push(rkOf(m,today)); } });
   cand.sort((a,b)=>Number(a.m.no)-Number(b.m.no));
   /* 上槽タンク（上槽先）：key＝順号:タンク。上槽先を入れていない仕込は 順号: だけ（量は不明） */
   const SRC={}, G=cand.map(o=>{ const m=o.m; let D=[]; try{ D=ydDests(m); }catch(e){}
     const keys=(D.length?D:[{t:'',L:null,mm:''}]).map(d=>{ const t=rkT(d.t), k=m.no+':'+t; const L=rkN(d.L)!==null?rkN(d.L):(t&&d.mm?rkVol(t,d.mm):null);
       SRC[k]={k, no:String(m.no), t, L, mm:d.mm||'', liq:m.liquid||'', sym:m.sym||'', J:o.J}; return k; });
     return {no:String(m.no), liq:m.liquid||'', J:o.J, done:o.roD, keys}; });
-  const rec=nos.length?rkmvFind(nos[0]):null;
   const first=nos.length?rkRow(K,nos[0]):null;
   const S=(rec&&rec.j.S)?JSON.parse(JSON.stringify(rec.j.S)):{ mode:lsGet('rk.mode',1), sel:[], dst:'', mm:{}, pd:{}, pm:{} };
   S.sel=(S.sel||[]).filter(k=>SRC[k]); ['mm','pd','pm','pre','preT'].forEach(x=>S[x]=S[x]||{});
@@ -19579,6 +19581,9 @@ async function rkfDialog(nos,pre){
   const srcOf=k=>{ const o=SRC[k]; if(!o) return null; const t=o.t||S.preT[k]||'', has=S.pre[k]!==undefined&&S.pre[k]!=='';
     const mm=has?S.pre[k]:(o.mm||''); const L=t&&mm!==''?rkVol(t,mm):(has?null:o.L); return Object.assign({},o,{t, mm, L:L===null?(has?null:o.L):L, pre:has}); };
   const selNos=()=>{ const a=[]; S.sel.forEach(k=>{ const n=SRC[k].no; if(!a.includes(n)) a.push(n); }); return a; };
+  /* 2026-12-22 保存・消すで触ってよいのは、この記録（同じ回）の順号だけ。別の回の記録に入っている順号は消さない */
+  const NOS0=selNos();
+  const mineNo=n=>{ const f=rkmvFind(n); return !f || !!(rec&&String(f.it.id)===String(rec.it.id)); };
   /* 2026-11-16 泰広さん指示（案A）：予定日・済んだ日は上の📅予定から日にちを選ぶ（下の欄は隠す） */
   let MID=null;   /* 途中の尺のスイッチ（null＝まだ決めていない） */
   let RSEL=null, REDK=null; const RPREV={};
@@ -19713,7 +19718,7 @@ async function rkfDialog(nos,pre){
     box.querySelectorAll('[data-pret]').forEach(x=>x.oninput=e=>{ S.preT[x.dataset.pret]=rkT(x.value); rkKeepFocus(box,draw)(e); });
     box.querySelectorAll('[data-pm]').forEach(x=>x.oninput=e=>{ S.pm[x.dataset.pm]=x.value; rkKeepFocus(box,draw)(e); });
   }
-  draw();
+  draw(); d.rkCtx={S,SRC,srcOf,draw};   /* 2026-12-22 済の窓の内訳（hidone1217）で使う */
   const shChk=()=>{ const sf=$('#rkStaff').value, dd=$('#rkDate').value||$('#rkPlan').value; const el=$('#rkSh');
     if(!sf||!dd){ el.innerHTML=''; return null; }   /* 2026-12-09 説明文はやめた（⚠ だけ出す） */
     const c=rkShCell(sf,dd);
@@ -19744,13 +19749,13 @@ async function rkfDialog(nos,pre){
         const item={ id:old?old.id:'', name:K, kind:merge&&s.length>1?`まとめ ${s.join('・')}`:'', no:String(n), liquid:m.liquid||'', plan, date, tank, qty, memo, staff };
         const j=await rkApi({action:'save', item, noShukkin:busy!==null}); rkKeep(j); if(j.calErr) rcToast('カレンダーに入れられませんでした：'+j.calErr,true,8000); if(j.shErr) rcToast(j.shErr,true,10000); }
       /* 2026-12-09 訂正：この記録から外した順号の「濾過」は消す（済のまま残らないように） */
-      for(const n of [...new Set([...((rec&&rec.j.nos)||[]), ...nos].map(String))].filter(n=>!s.map(String).includes(n))){ const o=rkRow(K,n); if(o) rkKeep(await rkApi({action:'delete', id:o.id})); }
+      for(const n of NOS0.map(String).filter(n=>!s.map(String).includes(n)&&mineNo(n))){ const o=rkRow(K,n); if(o) rkKeep(await rkApi({action:'delete', id:o.id})); }
       delete S.open; S.v=2; const it={ id:rec?rec.it.id:'', name:RKMV_REC, kind:merge?'まとめ':'別々', no:s.join('・'), liquid:[...new Set(sel.map(x=>x.liq))].join('・'), tank:out.map(o=>o.t).join('・'), plan, date, memo:JSON.stringify({v:2, nos:s, S, out}) };
       mwKeep(await mwApi({action:'save', item:it}));
       close(); rcToast('濾過を保存しました'); rkDraw();
     }catch(e){ btn.disabled=false; btn.textContent='保存'; rcToast(String(e.message||e),true,8000); }
   };
-  const del=$('#rkDel'); if(del) del.onclick=async()=>{ const all=[...new Set([...((rec&&rec.j.nos)||[]), ...nos].map(String))];   /* 2026-12-09 まとめた記録は順号ぜんぶを消す */
+  const del=$('#rkDel'); if(del) del.onclick=async()=>{ const all=[...new Set([...((rec&&rec.j.nos)||[]), ...nos].map(String))].filter(mineNo);   /* 2026-12-09 まとめた記録は順号ぜんぶを消す */
     if(!confirm(`濾過の記録（${all.join('・')}号）を消しますか？`)) return;
     try{ for(const n of all){ const o=rkRow(K,n); if(o){ rkKeep(await rkApi({action:'delete', id:o.id})); } }
       if(rec) mwKeep(await mwApi({action:'delete', id:rec.it.id}));
@@ -25299,6 +25304,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
    ・火入の窓：仕込順号の並びをタンクの札に（押すと中の順号がまとめて選ばれる）。順号のボタンは隠して残す（保存などの仕組みはそのまま）
    ・2026-12-17 追記（泰広さん指示・見本「製造ツール_濾過調合_済をタンクで_見本.html」）：🧴濾過調合のタブも「済」の段だけ同じタンクの札に。
      要注意・予定・もうすぐ上槽は順号の札のまま。濾過無は上槽先のタンクで「🚫 濾過無」。🧪は濾過後の分析（roan1210 と同じ決まり）。押すとそのタンクの順号の濾過調合の窓
+   ・2026-12-22 追記（泰広さん指示・案3）：濾過調合の済は日にちの段に分け、1回の記録・1タンクに1枚（htGroupsR）。火入の済も同じ（htGroupsH）。火入の窓のタンクの札も回ごと
    ・📅予定のタブは変えない。サーバーの変更なし
    控え：seishu-workbook_github\_src_hitank1217.js */
 (function(){
@@ -25318,6 +25324,26 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       T.forEach(t=>{ if(!at[t]){ at[t]={t, nos:[], os:[]}; G.push(at[t]); } if(!at[t].nos.includes(String(n))){ at[t].nos.push(String(n)); at[t].os.push(o); } }); });
     G.forEach(g=>{ const i=g.nos.map((n,k)=>[n,g.os[k]]).sort((a,b)=>Number(a[0])-Number(b[0])); g.nos=i.map(x=>x[0]); g.os=i.map(x=>x[1]); });
     return G;
+  }
+  /* 2026-12-22 泰広さん指示（案3）：濾過の済は「濾過した日・1回の記録・タンク」ごとに1枚。同じタンクを別の日に使っても混ぜない
+     （前はタンク番号だけでまとめていたので、別の回の順号が1枚になり、古い回の中身が開いていた） */
+  function htGroupsR(nos, by){
+    const K=[], at={};
+    nos.forEach(n=>{ const o=by[String(n)]; if(!o) return; let r=null; try{ r=o.roN?null:rkmvFind(o.m.no); }catch(e){}
+      const k=(o.roD||'')+'|'+(o.roN?'無':r?r.it.id:''); if(!at[k]){ at[k]={d:o.roD||'', nos:[]}; K.push(at[k]);
+        if(r) (r.j.nos||[]).forEach(x=>{ const p=by[String(x)]; if(p&&!p.roN&&p.roD===o.roD&&String((rkmvFind(x)||{it:{}}).it.id)===String(r.it.id)) at[k].nos.push(String(x)); }); }
+      if(!at[k].nos.includes(String(n))) at[k].nos.push(String(n)); });
+    const G=[]; K.forEach(b=>htGroups(b.nos, by).forEach(g=>{ g.d=b.d; G.push(g); }));
+    return G.map((g,i)=>[g,i]).sort((a,b)=>String(b[0].d).localeCompare(String(a[0].d))||a[1]-b[1]).map(x=>x[0]);
+  }
+  /* 2026-12-22 泰広さん指示「火入も同じ」：火入は「火入した日・火入のタンク」（同じ回）と、濾過の回ごとに分ける。g.all＝同じ回の順号ぜんぶ */
+  const hiKey=o=>(o.hiN?'無':'')+(o.hiD||'')+'|'+(o.hi&&!o.hiN?(tks(o.hi.tank).join('・')||String(o.hi.kind||'')):'');
+  function htGroupsH(nos, by, done){
+    const K=[], at={};
+    nos.forEach(n=>{ const o=by[String(n)]; if(!o) return; let r=null; try{ r=o.roN?null:rkmvFind(o.m.no); }catch(e){}
+      const k=hiKey(o)+'|'+(o.roN?'無':r?r.it.id:o.R||''); if(!at[k]){ at[k]={d:o.hiD||'', nos:[], hk:hiKey(o)}; K.push(at[k]); } at[k].nos.push(String(n)); });
+    const G=[]; K.forEach(b=>htGroups(b.nos, by).forEach(g=>{ g.d=b.d; g.all=b.d&&!g.os.every(o=>o.hiN)?Object.values(by).filter(o=>o.hiD&&!o.hiN&&hiKey(o)===b.hk).map(o=>String(o.m.no)).sort((x,y)=>x-y):null; G.push(g); }));
+    return done?G.map((g,i)=>[g,i]).sort((a,b)=>String(b[0].d).localeCompare(String(a[0].d))||a[1]-b[1]).map(x=>x[0]):G;
   }
   function htStateR(g){
     const os=g.os, live=os.filter(o=>!o.roN);
@@ -25373,11 +25399,15 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
     if(K==='濾過'){ grids=grids.filter(g=>{ const h=g.previousElementSibling; return h&&h.classList.contains('shk-sec')&&/^済/.test(h.textContent.trim()); }); }
     grids.forEach(grid=>{
       const nos=[...grid.querySelectorAll('.rks-t[data-no]')].map(b=>String(b.dataset.no)); if(!nos.length) return;
-      const G=htGroups(nos, by);
-      grid.classList.add('ht-g'); grid.innerHTML=G.map(g=>htTile(g,K)).join('');
+      const ph=grid.previousElementSibling, dn=K==='濾過'||!!(ph&&ph.classList.contains('shk-sec')&&/^済/.test(ph.textContent.trim()));
+      const G=K==='濾過'?htGroupsR(nos, by):htGroupsH(nos, by, dn);
+      if(dn){ const D=[...new Set(G.map(g=>g.d))]; grid.className='ht-days';
+        grid.innerHTML=D.map(d=>`<div class="ht-day">${esc(rcMD(d))}</div><div class="rks-tiles ht-g">${G.filter(g=>g.d===d).map(g=>htTile(g,K)).join('')}</div>`).join(''); }
+      else { grid.classList.add('ht-g'); grid.innerHTML=G.map(g=>htTile(g,K)).join(''); }
       grid.querySelectorAll('[data-htnos]').forEach((b,i)=>b.onclick=()=>{ const g=G[i], c=(K==='濾過'?htStateR(g):htState(g)).c;
-        window.HT_DONE=(c==='d')?{K, t:g.t, nos:g.nos.slice(), liq:liqOf(g), at:Date.now()}:null;   /* 2026-12-17 済の札 → 済の窓（hidone1217） */
-        rkDialog(K, g.nos.slice()); });
+        const N=(c==='d'&&g.all&&g.all.length)?g.all.slice():g.nos.slice();   /* 火入は同じ回の順号ぜんぶ */
+        window.HT_DONE=(c==='d')?{K, t:g.t, nos:N, liq:N.length===g.nos.length?liqOf(g):liqOf({os:N.map(n=>by[n]).filter(Boolean)}), at:Date.now()}:null;   /* 2026-12-17 済の札 → 済の窓（hidone1217） */
+        rkDialog(K, N); });
       if(K==='火入') G.forEach(g=>{ if(htState(g).c==='w') warnG.push(g); });
     });
     if(K!=='火入') return;
@@ -25396,7 +25426,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
     const nb=d.querySelector('.rk-nos'); if(!nb) return; d.dataset.ht='1';
     const btns=[...nb.querySelectorAll('button[data-n]:not(.hn-x)')]; if(!btns.length) return;
     const by={}; rkAll().forEach(o=>by[String(o.m.no)]=o);
-    const G=htGroups(btns.map(b=>String(b.dataset.n)), by);
+    const G=htGroupsH(btns.map(b=>String(b.dataset.n)), by);   /* 2026-12-22 別の回の順号がまとめて選ばれないように */
     /* 窓に出ているのに rkAll に無い順号（念のため）は1本ずつ */
     btns.forEach(b=>{ const n=String(b.dataset.n); if(!G.some(g=>g.nos.includes(n))) G.push({t:'', nos:[n], os:[], lq:(b.querySelector('small')||{}).textContent||''}); });
     const lb=d.querySelector('.rk-lb'); if(lb) lb.textContent='火入するタンク（押すと中の仕込順号がまとめて選ばれます。複数選べます）';
@@ -25414,6 +25444,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 
   const s=document.createElement('style'); s.textContent=`
 .rks-tiles.ht-g{grid-template-columns:repeat(3,1fr);gap:7px}
+.ht-day{display:flex;align-items:center;gap:8px;margin:12px 0 5px;font-weight:800;font-size:14px;color:var(--ok)}.ht-day::after{content:"";flex:1;border-top:1px solid #cfc7b4}
 .rks-t.ht{padding:6px 3px 5px;line-height:1.2}
 .rks-t.ht .n{font-size:24px;letter-spacing:.02em}.rks-t.ht .n small{font-size:12px;font-weight:700;margin-right:1px}
 .rks-t.ht .n.un{font-size:14px;color:var(--sub);padding:6px 0 5px}
@@ -25488,7 +25519,39 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
     [d.querySelector('#rkPlan'), ].forEach(e=>{ const r=rowOf(e); if(r) r.style.display='none'; });
     const lim=d.querySelector('#rkLim'); if(lim) lim.style.display='none';
     const box=d.querySelector('#rkmvBox'); if(!box) return;
+    /* 2026-12-22 泰広さん指示（窓B）：元タンク・順号の内訳をいつも出す。行を押すと量を直す・外す。＋元タンク・移送先を変える */
+    const C=d.rkCtx, uc=document.createElement('div'); uc.className='hd-uc'; box.after(uc);
+    let SEL=null, MV=false; const nz=v=>{ const n=rkN(v); return n===null?0:n; };
+    const qOf=(D,k)=>D.rows.filter(r=>r.k===k).reduce((a,r)=>a+nz(r.L),0);
+    const colD=()=>{ const L=C.S.tb.slice(), i=L.findIndex(D=>D.t===String(H.t)); if(i>0) L.unshift(L.splice(i,1)[0]); return L; };
+    function ucDraw(){ if(!C||!C.S.tb) return; const Ds=colD();
+      const ks=C.S.sel.slice().sort((a,b)=>{ const D=Ds[0], x=D&&qOf(D,a)>0?0:1, y=D&&qOf(D,b)>0?0:1; return x-y||Number(C.SRC[a].no)-Number(C.SRC[b].no); });
+      uc.innerHTML=`<div class="hd-ul">元タンク・順号の内訳<small>行を押すと直せます</small></div><div class="ch2-wrap"><table class="hd-ut"><tr><th>順号</th><th>元タンク</th>${Ds.map(D=>`<th>→T${esc(D.t)} ℓ</th>`).join('')}</tr>
+        ${ks.map(k=>{ const o=C.srcOf(k), on=SEL===k; return `<tr data-uk="${esc(k)}" class="${on?'on':''}"><td>${esc(o.no)}号<small>${esc(o.liq||'')}</small></td><td>${o.t?'T'+esc(o.t):'未入力'}</td>${Ds.map(D=>{ const v=qOf(D,k); return `<td class="r">${on?`<input class="in" inputmode="numeric" data-uq="${esc(D.t)}" value="${v||''}" placeholder="0">`:v?rkL0(v):'—'}</td>`; }).join('')}</tr>
+          ${on?`<tr class="on"><td colspan="${2+Ds.length}" class="ubt"><small data-ur></small><button type="button" class="rc-ghost" data-um>移動前の尺・成分</button><button type="button" class="rc-ghost ng" data-ux>外す</button></td></tr>`:''}`; }).join('')}
+        <tr class="tot"><td colspan="2">合計</td>${Ds.map(D=>`<td class="r" data-ut="${esc(D.t)}"></td>`).join('')}</tr></table></div>
+        ${MV?`<div class="hd-mv">${Ds.map(D=>`<div>T${esc(D.t)} → <input class="in" inputmode="numeric" data-mt="${esc(D.t)}" placeholder="番号"><button type="button" class="rc-ghost" data-mg="${esc(D.t)}">変える</button><button type="button" class="rc-ghost ng" data-md2="${esc(D.t)}">外す</button></div>`).join('')}<button type="button" class="rk-pl" data-ua="addd">＋移送先</button></div>`:''}
+        <div class="hd-ub"><button type="button" class="rk-pl" data-ua="adds">＋元タンク</button><button type="button" class="rk-pl" data-uv>${MV?'移送先を閉じる':'移送先を変える'}</button></div>`;
+      const sum=()=>{ Ds.forEach(D=>{ const c=uc.querySelector(`[data-ut="${D.t}"]`); if(c) c.textContent=rkL0(D.rows.reduce((a,r)=>a+nz(r.L),0)); });
+        const u=uc.querySelector('[data-ur]'); if(u&&SEL){ const o=C.srcOf(SEL); u.textContent=o.L===null?'元の量 —':`元 ${rkL0(o.L)} ℓ・残り ${rkL0(o.L-Ds.reduce((a,D)=>a+qOf(D,SEL),0))} ℓ`; } };
+      sum();
+      const put=(D,k,v)=>{ D.rows=D.rows.filter(r=>r.k!==k); if(v>0) D.rows.push({k, L:String(Math.round(v))}); D.rows.sort((a,b)=>C.S.sel.indexOf(a.k)-C.S.sel.indexOf(b.k)); };
+      uc.querySelectorAll('[data-uk]').forEach(r=>r.onclick=e=>{ if(e.target.closest('input')) return; SEL=SEL===r.dataset.uk?null:r.dataset.uk; ucDraw(); });
+      uc.querySelectorAll('[data-uq]').forEach(i=>{ const D=Ds.find(x=>x.t===i.dataset.uq);
+        const val=()=>rkN(String(i.value).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[,，\s]/g,''))||0;
+        i.oninput=()=>{ put(D,SEL,val()); sum(); };
+        i.onchange=()=>{ const o=C.srcOf(SEL); if(o.L===null) return; const mx=Math.max(0,o.L-Ds.reduce((a,x)=>a+(x===D?0:qOf(x,SEL)),0)); if(val()>mx+0.5){ put(D,SEL,mx); i.value=Math.round(mx)||''; sum(); rcToast(`元タンクの残りは ${rkL0(mx)} ℓ です`,true); } }; });
+      const ux=uc.querySelector('[data-ux]'); if(ux) ux.onclick=()=>{ const k=SEL; C.S.sel=C.S.sel.filter(x=>x!==k); C.S.tb.forEach(D=>put(D,k,0)); SEL=null; C.draw(); };
+      const um=uc.querySelector('[data-um]'); if(um) um.onclick=()=>{ const c=[...box.querySelectorAll('[data-edk]')].find(x=>x.dataset.edk===SEL); if(c){ c.click(); const p=box.querySelector('.ch2-pad.ed'); if(p) p.scrollIntoView({block:'nearest'}); } };
+      uc.querySelectorAll('[data-ua]').forEach(b=>b.onclick=()=>{ const c=box.querySelector(`[data-${b.dataset.ua}]`); if(c) c.click(); const p=box.querySelector('.rk-addp'); if(p) p.scrollIntoView({block:'nearest'}); });
+      uc.querySelector('[data-uv]').onclick=()=>{ MV=!MV; ucDraw(); };
+      uc.querySelectorAll('[data-mg]').forEach(b=>b.onclick=()=>{ const D=Ds.find(x=>x.t===b.dataset.mg), t=rkT(uc.querySelector(`[data-mt="${D.t}"]`).value); if(!t||t===D.t) return;
+        if(rkFull(t)===null){ rcToast(`T${t} は早見表にありません`,true); return; } if(C.S.tb.some(x=>x.t===t)){ rcToast(`T${t} はもう移送先に入っています`,true); return; }
+        if(String(H.t)===D.t){ H.t=t; const h=d.querySelector('.rk-hd'); if(h&&h.firstChild) h.firstChild.nodeValue=`🧴 T${t} 濾過調合`; } D.t=t; C.draw(); });
+      uc.querySelectorAll('[data-md2]').forEach(b=>b.onclick=()=>{ const i=C.S.tb.findIndex(x=>x.t===b.dataset.md2); if(i<0||!confirm(`移送先 T${b.dataset.md2} を外しますか？`)) return; C.S.tb.splice(i,1); C.draw(); });
+    }
     let busy=false;
+    new MutationObserver(ucDraw).observe(box,{childList:true}); ucDraw();
     const fix=()=>{ if(busy) return; busy=true; try{
       const tb=box.querySelector('table.ch2'); if(!tb||tb.dataset.hd) return; tb.dataset.hd='1';
       const rows=[...tb.rows]; const hr=rows[0]; if(!hr) return;
@@ -25533,6 +25596,34 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
     const anchor=d.querySelector('.hd-sub')||d.querySelector('.rk-hd'); anchor.after(top);
     const hian=d.querySelector('.hian-box');
     let qtyTouched=false;
+    /* 2026-12-22 泰広さん指示：火入も窓B＝順号の内訳をいつも出す。行を押すと外す、＋順号で足す（元の順号のボタンを押して切り替える）。
+       外した順号は、保存できたら火入の記録を消す（火入まだに戻る） */
+    const uc=document.createElement('div'); uc.className='hd-uc'; let SEL=null, ADD=false;
+    const btns=()=>[...d.querySelectorAll('.rk-nos button[data-n]:not(.hn-x)')], onNos=()=>btns().filter(b=>b.classList.contains('on')).map(b=>String(b.dataset.n));
+    const gone=()=>{ const on=onNos(); return H.nos.map(String).filter(n=>!on.includes(n)); };
+    const tog=n=>{ const b=btns().find(x=>String(x.dataset.n)===String(n)); if(b) b.click(); };
+    function ucDraw(){ const by={}; rkAll().forEach(o=>by[String(o.m.no)]=o);
+      const rows=onNos().sort((a,b)=>a-b).map(n=>{ const o=by[n]||{m:{}}; let r=null; try{ r=rkmvFind(n); }catch(e){}
+        const T=(o.ro&&tks(o.ro.tank)||[]), q=t=>{ const D=r&&r.j.S&&(r.j.S.tb||[]).find(x=>String(x.t)===t); if(!D) return null; const L=D.rows.filter(x=>String(x.k).split(':')[0]===n).reduce((a,x)=>a+(rkN(x.L)||0),0); return L||null; };
+        return {n, liq:o.m.liquid||'', T, q:T.map(q), d:o.roN?'濾過無':rcMD(o.roD||o.roP||'')}; });
+      const cand=btns().filter(b=>!b.classList.contains('on')).map(b=>String(b.dataset.n)).filter(n=>{ const o=by[n]; return o&&!o.hiN&&(!o.hiD||H.nos.map(String).includes(n)); });
+      uc.innerHTML=`<div class="hd-ul">順号の内訳<small>行を押すと外せます</small></div><table class="hd-ut"><tr><th>順号</th><th>濾過後タンク</th><th>濾過</th><th>濾過の量 ℓ</th></tr>
+        ${rows.map(r=>`<tr data-uk="${r.n}" class="${SEL===r.n?'on':''}"><td>${r.n}号<small>${esc(r.liq)}</small></td><td>${r.T.map(t=>'T'+esc(t)).join('<br>')||'—'}</td><td>${esc(r.d||'—')}</td><td class="r">${r.q.map(v=>v===null?'—':rkL0(v)).join('<br>')||'—'}</td></tr>${SEL===r.n?`<tr class="on"><td colspan="4" class="ubt"><button type="button" class="rc-ghost ng" data-ux>${r.n}号を外す</button></td></tr>`:''}`).join('')}</table>
+        ${gone().length?`<div class="hd-dl">保存すると ${gone().join('・')}号は「火入まだ」に戻ります</div>`:''}
+        ${ADD?`<div class="hd-ad">${cand.map(n=>`<button type="button" class="rc-ghost" data-un="${n}">${n}号 ${esc(by[n].m.liquid||'')}</button>`).join('')||'足せる順号はありません'}</div>`:''}
+        <div class="hd-ub"><button type="button" class="rk-pl" data-ua>${ADD?'閉じる':'＋順号'}</button></div>`;
+      uc.querySelectorAll('[data-uk]').forEach(r=>r.onclick=()=>{ SEL=SEL===r.dataset.uk?null:r.dataset.uk; ucDraw(); });
+      const ux=uc.querySelector('[data-ux]'); if(ux) ux.onclick=()=>{ if(onNos().length<2){ rcToast('最後の1本は外せません。「消す」を使ってください',true); return; } tog(SEL); SEL=null; ucDraw(); };
+      uc.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ tog(b.dataset.un); ADD=false; ucDraw(); });
+      uc.querySelector('[data-ua]').onclick=()=>{ ADD=!ADD; ucDraw(); };
+    }
+    ucDraw();
+    d.addEventListener('click',async e=>{ const btn=e.target.closest&&e.target.closest('#rkSave'); if(!btn) return; const G=gone(); if(!G.length) return;
+      const ids=G.map(n=>rkRow('火入',n)).filter(Boolean).map(r=>r.id); let ran=false;
+      for(let i=0;i<1200&&d.isConnected;i++){ await new Promise(r=>setTimeout(r,100)); if(btn.disabled) ran=true; else if(d.isConnected) return; }   /* 保存できずに窓が残ったら消さない */
+      if(!ran||d.isConnected) return;
+      try{ for(const id of ids) rkKeep(await rkApi({action:'delete', id})); if(document.getElementById('rkBox')) rkDraw(); }catch(err){ rcToast(`${G.join('・')}号の火入を外せませんでした：`+String(err.message||err),true,8000); }
+    },true);
     function draw(){
       const T=tks(tankI.value); if(!T.length) T.push(H.t||'');
       top.innerHTML=`<div class="ch2-wrap"><table class="ch2 hd-tb"><tr><th class="l"></th>${T.map(t=>`<th><b>T${esc(t)}</b></th>`).join('')}</tr>
@@ -25545,6 +25636,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       const q=top.querySelector('[data-hdq]'); q.oninput=()=>{ qtyI.value=q.value.trim(); };
       const tt=top.querySelector('[data-hdt]'); tt.oninput=()=>{ numI.value=tt.value.trim(); };
       if(hian) top.appendChild(hian);
+      top.appendChild(uc);
       const sv=document.createElement('div'); sv.className='rk-svr'; sv.appendChild(save); top.appendChild(sv);
       top.insertAdjacentHTML('beforeend','<div class="hd-low"></div>');
     }
@@ -25555,7 +25647,7 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
       const plan=(d.querySelector('#rkPlan')||{}).value, date=(d.querySelector('#rkDate')||{}).value; if(!plan&&!date) return;
       const T=tks(tankI.value), mm={}; T.forEach(t=>{ if(MM[t]) mm[t]=MM[t]; });
       if(!Object.keys(mm).length&&!rec) return;
-      const it={ id:rec?rec.it.id:'', name:HM_REC, kind:'', no:H.nos.join('・'), liquid:H.liq||'', tank:T.join('・'), plan:'', date:date||'', memo:JSON.stringify({v:1, nos:H.nos, mm}) };
+      const it={ id:rec?rec.it.id:'', name:HM_REC, kind:'', no:onNos().join('・'), liquid:H.liq||'', tank:T.join('・'), plan:'', date:date||'', memo:JSON.stringify({v:1, nos:onNos(), mm}) };
       try{ mwKeep(await mwApi({action:'save', item:it})); }catch(err){ rcToast('火入の尺を保存できませんでした：'+String(err.message||err),true,8000); }
     },true);
   }
@@ -25578,7 +25670,15 @@ html.shk-fit .sk-mbox .kg-sbar{bottom:calc(12px + var(--sbh,0px) + env(safe-area
 .hd-st{font-size:12px;background:#e4f2ea;color:var(--ok);border-radius:999px;padding:1px 9px;font-weight:700}
 .hd-sub{font-size:12px;color:#6b5a2a;margin:2px 0 8px}
 .hd-sub i{font-style:normal;font-size:10.5px;font-weight:700;background:#f4ecd6;border-radius:6px;padding:0 5px;margin-right:2px}
-.rk-dlg.hd-done .rn-bar,.rk-dlg.hd-ro .rk-tb2,.rk-dlg.hd-ro .rk-addp,.rk-dlg.hd-ro .ch2-pad{display:none!important}
+.rk-dlg.hd-done .rn-bar,.rk-dlg.hd-ro .rk-tb2{display:none!important}
+.hd-ul{font-weight:800;color:var(--navy);font-size:13px;margin:10px 0 3px}.hd-ul small{font-weight:400;color:var(--sub);margin-left:6px;font-size:11px}
+.hd-ut{width:100%;border-collapse:collapse;background:#fff;font-size:13px}.hd-ut th,.hd-ut td{border:1px solid var(--line);padding:6px 5px;text-align:left}.hd-ut th{background:#eef1f6;font-size:11px;color:var(--navy)}
+.hd-ut td small{display:block;font-size:10px;color:var(--sub)}.hd-ut td.r{text-align:right}.hd-ut tr[data-uk]{cursor:pointer}.hd-ut tr.on td{background:#fff6d8}.hd-ut tr.tot td{font-weight:800}
+.hd-ut input.in,.hd-mv input.in{width:72px;text-align:right;font-size:16px;padding:6px 5px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.hd-ut .ubt{text-align:right}.hd-ut .ubt small{display:inline;margin-right:6px;font-size:11px}.hd-uc .rc-ghost{padding:6px 9px;font-size:12px;margin-left:4px}.hd-uc .ng{color:var(--ng)}
+.hd-ub{display:flex;justify-content:space-between;gap:8px;margin:6px 0}.hd-mv{background:#fff8ef;border:1px solid #f0d2a8;border-radius:10px;padding:7px 8px;margin-top:6px}.hd-mv div{margin-bottom:6px}
+.hd-ad{display:flex;flex-wrap:wrap;gap:6px;background:#fff8ef;border:1px solid #f0d2a8;border-radius:10px;padding:7px 8px;margin-top:6px;font-size:12px}
+.hd-dl{color:var(--ng);font-size:12px;margin-top:4px}
 .rk-dlg.hd-hi .rk-lb,.rk-dlg.hd-hi .ht-chips,.rk-dlg.hd-hi .rk-nos,.rk-dlg.hd-hi .hn-note{display:none!important}
 .hd-auto{font-weight:800;color:var(--navy)}.hd-auto small{display:block;font-weight:400;color:var(--sub);font-size:10px}
 .hd-tb th b{font-size:16px;color:var(--navy)}
