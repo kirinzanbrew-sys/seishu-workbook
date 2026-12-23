@@ -9869,6 +9869,8 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-23-4','🍶','仕込み（📝記録）','③アルコール添加で、添加量の左に添加先のタンク（醪タンク）を出すようにしました。タンクを足すボタンは「＋ タンクを追加」にして、「添加アルコール」の見出しの右に小さく置きました（昨年の残りなどは、足した行の▼で「ほかから」を選びます）。合計はタンクを2本以上使ったときだけ出ます。'],
+  ['2026-12-23-3','🍶','仕込み（📝記録）','四段・アル添・上槽の記録から「④ 添加後の予想値」の窓をなくしました。添加後の予測は、③アルコール添加の「添加後の予測」で見られます。計算に使う醪の値は、🍶仕込みの表に入れた最新の分析値です。日付を押した窓の「分析値 上槽前」のボタンもなくしました。'],
   ['2026-12-23-2','🧴','濾過調合・火入','「済」の一覧に、今年の濾過・火入を全部出すようにしました（前は新しい順に順号30本までで、それより古い回は済の一覧から外れるところでした）。'],
   ['2026-12-23-1','🍶','きき酒','上のタブを［評価｜履歴｜集計］の3つにしました。［評価］には自分がまだ評価していない見本だけが並び、残りの本数が赤い数字で出ます。記録した見本は［履歴］へ移り、評価した日ごとに並びます。履歴の丸を押すと自分の点・指摘・ひとことが見られ、「もう一度評価する」もできます。履歴に出るのは自分の評価だけです（ほかの人の評価は［集計］で）。'],
   ['2026-12-22-4','🧴','濾過調合・火入','「済」の札を、濾過・火入した日ごとに分けました。同じタンクを何度使っても1回ごとの札になり、その回の記録だけが開きます。開いた窓に順号と元タンクの内訳がいつも出ます。行を押すと、濾過調合は量の訂正と「外す」、火入は「外す」ができます。元タンク・移送先・順号も足せます。保存・消すで、ほかの回の記録が変わらないようにしました。'],
@@ -16127,7 +16129,7 @@ function ydPat(m, R, t, be){
 }
 function ydPatHTML(m, R){
   const t0=ydN(R.tgt), nb=YD_BE_STD, kb=ydYbe(R), two=kb!==null&&Math.abs(kb-nb)>=0.05;   // 2026-11-24 通常＝15.0固定、今回＝入力した四段Be
-  if(t0===null||!ydPat(m,R,t0,nb)) return `<div class="yd-sm">合併前の量（②）と醪の最終値（④）を入れると、目標ごとのパターンが出ます</div>`;
+  if(t0===null||!ydPat(m,R,t0,nb)) return `<div class="yd-sm">合併前の量（②）と🍶の分析値を入れると、目標ごとのパターンが出ます</div>`;
   const used=ydN(R.alcL), f1=v=>(Math.round(v*10)/10).toFixed(1);
   const cell=(r,cl)=>{ const v=Math.round(r.g), on=used!==null&&Math.round(used)===v; return `<td class="L ${cl}${on?' sel':''}" data-pg="${v}"><b>${ydL(v)}</b> L<small>${r.a!==null?'alc '+r.a.toFixed(1)+'%・':''}${ydL(r.tot)}L</small></td>`; };
   let h=`<table class="yd-pt"><tr><th>目標</th><th class="n">${two?'通常':'アルコール'}<small>四段Be ${f1(nb)}</small></th>${two?`<th class="k">今回<small>四段Be ${f1(kb)}</small></th><th>差</th>`:''}</tr>`;
@@ -16269,11 +16271,11 @@ function ydMenu(m, d){   // 2026-11-05 泰広さん：押した日・翌日・�
   };
   const changed=()=>DAYS.some(x=>sel[x]!==cur[x]);
   const IN={ shi:[['仕込み情報','四段仕込み','1']], soe:[['仕込み情報','四段添加・合併','2']],
-    au:[['分析値','上槽前（醪の最終値）','4'],['アル添','目標の日本酒度・量','3'],['上槽先','タンク・尺・量','5']],
-    alc:[['分析値','上槽前（醪の最終値）','4'],['アル添','目標の日本酒度・量','3']],
+    au:[['アル添','目標の日本酒度・量','3'],['上槽先','タンク・尺・量','5']],
+    alc:[['アル添','目標の日本酒度・量','3']],
     jo:[['上槽先','タンク・尺・量','5']],
-    su:[['仕込み情報','四段添加・合併','2'],['分析値','上槽前（醪の最終値）','4'],['上槽先','タンク・尺・量','5']],
-    sau:[['仕込み情報','四段添加・合併','2'],['分析値','上槽前（醪の最終値）','4'],['アル添','目標の日本酒度・量','3'],['上槽先','タンク・尺・量','5']] };
+    su:[['仕込み情報','四段添加・合併','2'],['上槽先','タンク・尺・量','5']],
+    sau:[['仕込み情報','四段添加・合併','2'],['アル添','目標の日本酒度・量','3'],['上槽先','タンク・尺・量','5']] };
   const draw=(msg)=>{
     const r=build(), err=typeof r==='string'?r.slice(4):'', ch=changed();
     const joD=typeof r==='object'?r.jo:jo0;
@@ -16784,7 +16786,7 @@ function ydRecOpen(no, date, step){
   if(R.tgt===undefined||R.tgt==='') R.tgt=String(ydTgtDefault(m));
   ['smv','alc','ta','aa'].forEach(k=>{ const kk='l'+k; if(R[kk]===undefined||R[kk]==='') R[kk]=L0[k]===null?'':String(L0[k]); });
   if(!step){ step = s&&date===s.shi?'1' : s&&date===s.soe?'2' : s&&date===s.alc?'3' : date===m.joso?'5' : (m.joso&&date>m.joso)?'6' : '1'; }
-  const open={}; open[step]=true; if(step==='2'||step==='3'||step==='4'){ open['2']=open['3']=open['4']=true; }   // 2026-11-04 四段添加〜アル添〜予想値を1画面に
+  const open={}; open[step]=true; if(step==='2'||step==='3'){ open['2']=open['3']=true; }   // 2026-11-04 四段添加〜アル添〜予想値を1画面に
   const w=document.createElement('div'); w.className='o2-mask yd-mask'; document.body.appendChild(w);
   let dirty=false; const close=()=>{ if(dirty&&!confirm('保存していない入力があります。閉じますか？')) return; w.remove(); ydRepaint(); };
   w.onclick=e=>{ if(e.target===w) close(); };
@@ -16795,7 +16797,6 @@ function ydRecOpen(no, date, step){
     return { '1':R.yL?`T${esc(T4()||'—')}　${ydL(R.yL)}L　${R.ytemp?ydF1(R.ytemp)+'℃':''}`:'',
       '2':R.mL1?`払出 ${ydL(R.hL)}L → 醪 ${ydL(R.mL1)}L`:'',
       '3':R.alcL?`${ydL(R.alcL)}L（目標 ${ydSg(R.tgt)}）`:(P.G!==null?`計算 ${ydL(P.G)}L`:''),
-      '4':P.pre?`${ydSg(P.pre.smv)}　${ydF1(P.pre.alc)}%`:'',
       '5':D.length?`${D.map(d=>'T'+esc(String(d.t))).join('・')}　計 ${ydL(D.reduce((a,d)=>a+(ydN(d.L)||0),0))}L`:'',
       '6':(()=>{ const kr=typeof kxRec==='function'?kxRec(m.no):null; if(!kr||kr.total==null) return ''; const p=m.soumai?Number(kr.total)/Number(m.soumai)*100:null; return `${ydL(kr.total)}kg　${p!==null?p.toFixed(1)+'%':''}`; })(),
       '7':A.n?(A.pend?`<span style="color:#0f7c80">分析待ち ${A.pend}</span>`:'済'):'' }; };
@@ -16806,10 +16807,6 @@ function ydRecOpen(no, date, step){
     const tgtBox=`<div class="yd-tgt yd-tgi"><div class="yd-tgf"><span class="lb">目標</span><span class="yd-tgx"><button type="button" class="yd-tsg" data-a="tsg">${R._tsg<0?'−':'＋'}</button><input type="text" inputmode="decimal" data-tk="tgt" value="${tgN===null?'':Math.abs(tgN).toFixed(1)}" placeholder="—" autocomplete="off"></span></div>
       <div class="yd-tgf"><span class="lb">四段Be（今回）</span><span class="yd-tgx"><input type="text" inputmode="decimal" data-tk="ybec" value="${ydYbe(R).toFixed(1)}" placeholder="15.0" autocomplete="off"></span></div></div>
       <div data-pt>${ydPatHTML(m,R)}</div>`;
-    const anaT=`<div class="yd-ana4"><div></div><div class="h">日本酒度</div><div class="h">alc</div><div class="h">酸度</div><div class="h">ｱﾐﾉ</div>
-      <div class="r">醪 最終</div>${['smv','alc','ta','aa'].map(k=>`<input type="text" inputmode="decimal" data-k="l${k}" value="${esc(String(R['l'+k]||''))}" placeholder="—">`).join('')}
-      <div class="r">添加後予想</div>${['smv','alc','ta','aa'].map(k=>`<div class="v pre" data-v="p${k}">${P.pre?(k==='smv'?ydSg(P.pre[k]):ydF1(P.pre[k])):'—'}</div>`).join('')}</div>
-      <div class="yd-sm" style="margin-top:4px">醪の最終値は 🍶の分析の最新${L0.date?'（'+rcMD(L0.date)+'）':''}。直すこともできます</div>`;
     const dests=D.map((d,i)=>`<div class="yd-dest"><span class="tg">→ T<input type="text" inputmode="numeric" data-d="${i}" data-f="t" value="${esc(String(d.t||''))}" placeholder="番号"></span><input type="text" inputmode="decimal" data-d="${i}" data-f="L" value="${esc(String(d.L||''))}" placeholder="量 L"><button type="button" class="del" data-del="${i}" aria-label="消す">✕</button></div>`).join('')+'<button type="button" class="yd-add" data-a="add">＋ 上槽先のタンクを追加</button>';
     const cP=R.kasu&&m.soumai?(ydN(R.kasu)/Number(m.soumai)*100):null;
     const sm=sumText();
@@ -16823,7 +16820,7 @@ function ydRecOpen(no, date, step){
        <div class="yd-gp">醪タンク T${esc(TM)}</div><div class="yd-f yd-f4">${fi('合併前 尺','msk0')}${fi('合併前 L','mL0',{auto:1})}${fi('合併後 尺','msk1')}${fi('合併後 L','mL1',{auto:1})}</div>`);
     h+=st('3','③ アルコール添加', s?rcMD(s.alc):'', cls('3',!!R.alcL,s&&s.alc), sm['3'],
       tgtBox+`<div class="yd-alrow">${fi('アル添量 L','alcL')}<div class="yd-pre3"><div class="t" data-v="q_lb">添加後の予測</div><div class="g"><span>日本酒度<b data-v="q_smv">—</b></span><span>alc<b data-v="q_alc">—</b></span><span>酸<b data-v="q_ta">—</b></span><span>ｱﾐﾉ<b data-v="q_aa">—</b></span></div></div></div>`+'<div data-atsrc></div>');
-    h+=st('4','④ 添加後の予想値', '', P.pre?'done':'', sm['4'], anaT);
+    /* del4_1223 2026-12-23 泰広さん指示：「④ 添加後の予想値」の窓を削除（予測は③の「添加後の予測」だけ。醪の最終値は🍶の分析の最新を使う） */
     h+=st('5','⑤ 上槽先', rcMD(m.joso), cls('5',D.some(d=>String(d.t||'').trim()&&ydN(d.L)!==null),m.joso), sm['5'],
       `<div class="yd-gp">醪タンク T${esc(TM)}（上槽前）</div><div class="yd-f">${fi('上槽前 尺','jsk')}${fi('上槽前 L','jL',{auto:1})}</div><div class="yd-sm" style="margin:-2px 0 6px">上槽前の醪タンクの尺はここに入れます（アル添したときも）</div><div class="yd-gp">上槽先</div>`+   // 2026-11-09 泰広さん指示：上槽前の尺（純米用）
       dests+`<div class="yd-tot"><span>上槽先の合計</span><b data-v="dL">${ydL(D.reduce((a,d)=>a+(ydN(d.L)||0),0))} L</b></div>`);
@@ -16850,9 +16847,8 @@ function ydRecOpen(no, date, step){
     const P=ydPre(m,R), V=(k,t)=>{ const e=w.querySelector(`[data-v="${k}"]`); if(e) e.innerHTML=t; };
     V('tgt', R.tgt===''?'—':ydSg(R.tgt)); V('nrai', R.tgt===''?'':'狙い '+ydSg(ydN(R.tgt)-1)); { const be=w.querySelector('input[data-tk="ybec"]'); if(be&&document.activeElement!==be&&ydN(R.ybec)===null) be.value=ydYbe(R).toFixed(1); }
     { const pt=w.querySelector('[data-pt]'); if(pt){ pt.innerHTML=ydPatHTML(m,R); pt.querySelectorAll('[data-pg]').forEach(c=>c.onclick=()=>{ R.alcL=c.dataset.pg; dirty=true; const el=w.querySelector('input[data-k="alcL"]'); if(el) el.value=R.alcL; calc(); }); } }
-    ['smv','alc','ta','aa'].forEach(k=>V('p'+k, P.pre?(k==='smv'?ydSg(P.pre[k]):ydF1(P.pre[k])):'—'));
     ['smv','alc','ta','aa'].forEach(k=>V('q_'+k, P.pre&&P.pre[k]!==null&&P.pre[k]!==undefined?(k==='smv'?ydSg(P.pre[k]):ydF1(P.pre[k])+(k==='alc'?'%':'')):'—'));   // 2026-11-24 ③のアル添量のすぐ下に予測
-    V('q_lb', !P.pre?'添加後の予測 <small>（②の合併前の量と④の醪の最終値が要ります）</small>':(ydN(R.alcL)!==null?'添加後の予測':'添加後の予測 <small>（計算量 '+ydL(P.G)+'L で）</small>'));
+    V('q_lb', !P.pre?'添加後の予測 <small>（②の合併前の量と🍶の分析値が要ります）</small>':(ydN(R.alcL)!==null?'添加後の予測':'添加後の予測 <small>（計算量 '+ydL(P.G)+'L で）</small>'));
     V('dL', ydL(R.dests.reduce((a,d)=>a+(ydN(d.L)||0),0))+' L');
     const cP=R.kasu&&m.soumai?(ydN(R.kasu)/Number(m.soumai)*100):null; V('kasuP', cP!==null?cP.toFixed(1)+'%':'—');
     const sm=sumText(); Object.keys(sm).forEach(id=>{ const e=w.querySelector(`[data-sum="${id}"]`); if(e) e.innerHTML=sm[id]; });
@@ -18555,21 +18551,21 @@ function atYdRows(m){
 function atYdL(row){ if(row.t==='他') return atN(row.q); const b=atVol(row.t,row.b); if(row.e) return b; const a=atVol(row.t,row.a); return b!==null&&a!==null?b-a:null; }   // 2026-12-09 「空になった」＝前尺の量（タンクの残り全部）を添加量に
 function atYdTotal(rows){ let s=0, any=false; for(const r of rows){ const v=atYdL(r); if(v===null) continue; s+=v; any=true; } return any?Math.round(s):null; }
 function atYdV(t,mm){ if(t==='他'||String(mm==null?'':mm).trim()==='') return ''; const v=atVol(t,mm); return v===null?'— L':atL(v)+' L'; }   // 2026-11-24 尺→ℓ（前尺・後尺それぞれ）
-function atYdHTML(R){   // 2026-11-24 前尺・後尺の位置をそろえる（タンクの行 → 前尺／後尺の2段、添加量は右）
+function atYdHTML(R, m){   // 2026-11-24 前尺・後尺の位置をそろえる（タンクの行 → 前尺／後尺の2段、添加量は右）
   const rows=R.atRows||[], tot=atYdTotal(rows), S=atState();
   const opt=t=>['57','56','55','50','他'].map(v=>`<option value="${v}" ${v===t?'selected':''}>${v==='他'?'ほかから':'T'+v}${v!=='他'&&S[v]&&S[v].has?'（'+(S[v].empty?'空':atL(S[v].L)+'L')+'）':''}</option>`).join('');
   const Lt=r=>(v=>v===null?'—':atL(v))(atYdL(r));
-  return `<div class="at-yd"><div class="yd-gp">添加アルコール</div>
+  const adx=(r,i)=>`<span class="ad to2"><span class="to"><small>添加先</small><b>${m&&m.tank?'T'+esc(String(m.tank).replace(/^T/i,'')):'—'}</b></span><span class="am"><small>添加量</small><b class="l" data-atydl="${i}">${Lt(r)} L</b></span></span>`;   // to1223 2026-12-23 泰広さん：添加先（醪タンク）を添加量の左に。合計はタンク2本以上のときだけ
+  return `<div class="at-yd"><div class="yd-gp at-gp">添加アルコール<button type="button" class="yd-add at-add" data-atyda="1">＋ タンクを追加</button></div>
     ${rows.map((r,i)=>`<div class="at-ydr"><div class="at-top"><select data-atyd="${i}" data-f="t">${opt(r.t)}</select>${r.t!=='他'?`<label class="e"><input type="checkbox" data-atyd="${i}" data-f="e" ${r.e?'checked':''}> 全ℓ</label>`:''}${rows.length>1?`<button type="button" class="del" data-atydx="${i}">✕</button>`:''}</div>
-      ${r.t==='他'?`<div class="at-oth"><input type="text" data-atyd="${i}" data-f="src" value="${esc(r.src||'')}" placeholder="どこから 例 T77 昨年の残り" style="flex:1;min-width:8em"><input type="text" inputmode="decimal" data-atyd="${i}" data-f="q" value="${esc(r.q||'')}" placeholder="量 L" style="width:5em"><span class="ad">添加量 <b class="l" data-atydl="${i}">${Lt(r)} L</b></span></div>`
-        :`<div class="at-g"><span class="k">前尺</span><input type="text" inputmode="numeric" data-atyd="${i}" data-f="b" value="${esc(r.b||'')}" placeholder="尺"><small class="v" data-atydv="${i}b">${atYdV(r.t,r.b)}</small><span class="ad">添加量<b class="l" data-atydl="${i}">${Lt(r)} L</b></span><span class="k">後尺</span><input type="text" inputmode="numeric" data-atyd="${i}" data-f="a" value="${r.e?'':esc(r.a||'')}" placeholder="${r.e?'空':'尺'}" ${r.e?'disabled':''}><small class="v" data-atydv="${i}a">${r.e?'残り全部':atYdV(r.t,r.a)}</small></div>`}</div>`).join('')}
-    <div class="at-ydf"><button type="button" class="yd-add" data-atyda="1">＋ もう1つ（タンクを替えた・昨年の残りなど）</button><span>合計 <b data-atydt>${tot===null?'—':atL(tot)+' L'}</b></span></div></div>`;
+      ${r.t==='他'?`<div class="at-oth"><input type="text" data-atyd="${i}" data-f="src" value="${esc(r.src||'')}" placeholder="どこから 例 T77 昨年の残り" style="flex:1;min-width:8em"><input type="text" inputmode="decimal" data-atyd="${i}" data-f="q" value="${esc(r.q||'')}" placeholder="量 L" style="width:5em">${adx(r,i)}</div>`
+        :`<div class="at-g"><span class="k">前尺</span><input type="text" inputmode="numeric" data-atyd="${i}" data-f="b" value="${esc(r.b||'')}" placeholder="尺"><small class="v" data-atydv="${i}b">${atYdV(r.t,r.b)}</small>${adx(r,i)}<span class="k">後尺</span><input type="text" inputmode="numeric" data-atyd="${i}" data-f="a" value="${r.e?'':esc(r.a||'')}" placeholder="${r.e?'空':'尺'}" ${r.e?'disabled':''}><small class="v" data-atydv="${i}a">${r.e?'残り全部':atYdV(r.t,r.a)}</small></div>`}</div>`).join('')}${rows.length>1?`<div class="at-tot2">合計 <b data-atydt>${tot===null?'—':atL(tot)+' L'}</b></div>`:''}</div>`;
 }
 function atYdMount(w, m, R, onTot){
   const box=w.querySelector('[data-atsrc]'); if(!box) return;
   if(!R.atRows){ R.atRows=atYdRows(m); R._atTouched=false;
     if(!R._atRef){ R._atRef=1; try{ zaiApi({action:'list'}).then(j=>{ zaiKeep(j); if(!R._atTouched){ R.atRows=atYdRows(m); atYdMount(w, m, R, onTot); } }).catch(()=>{}); }catch(e){} } }
-  box.innerHTML=atYdHTML(R);
+  box.innerHTML=atYdHTML(R, m);
   const upd=()=>{ R.atRows.forEach((r,i)=>{ ['b','a'].forEach(k=>{ const x=box.querySelector(`[data-atydv="${i}${k}"]`); if(x) x.textContent=k==='a'&&r.e?'残り全部':atYdV(r.t,r[k]); }); const e=box.querySelector(`[data-atydl="${i}"]`); if(e){ const v=atYdL(r); e.textContent=(v===null?'—':atL(v))+' L'; } });
     const t=atYdTotal(R.atRows), te=box.querySelector('[data-atydt]'); if(te) te.textContent=t===null?'—':atL(t)+' L'; onTot(t); };
   box.querySelectorAll('[data-atyd]').forEach(el=>{
@@ -18617,7 +18613,11 @@ async function atYdSave(m, R, date){
 .at-oth{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .at-ydr .del{border:1px solid #e3b4b4;background:#fff;color:#b23b3b;border-radius:8px;font-size:12px;padding:2px 8px}
 .at-ydr label.e{width:100%;font-size:12px}
-.at-ydf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.at-ydf b{font-size:17px}
+.at-tot2{border-top:1px solid #d5e6cf;margin-top:2px;padding-top:5px;text-align:right;font-size:12px;color:var(--sub)}.at-tot2 b{font-size:18px;color:#1565c0;margin-left:6px}
+.at-gp::after{order:1}.at-gp .at-add{order:2;width:auto;font-size:12px;padding:4px 10px;border-radius:8px;font-weight:400}
+.at-g{grid-template-columns:2.1em 3.9em 4em 1fr;gap:5px 4px}
+.at-ydr .ad.to2{display:flex;flex-direction:row;align-items:center;gap:12px}.to2 .to,.to2 .am{display:flex;flex-direction:column;align-items:center}.to2 .am{align-items:flex-end}.to2 small{font-size:12px}.to2 .to b{font-size:16px;color:#8a5a2b;white-space:nowrap}.at-ydr .to2 .l{min-width:0;white-space:nowrap}
+@media(max-width:380px){.at-ydr .ad.to2{gap:4px}}
 `; document.head.appendChild(s); })();
 
 </script>
