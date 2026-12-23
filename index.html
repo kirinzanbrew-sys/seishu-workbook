@@ -9869,6 +9869,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-23-5','🍶','注目のお酒','「ℹ情報」に「注目のお酒」を新しく作りました。話題のお酒と麒麟山のお酒を、商品名・会社名でさがせます。酵母・麹・酒母・米・アルコール度数・日本酒度・酸度などの造りの情報が並び、数値の近いお酒もくらべられます。「酒質からさがす」では、つくりたい成分値や味の言葉を入れると、似たお酒が合い具合の高い順に出ます。'],
   ['2026-12-23-4','🍶','仕込み（📝記録）','③アルコール添加で、添加量の左に添加先のタンク（醪タンク）を出すようにしました。タンクを足すボタンは「＋ タンクを追加」にして、「添加アルコール」の見出しの右に小さく置きました（昨年の残りなどは、足した行の▼で「ほかから」を選びます）。合計はタンクを2本以上使ったときだけ出ます。'],
   ['2026-12-23-3','🍶','仕込み（📝記録）','四段・アル添・上槽の記録から「④ 添加後の予想値」の窓をなくしました。添加後の予測は、③アルコール添加の「添加後の予測」で見られます。計算に使う醪の値は、🍶仕込みの表に入れた最新の分析値です。日付を押した窓の「分析値 上槽前」のボタンもなくしました。'],
   ['2026-12-23-2','🧴','濾過調合・火入','「済」の一覧に、今年の濾過・火入を全部出すようにしました（前は新しい順に順号30本までで、それより古い回は済の一覧から外れるところでした）。'],
@@ -11016,6 +11017,7 @@ function sziInfo(){
     {k:'upd',  e:'🆕', lb:`アップデート情報${(typeof updBadge==='function'&&updBadge()>0)?`<small class="szi-ub">${updBadge()}</small>`:''}`, c:['#7fb465','#669b4d'], fn:()=>go(updScreen)},   /* 2026-12-07 ホームから移した */
     {k:'jiten',e:'📖', lb:'逆引き検索', c:['#9fd286','#85ba6b'], href:'seishu-jiten.html'},
     {k:'lib',  e:'📈', lb:'最新TREND', c:['#b8cd54','#9eb440'], fn:()=>go(()=>libScreen())},
+    {k:'sake', e:(window.SK_ICON||'🍶'), lb:'注目のお酒', c:['#8fae3e','#5f7a24'], fn:()=>skOpen()},   /* 2026-12-23 */
     {k:'quiz', e:'✅', lb:`問題集${pct?`<small>${pct}</small>`:''}`, c:['#95c97a','#7bb15f'], fn:()=>go(quizHome)},
     {k:'voice',e:'🎙', lb:'Sake Tour Guide', c:['#8abd6c','#70a453'], href:'voice.html'}
   ];
@@ -26048,5 +26050,329 @@ html.sb-fit #app > .kg-shubo .kg-sbar{position:fixed;left:12px;right:12px;bottom
 })();
 </script>
 <!-- /gluco1222 -->
+<!-- sake1223 -->
+<script>
+/* ================= 🍶🔍 注目のお酒（2026-12-23） =================
+   ℹ情報 › 注目のお酒。他社と麒麟山のお酒を、商品・会社・成分値・酒質からさがし、くらべて企画にまとめる。
+   ・データはこのファイルに書かない（他社の商品情報のため）。Apps Script「製造ツール 共有データ」の 注目のお酒.gs（sake_*）から
+     ログインした人だけが受け取る。元はスプレッドシート「銘柄ウォッチ」の シート 注目のお酒／銘柄ウォッチ／調べる条件／企画／写真
+   ・「明日の朝の調査で調べてもらう」は 調べる条件 に「待ち」で入り、毎朝の調査（Claude）が調べて 注目のお酒 に 区分＝ネット で足す
+   ・企画は 担当の人だけ。窓口がそれ以外の人には返さない
+   控え：_src_sake1223.html　印：sake1223
+   ============================================================================ */
+(function(){
+const $q=(s,r)=>(r||app).querySelector(s), $a=(s,r)=>[...(r||app).querySelectorAll(s)];
+const N4=['alc','smv','ac','am'], N3=['alc','smv','ac'];
+const NM={alc:'アルコール',smv:'日本酒度',ac:'酸度',am:'アミノ酸度'}, SN={alc:'Alc',smv:'日本酒度',ac:'酸',am:'アミノ'};
+const SC={alc:1,smv:3,ac:.3,am:.2}, RG={alc:3,smv:10,ac:1,am:.8}, NEAR={alc:1.5,smv:3,ac:.3,am:.2};
+const SLD={alc:[8,21,.5],smv:[-30,16,1],ac:[.8,5,.1],am:[.4,2.5,.1]}, LM={alc:[4,22],smv:[-90,30],ac:[.3,12],am:[.1,6]};
+const WD=['軽い・すっきり','旨味・コク','キレ','甘口','辛口','酸がきいた','華やか・果実の香り','香りは控えめ','ガス感・発泡','にごり','生酒','熟成','燗に合う'];
+const RX=[/軽(い|快|やか|さ)|すっきり|さっぱり|爽やか|さわやか|爽快|淡麗|きれい|綺麗|透明感/,/旨味|旨み|うま味|うまみ|コク|ふくよか|芳醇|濃醇|ふくらみ|濃厚/,/キレ|切れ味/,/甘口|甘味|甘み|甘さ|甘め|甘い|甘やか|甘酸/,/辛口|大辛|ドライ|辛さ/,/酸味|酸が|酸を|酸で|甘酸|ジューシー|リンゴ酸|クエン酸|多酸|白麹|高い酸|高めの酸/,/華やか|フルーティ|果実|フルーツ|果物|メロン|マスカット|バナナ|りんごの|青りんご|青リンゴ|リンゴの|リンゴ様|桃|パイン|トロピカル|南国|ライチ|洋梨|梨|柑橘|ベリー|ぶどう|ブドウ|マンゴー/,/香り(は|が|を|も)?.{0,4}(控えめ|おだやか|穏やか)|(穏やか|おだやか|ほのか)な.{0,4}香/,/ガス感|ガスを|微炭酸|微発泡|発泡|スパークリング|活性|シュワ/,/にごり|どぶろく|おりがらみ|滓がらみ|かすみ/,/生酒|生原酒|生詰|本生|しぼりたて|無濾過生|搾りたて/,/熟成|古酒|ひやおろし|秋上がり/,/燗/];
+const SAY=[/軽|すっきり|さっぱり|爽やか|さわやか|淡麗|きれい|綺麗|透明/,/旨|うま味|うまみ|コク|ふくよか|濃/,/キレ|切れ/,/甘/,/辛/,/酸っぱ|酸味|甘酸|酸が|酸の|白ワイン|ジューシー/,/華やか|フルーティ|果実|フルーツ|果物|南国|トロピカル|メロン|りんご|リンゴ|桃|バナナ/,/香り.{0,4}(控えめ|穏やか|おだやか)/,/ガス|炭酸|発泡|スパークリング|シュワ/,/にごり|濁/,/生酒|生原酒|しぼりたて|生の/,/熟成|古酒/,/燗/];
+const KD=['','純米','純米吟醸・純米大吟醸','吟醸・大吟醸','普通酒・本醸造'];
+const INH=['7号','1801号','1401号（金沢）'];   /* うちにもある協会酵母 */
+const SIL="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 90'%3E%3Cpath d='M12 3h10v20c0 8 8 11 8 22v38q0 4-4 4H8q-4 0-4-4V45c0-11 8-14 8-22z' fill='%23e9e5d8' stroke='%23c9c2b0'/%3E%3C/svg%3E";
+window.SK_ICON='<svg class="sk-ic" aria-hidden="true" width="34" height="34" viewBox="0 0 58 58"><g transform="translate(-4 0)"><path d="M19 6h10v8c0 4 7 7 7 15v19a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V29c0-8 7-11 7-15z" fill="#fff"/><path d="M17 34h14M17 39h14M17 44h9" stroke="#5f7a24" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="41" cy="17" r="8" fill="none" stroke="#fff" stroke-width="3.4"/><path d="M47 23l6 6" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
+const SK=window.SK={ A:[], P:[], ph:{}, asks:[], plans:[], owner:false, at:0, busy:false, err:'', tab:0, q:'', mode:0, f:0, lim:20, sel:'', on:{alc:1,smv:1,ac:1},
+  aim:{alc:15,smv:0,ac:1.5,am:1.2}, u:{}, r:{}, w:[], kd:'', own2:0, net:false, rl:8, say:'', got:'', cmp:[], base:'', form:{id:'',name:'',who:'',tryit:''}, msg:'' };
+const has=(x,k)=>x[k]!==undefined&&x[k]!==null;
+const f=v=>v===undefined||v===null?'—':(v>0?'+':v<0?'−':'±')+String(Math.abs(v));
+const d=v=>{const r=Math.round(v*10)/10;return r===0?'同じ':(r>0?'+':'−')+String(Math.abs(r));};
+const raw=(k,v)=>k==='smv'?f(v):k==='alc'?String(v):v.toFixed(1);
+const N=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s・（）()]/g,'');
+const val=(x,k)=>!has(x,k)?'—':k==='alc'?(x.alct||x.alc+'%'):k==='smv'?(x.smvt||f(x.smv)):x[k].toFixed(1);
+const three=x=>val(x,'alc')+'／'+val(x,'smv')+'／酸 '+val(x,'ac');
+const by=id=>SK.A.find(x=>x.id===id);
+const img=x=>{const p=x.pic; if(!p) return SIL; if(/^https:\/\//.test(p)) return p; return SK.ph[p]?'data:image/jpeg;base64,'+SK.ph[p]:SIL;};
+const pic=(x,c)=>`<img class="${c}" src="${esc(img(x))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=SK_SIL">`;
+window.SK_SIL=SIL;
+const url=u=>/^https?:\/\//.test(u||'')?u:'';
+
+/* ---------- 受け取り ---------- */
+async function api(b){
+  const r=await fetch(SHARED_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b),redirect:'follow'});
+  const j=await r.json();
+  if(!j||!j.ok) throw new Error(j&&j.err==='not_login'?'ログインを確認できませんでした。ログアウトして、もう一度ログインしてください。':/その表はありません|unknown action/.test((j&&j.error)||'')?'サーバー側の更新（注目のお酒）がまだです':((j&&j.error)||'受け取れませんでした'));
+  return j;
+}
+function tags(t,x){
+  const o=[]; RX.forEach((p,i)=>{ if(p.test(t)) o.push(i); }); const rm=i=>{const k=o.indexOf(i); if(k>=0) o.splice(k,1);};
+  if(has(x,'smv')){ if(x.smv<=-5&&!o.includes(3)) o.push(3); if(x.smv>=5&&!o.includes(4)) o.push(4); if(x.smv>=4&&o.includes(3)&&!/甘口/.test(t)) rm(3); }
+  if(x.ac>=2&&!o.includes(5)) o.push(5);
+  if(o.includes(7)&&o.includes(6)&&!/華やか|フルーティ|果実/.test(t)) rm(6);
+  return o.sort((a,b)=>a-b);
+}
+const fl=v=>{ const t=String(v||'').normalize('NFKC').replace(/[−–]/g,'-').replace('±','').trim(); return /^[+-]?\d+(\.\d+)?$/.test(t)?+t:undefined; };
+function seg(t,k){
+  for(const s of t.split('／')){ const x=s.trim(); if(new RegExp('^'+k+'[ 　：:]').test(x)){ let v=x.replace(new RegExp('^'+k+'[ 　：:]*'),'').replace(/（.*?）/g,'').split(/[、。（]/)[0].trim(); if(!v||v.includes('記載なし')) return ''; return v.slice(0,26); } }
+  return '';
+}
+/* 毎朝の調査の「銘柄ウォッチ」（文章）から、造りと数値を読み取る */
+function parseWatch(r,i){
+  const [n0,k0,pf,t,dt,u]=r, x={ id:'w'+i+'_'+N(n0).slice(0,12), w0:1 }; let m;
+  if(/^（/.test(n0)||/—/.test(k0)||!k0||/麒麟山/.test(n0+k0)) return null;
+  if((m=t.match(/日本酒度[ 　:：]*([+＋\-−±])?(\d{1,2}(?:\.\d)?)(?![\d.])/))&&(m[1]||m[2]==='0')) x.smv=+m[2]*(/[-−]/.test(m[1]||'')?-1:1);
+  if((m=t.match(/(^|[^ノ])酸度[ 　:：]*(\d{1,2}\.\d)/))) x.ac=+m[2];
+  if((m=t.match(/アミノ酸度?[ 　:：]*(\d\.\d)/))) x.am=+m[1];
+  if((m=t.match(/(?:アルコール(?:分|度数)?|度数)[ 　:：]*(\d{1,2}(?:\.\d)?)(?![\d.]*年)/))&&+m[1]>=5&&+m[1]<=22) x.alc=+m[1];
+  else { const re=/(^|[^\d.\-−〜~度])(\d{1,2}(?:\.\d)?)(度(?![数台以前後近])|%)/g; const sm=(t.match(/酒質[^／]*/)||[''])[0];
+    while((m=re.exec(t))){ const v=+m[2]; if(v>=7&&v<=22&&(m[3]!=='%'||sm.includes(m[2]+'%'))){ x.alc=v; break; } } }
+  let y=seg(t,'酵母'), ko=seg(t,'麹'), sh=seg(t,'酒母'), ri=seg(t,'米');
+  if(ko&&!/白麹|黒麹|蓋|箱|時間|倍/.test(ko)) ko=''; if(/^(2種類|未公開|非公開)$/.test(y)) y='';
+  if(!sh&&(m=n0.match(/生酛|生もと|山廃|水酛|菩提酛|菩提もと/))) sh=m[0];
+  if(ri){ if((m=ri.replace(/\s*100%.*/,'').match(/(^|\D)(\d{2})%/))) x.pol=m[2]+'%'; ri=ri.replace(/\s*\d{2,3}(\.\d)?%.*/,'').trim(); }
+  const kd=['純米大吟醸','純米吟醸','特別純米','大吟醸','吟醸','本醸造','純米'].find(z=>n0.includes(z))||'';
+  if((m=t.match(/(720ml|1\.8L|500ml) ?[\d,]+円/))) x.price=m[0];
+  let ku=k0.replace(/（.*/,''); if(ku.length>14) ku=ku.split(/[／・]/)[0];
+  Object.assign(x,{ n:n0.replace(/（[^）]*(BY|年|新酒|再販|弾)[^）]*）/g,'').trim(), n0, kura:ku, pref:String(pf).slice(0,4).replace('—',''), kind:kd, yeast:y, koji:ko, shubo:sh, rice:ri, memo:t, d:dt, u, src:'' });
+  x.w=tags(n0+' '+t,x); return x;
+}
+function build(j){
+  const H=j.head, ix={}; H.forEach((h,i)=>ix[h]=i); const dup=[], L=[];
+  j.items.forEach(r=>{ const g=h=>String(r[ix[h]]||'').trim(); const x={ id:g('ID'), k:g('区分'), n:g('銘柄'), kura:g('蔵'), pref:g('県'), kind:g('種類'), yeast:g('酵母'), koji:g('麹'), shubo:g('酒母'), rice:g('原料米'), pol:g('精米歩合'), price:g('価格'), taste:g('味わい'), src:g('出典'), u:g('出典URL'), pic:g('写真'), d:g('登録日'), ask:g('条件ID'), keep:g('記録'), alct:g('度数の表示'), smvt:g('日本酒度の表示') };
+    [['alc','アルコール'],['smv','日本酒度'],['ac','酸度'],['am','アミノ酸度']].forEach(([k,h])=>{ const v=fl(g(h)); if(v!==undefined) x[k]=v; });
+    x.own=x.k==='麒麟山'; x.net=x.k==='ネット'; x.pick=x.k==='注目';
+    try{ const s=JSON.parse(g('工程')||'null'); if(Array.isArray(s)) x.steps=s; }catch(e){}
+    const w=g('酒質'); x.w=w?w.split('、').map(t=>WD.indexOf(t)).filter(i=>i>=0):tags(x.n+' '+x.taste+' '+(x.steps||[]).map(s=>s.join('')).join(' ').replace('乳酸無添加',''),x);
+    if(g('重なる名前')) dup.push(g('重なる名前')); L.push(x); });
+  j.watch.forEach((r,i)=>{ const x=parseWatch(r,i); if(x&&!dup.some(t=>x.n0.includes(t))) L.push(x); });
+  L.forEach(x=>{ x.sn=N(x.n+(x.own?'きりんざん でんから ちょうから':'')); x.sk=N(x.kura+x.pref+(x.own?'きりんざん':'')); x.so=N([x.yeast,x.koji,x.shubo,x.rice,x.kind].join(' ')); });
+  SK.A=L; SK.asks=j.asks||[]; SK.plans=j.plans||[]; SK.owner=!!j.owner; SK.at=Date.now();
+  if(!by(SK.sel)) SK.sel=(L.find(x=>x.pick)||L[0]||{}).id||''; if(!by(SK.base)) SK.base=(L.find(x=>x.own)||{}).id||''; SK.cmp=SK.cmp.filter(by);
+}
+async function load(force){
+  if(SK.busy||(!force&&SK.at&&Date.now()-SK.at<3600000)) return; SK.busy=true; SK.err='';
+  try{ build(await api({action:'sake_get'})); }catch(e){ SK.err=String(e.message||e); }
+  SK.busy=false; redraw();
+  if(!Object.keys(SK.ph).length){ try{ SK.ph=(await api({action:'sake_photo'})).photos||{}; redraw(); }catch(e){} }
+}
+let ME=null; const here=()=>app.dataset.mfg==='sake1223';
+function redraw(){ if(!here()) return; const ae=document.activeElement; if(ae&&app.contains(ae)&&ae.matches('input[type=text],input[type=search],textarea')){ parts(); return; } if(ME) ME(); }
+
+/* ---------- 計算 ---------- */
+const rank=(o,keys,ok)=>keys.length?SK.P.filter(x=>x!==o&&ok(x)&&keys.every(k=>has(x,k))).map(x=>({x,z:keys.reduce((a,k)=>a+Math.abs(x[k]-o[k])/SC[k],0)})).sort((a,b)=>a.z-b.z):[];
+const gap=(from,to,keys)=>(keys.map(k=>[k,Math.round((to[k]-from[k])*10)/10]).filter(q=>q[1]!==0).map(q=>NM[q[0]]+' '+d(q[1])).join('、')||'同じ数値')+(keys.length<3?'（'+keys.map(k=>NM[k]).join('・')+'だけの比較）':'');
+const used=()=>N4.filter(k=>SK.u[k]);
+const kindOk=x=>{const t=x.kind||'';return !SK.kd||(SK.kd==='普通酒・本醸造'?/普通|本醸造|アル添/.test(t):SK.kd==='純米'?/^(特別)?純米(酒)?$/.test(t):SK.kd===KD[2]?/純米(大)?吟醸/.test(t):/^(大)?吟醸/.test(t));};
+function match(ok,L){ const uk=used(), c=uk.length+SK.w.length; if(!c) return [];
+  return (L||SK.P).filter(x=>ok(x)&&kindOk(x)).map(x=>{ let z=0; uk.forEach(k=>{ if(has(x,k)) z+=Math.max(0,1-Math.abs(x[k]-SK.aim[k])/RG[k]); }); const hw=SK.w.filter(i=>x.w.includes(i)); return {x,hw,z:(z+hw.length)/c}; }).filter(r=>r.z>0).sort((p,q)=>q.z-p.z); }
+const yk=y=>{const t=y.normalize('NFKC');const m=[[/1801/,'1801号'],[/1401|金沢/,'1401号（金沢）'],[/1001/,'1001号'],[/901/,'901号'],[/701/,'701号'],[/601/,'601号'],[/No\.?77|77号/,'77号'],[/No\.?12/,'秋田No.12'],[/(^|\D)6号/,'6号'],[/(^|\D)7号/,'7号'],[/(^|\D)9号/,'9号'],[/自社|自家|蔵/,'自社・蔵付き']].find(q=>q[0].test(t));return m?m[1]:t;};
+const count=(L,k,fn)=>{const m={};L.forEach(x=>{if(x[k]){const z=fn?fn(x[k]):x[k];m[z]=(m[z]||0)+1;}});return Object.keys(m).sort((p,q)=>m[q]-m[p]).map(z=>[z,m[z]]);};
+function setAim(o){ Object.keys(o).forEach(k=>{ SK.aim[k]=o[k]; SK.u[k]=1; SK.r[k]=raw(k,o[k]); }); SK.rl=8; }
+const condText=()=>used().map(k=>NM[k]+' '+raw(k,SK.aim[k])+(k==='alc'?'%':'')).concat(SK.w.map(i=>WD[i])).concat(SK.kd?[SK.kd]:[]).join('、');
+
+/* ---------- 部品 ---------- */
+const tg=(a,v,t,on,x)=>`<button type="button" class="sk-c${on?' on':''}" data-${a}="${esc(v)}" aria-pressed="${!!on}"${x||''}>${esc(t)}</button>`;
+const nums=x=>`<div class="sk-n4">${N4.map(k=>`<div><span>${NM[k]}</span><b>${esc(val(x,k))}</b></div>`).join('')}</div>`;
+const ownBox=(o,keys,lead)=>{ const r=rank(o,keys,x=>x.own)[0]; return r?`<button type="button" class="sk-own" data-open="${esc(r.x.id)}">${pic(r.x,'p')}<span><small>うちで一番近いお酒</small><b>${esc(r.x.n)}</b>${esc(three(r.x))}<br>${lead}<b class="i">${esc(gap(r.x,o,keys))}</b></span></button>`:''; };
+function simTable(c,n){
+  const use=N3.filter(k=>SK.on[k]&&has(c,k)), miss=N3.filter(k=>SK.on[k]&&!has(c,k)).map(k=>NM[k]); const L=rank(c,use,()=>true).slice(0,n);
+  const cell=(x,k)=>`<td>${esc(val(x,k))}<small>${has(c,k)&&has(x,k)?d(x[k]-c[k]):''}</small></td>`;
+  return `<h3>似た数値のお酒</h3><div class="sk-cs">${N3.map(k=>tg('on',k,NM[k],SK.on[k])).join('')}</div><p class="sk-s">${!use.length?'比べられる数値がありません':(miss.length?miss.join('・')+'が分からないため、'+use.map(k=>NM[k]).join('・')+'だけで比べています。':'')+'小さい数字は、このお酒との差'}</p>`
+   +(L.length?`<table class="sk-t"><thead><tr><th>銘柄・蔵</th><th>Alc</th><th>日本酒度</th><th>酸度</th></tr></thead><tbody>${L.map(({x})=>`<tr><th><button type="button" class="lk" data-open="${esc(x.id)}">${esc(x.n)}</button><small>${esc(x.kura)}</small></th>${N3.map(k=>cell(x,k)).join('')}</tr>`).join('')}</tbody></table>`:'');
+}
+const acts=x=>`<div class="sk-act"><button type="button" class="b" data-aim="${esc(x.id)}">ねらいにする</button><button type="button" class="b" data-cmp="${esc(x.id)}">${x.own?(SK.base===x.id?'うちの基準にしています':'うちの基準にする'):SK.cmp.includes(x.id)?'くらべるから外す':'くらべるに入れる'}</button></div>`;
+const hk3=x=>N3.filter(k=>has(x,k));
+
+/* ---------- ① さがす ---------- */
+const FL=[['注目',x=>x.pick],['麒麟山',x=>x.own],['すべて',()=>true],['低アル',x=>x.alc<=14],['酸が高い',x=>x.ac>=2],['白麹',x=>/白麹/.test(x.koji||'')],['生酛・山廃・水酛',x=>!!x.shubo]];
+const words=()=>SK.q.split(/[\s　]+/).map(N).filter(Boolean);
+function findList(){
+  const w=words(), hit=x=>w.every(t=>SK.mode===1?x.sn.includes(t):SK.mode===2?x.sk.includes(t):(x.sn+'|'+x.sk+'|'+x.so).includes(t));
+  const L=SK.P.filter(x=>FL[SK.f][1](x)&&(!w.length||hit(x))), cm={};
+  if(w.length&&SK.mode!==1) SK.P.forEach(x=>{ if(w.every(t=>x.sk.includes(t))) cm[x.kura]=(cm[x.kura]||0)+1; });
+  const co=Object.keys(cm).sort((a,b)=>cm[b]-cm[a]).slice(0,8), v=t=>t?esc(t):'—';
+  return (co.length?`<div class="sk-cs"><b class="sk-s">会社</b>${co.map(k=>`<button type="button" class="b sm" data-co="${esc(k)}">${esc(k)}　${cm[k]}本</button>`).join('')}</div>`:'')
+   +`<div class="sk-cs">${FL.map((x,i)=>tg('f',i,x[0],SK.f===i)).join('')}<span class="sk-ct">${L.length}本</span></div>`
+   +(L.length?`<div class="sk-list"><div class="hd"><span>銘柄・蔵</span><span>種類</span><span>酵母</span><span>麹</span><span>酒母</span><span>原料米</span><span>精米</span><span class="r">Alc</span><span class="r">日本酒度</span><span class="r">酸度</span></div>${L.slice(0,SK.lim).map(x=>`<button type="button" class="rw${x.id===SK.sel?' sel':''}" data-sel="${esc(x.id)}">${pic(x,'p')}<span class="nm"><b>${esc(x.n)}</b><small>${esc(x.kura)}${x.pref?'・'+esc(x.pref):''}</small></span><span data-l="種類">${v(x.kind)}</span><span data-l="酵母">${v(x.yeast)}</span><span data-l="麹">${v(x.koji)}</span><span data-l="酒母">${v(x.shubo)}</span><span data-l="米">${v(x.rice)}</span><span data-l="精米">${v(x.pol)}</span><span class="r" data-l="度数">${esc(val(x,'alc').replace('%',''))}</span><span class="r" data-l="日本酒度">${esc(val(x,'smv'))}</span><span class="r" data-l="酸度">${esc(val(x,'ac'))}</span></button>`).join('')}</div>`:'<div class="card">見つかりませんでした。短い言葉にするか、「すべて」に切り替えてください。</div>')
+   +(L.length>SK.lim?`<button type="button" class="b w" data-more>もっと見る（あと${L.length-SK.lim}本）</button>`:'');
+}
+const side=()=>{ const c=by(SK.sel); if(!c) return ''; return `<div class="sk-hd">${pic(c,'p')}<div><h2>${esc(c.n)}</h2><div>${esc(c.kura)}${c.pref?'（'+esc(c.pref)+'）':''}${c.kind?'・'+esc(c.kind):''}</div><p>${esc(c.taste||'')}</p><button type="button" class="b g" data-open="${esc(c.id)}">詳しい情報を開く</button></div></div>${nums(c)}${acts(c)}${c.own?'':ownBox(c,hk3(c),'このお酒までの差：')}${simTable(c,5)}`; };
+const PH=['商品名・会社名・酵母・米でさがす','商品名でさがす（例：ながれぼし）','会社名・県名でさがす（例：麒麟山、新潟）'];
+const findHTML=()=>`<div class="sk-2 f"><div><div class="card sk-sr"><div class="sk-cs">${['すべて','商品','会社'].map((t,i)=>tg('mode',i,t,SK.mode===i)).join('')}</div><input type="search" id="skQ" aria-label="さがす" placeholder="${PH[SK.mode]}" value="${esc(SK.q)}"></div><div id="skList">${findList()}</div></div><div id="skSide" class="sk-side">${side()}</div></div>`;
+
+/* ---------- ② 酒質からさがす ---------- */
+const X0=-30,X1=16,px=v=>(v-X0)/(X1-X0)*100,Y0=Math.log(.8),Y1=Math.log(5.2),py=v=>100-(Math.log(v)-Y0)/(Y1-Y0)*100,pc=v=>v.toFixed(2)+'%';
+function mapHTML(){
+  const pts=SK.P.filter(x=>has(x,'smv')&&has(x,'ac')), L=pts.filter(x=>x.smv>=X0&&x.smv<=X1&&x.ac>=.8&&x.ac<=5.2).sort((a,b)=>(a.own?1:0)-(b.own?1:0));
+  return `<div class="sk-map"><div class="in" id="skMap">${[-25,-20,-15,-10,-5,0,5,10,15].map(v=>`<i class="gx" style="left:${pc(px(v))}"><s>${f(v)}</s></i>`).join('')}${[1,1.5,2,3,4,5].map(v=>`<i class="gy" style="top:${pc(py(v))}"><s>${v}</s></i>`).join('')}${L.map(x=>{const far=SK.u.alc&&(!has(x,'alc')||Math.abs(x.alc-SK.aim.alc)>1.5);return `<u class="${x.own?'o':far?'y':''}" style="left:${pc(px(x.smv))};top:${pc(py(x.ac))}" data-pt="${esc(x.id)}" title="${esc(x.n+'（'+x.kura+'）'+three(x))}"></u>`;}).join('')}${SK.u.smv||SK.u.ac?`<em style="left:${pc(Math.max(0,Math.min(100,px(SK.aim.smv))))};top:${pc(Math.max(0,Math.min(100,py(SK.aim.ac))))}"></em>`:''}</div></div><div class="sk-ax"><b>← 甘口</b><span>横：日本酒度　縦：酸度（上ほど高い）</span><b>辛口 →</b></div><p class="sk-s" id="skHov">点を押すと、そのお酒の数値がねらいになります。${pts.length>L.length?'図の外に'+(pts.length-L.length)+'本':''}</p>`;
+}
+const sld=k=>`<div class="sk-sl${SK.u[k]?'':' off'}" data-k="${k}"><label for="skN${k}">${NM[k]}</label><input type="range" aria-label="${NM[k]}のつまみ" min="${SLD[k][0]}" max="${SLD[k][1]}" step="${SLD[k][2]}" value="${SK.aim[k]}"><input type="text" id="skN${k}" placeholder="—" value="${esc(SK.r[k]||'')}" autocomplete="off"><button type="button" class="sk-c${SK.u[k]?'':' on'}" data-no="${k}" aria-pressed="${!SK.u[k]}">問わない</button></div>`;
+const vtx=x=>N4.filter(k=>has(x,k)||SK.u[k]).map(k=>SN[k]+' '+(has(x,k)?val(x,k)+(SK.u[k]?'（'+d(x[k]-SK.aim[k])+'）':''):'記載なし')).join('　');
+const resRow=({x,hw,z},net)=>`<div class="sk-r${x.own?' o':''}${net?' net':''}"><div class="pt"><small>合い具合</small><b>${Math.round(z*100)}%</b></div>${net?'':pic(x,'p')}<div class="tx"><button type="button" class="lk" data-open="${esc(x.id)}">${esc(x.n)}</button><small>${esc([x.kura,x.pref,x.kind,x.yeast?'酵母 '+x.yeast:'',x.koji?'麹 '+x.koji:''].filter(Boolean).join('・'))}</small><b>${esc(vtx(x))}</b>${hw.length?`<small class="g">合う酒質：${hw.map(i=>WD[i]).join('、')}</small>`:''}${net?`<small>${esc(x.taste)}</small>${url(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">もとのページ${x.src?'（'+esc(x.src)+'）':''}</a>`:''}`:''}</div><div class="bt">${net?`<button type="button" class="b ${x.keep?'k':'g'}" data-keep="${esc(x.id)}">${x.keep?'記録に入れました':'記録に入れる'}</button>`:''}<button type="button" class="b" data-cmp="${esc(x.id)}">${x.own?(SK.base===x.id?'基準にした':'うちの基準に'):SK.cmp.includes(x.id)?'外す':'くらべる'}</button></div></div>`;
+function queries(){
+  const u=SK.u,a=SK.aim,t12=match(x=>!x.own).slice(0,12).map(r=>r.x), kq={'純米':'純米',[KD[2]]:'純米吟醸',[KD[3]]:'大吟醸',[KD[4]]:'本醸造'}[SK.kd]||'';
+  const SW=['軽い','旨味','キレ','甘口','辛口',(u.smv&&a.smv<0)||SK.w.includes(3)?'甘酸っぱい':'酸味','フルーティー','香り控えめ','微発泡','にごり','生酒','熟成','燗酒'], al=u.alc?a.alc+'度':'';
+  const jn=l=>['日本酒',kq,...l].filter(Boolean).join(' '), Q=[], ty=(count(t12,'yeast',yk).find(z=>!/自社/.test(z[0]))||[])[0], tk=t12.some(x=>/白麹/.test(x.koji||''))?'白麹':'', ts=(count(t12,'shubo')[0]||[])[0];
+  if(SK.w.length||al) Q.push(['味の言葉で',jn([u.alc&&a.alc<=14?'低アルコール':'',al,...SK.w.filter(i=>!(i===3&&SK.w.includes(5))).map(i=>SW[i])])]);
+  if(u.smv||u.ac||u.am) Q.push(['数値で',jn([u.smv?'日本酒度'+(a.smv>0?'+':'')+a.smv:'',u.ac?'酸度'+a.ac.toFixed(1):'',u.am?'アミノ酸度'+a.am.toFixed(1):'',al])]);
+  if(ty) Q.push(['似た酒の酵母で',jn([/酵母/.test(ty)?ty:ty+'酵母',al])]);
+  if(tk||ts) Q.push(['似た酒の造りで',jn([tk||ts,al])]);
+  return Q;
+}
+function resHTML(){
+  const uk=used(), c=uk.length+SK.w.length, t12=match(x=>!x.own).slice(0,12).map(r=>r.x);
+  let h=`<div class="sk-cs"><h2>似たお酒</h2>${tg('net','','記録から',!SK.net)}${tg('net','1','ネットから',SK.net)}</div>`;
+  if(!c) return h+'<div class="card">成分値か酒質を、ひとつ以上入れてください。</div>';
+  if(!SK.net){
+    const L=SK.own2===0?match(x=>!x.own):SK.own2===1?match(()=>true):match(x=>x.own);
+    h+=`<div class="sk-cs">${['他社','麒麟山も','麒麟山だけ'].map((t,i)=>tg('own',i,t,SK.own2===i)).join('')}<span class="sk-s fx">入れた${c}項目との合い具合が高い順。記載のない項目は0点で数えています</span></div>`
+     +(L.length?`<div class="sk-rs">${L.slice(0,SK.rl).map(r=>resRow(r)).join('')}</div>`:'<div class="card">合うお酒が見つかりませんでした。</div>')+(L.length>SK.rl?'<button type="button" class="b w" data-rmore>もっと見る</button>':'')
+     +(uk.length?ownBox(SK.aim,uk,'ねらいまでの差：'):'');
+  } else {
+    const E=encodeURIComponent, cd=condText(), wait=SK.asks.filter(a=>a.st==='待ち'), L=match(()=>true,SK.A.filter(x=>x.net)), last=SK.asks.filter(a=>a.st==='済').slice(-3).reverse();
+    h+=`<section class="card"><h3>今すぐ、自分で見る</h3><p class="sk-s">条件から、検索の言葉を自動で作ります。押すと新しい画面で開きます</p>${queries().map(q=>`<div class="sk-q"><div><small>${q[0]}</small><b>${esc(q[1])}</b></div><div class="sk-cs"><a class="b sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${E(q[1])}">Google</a><a class="b sm" target="_blank" rel="noopener" href="https://search.rakuten.co.jp/search/mall/${E(q[1])}/">楽天</a><a class="b sm" target="_blank" rel="noopener" href="https://shopping.yahoo.co.jp/search?p=${E(q[1])}">Yahoo!買物</a></div></div>`).join('')}</section>
+     <section class="card"><h3>くわしく調べて、記録に足す</h3><p>条件：<b>${esc(cd)}</b></p><button type="button" class="b g w" data-ask ${wait.some(a=>a.t===cd)?'disabled':''}>${wait.some(a=>a.t===cd)?'頼みました':'次の朝の調査で調べてもらう'}</button><p class="sk-s">毎朝6:20ごろの「流行りの日本酒」の調査といっしょに、酒販店や蔵元のページから数値・酵母・麹を読み取り、下に並べます</p>
+     ${wait.length?`<div class="sk-w"><b>次の朝に調べる条件</b>${wait.map(a=>`<div><span>${esc(a.t)}<small>${esc(a.by)}　${esc(a.at.slice(5))}</small></span><button type="button" class="b sm" data-unask="${esc(a.id)}">やめる</button></div>`).join('')}</div>`:''}${last.length?`<p class="sk-s">調べ終わった条件：${last.map(a=>esc(a.t)+'（'+esc(String(a.done).slice(5))+'・'+esc(a.n||'0')+'本）').join('／')}</p>`:''}</section>
+     <h3>ネットで見つかったお酒</h3>${L.length?`<div class="sk-rs">${L.slice(0,SK.rl+4).map(r=>resRow(r,true)).join('')}</div>`:'<div class="card">この条件に合うものは、まだありません。</div>'}`;
+  }
+  const V=(k,fn)=>count(t12,k,fn).map(z=>esc(z[0])+(k==='yeast'&&INH.includes(z[0])?'<b class="g">【うちにもある】</b>':'')+(z[1]>1?' '+z[1]+'本':'')).join('、')||'記録なし';
+  h+=`<section class="card"><h3>似たお酒の造り</h3><p class="sk-s">似た他社${t12.length}本の記録から。酵母が分かるのは${t12.filter(x=>x.yeast).length}本</p><dl class="sk-dl"><dt>酵母</dt><dd>${V('yeast',yk)}</dd><dt>麹</dt><dd>${V('koji')}</dd><dt>酒母</dt><dd>${V('shubo')}</dd><dt>米</dt><dd>${V('rice')}</dd></dl></section><button type="button" class="b g w big" data-plan>このねらいで企画をつくる ›</button>`;
+  return h;
+}
+const aimHTML=()=>`<div class="sk-2"><div><section class="card"><h2>つくりたいお酒を入れる</h2><div class="sk-say"><input type="text" id="skSay" aria-label="言葉で入れる" value="${esc(SK.say)}" placeholder="例：13度で甘酸っぱい、軽い生酒"><button type="button" class="b g" data-read>言葉から入れる</button></div>${SK.got?`<p class="sk-got">${esc(SK.got)}</p>`:''}<h3>成分値</h3>${N4.map(sld).join('')}<h3>酒質（いくつでも）</h3><div class="sk-cs">${WD.map((t,i)=>tg('w',i,t,SK.w.includes(i))).join('')}</div><h3>種類</h3><div class="sk-cs">${KD.map(t=>tg('kd',t,t||'問わない',SK.kd===t)).join('')}</div></section><section class="card"><h2>酒質の地図</h2><div class="sk-lg"><span><u class="o"></u>麒麟山</span><span><u></u>他社</span><span><u class="y"></u>他社（度数が1.5度以上ちがう）</span><span><em></em>ねらい</span></div><div id="skMp">${mapHTML()}</div></section></div><div id="skRes">${resHTML()}</div></div>`;
+function readSay(){
+  let t=SK.say.normalize('NFKC').replace(/[−–▲]/g,'-').replace(/マイナス/g,'-').replace(/プラス/g,'+'); const o={};
+  const g=(re,k)=>{const m=t.match(re); if(m){ const v=+m[1]; if(v>=LM[k][0]&&v<=LM[k][1]) o[k]=v; t=t.replace(m[0],' '); }};
+  g(/アミノ酸度?\s*[はがを:]?\s*(\d+(?:\.\d+)?)/,'am'); g(/日本酒度\s*[はがを:]?\s*([+-]?\d+(?:\.\d+)?)/,'smv'); g(/酸度?\s*[はがを:]?\s*(\d+(?:\.\d+)?)/,'ac'); g(/(?:アルコール(?:分|度数)?|度数|alc)\s*[はがを:]?\s*(\d+(?:\.\d+)?)/i,'alc'); if(!('alc' in o)) g(/(\d+(?:\.\d+)?)\s*(?:度|%)/,'alc');
+  if(!('alc' in o)&&/低アル/.test(t)) o.alc=13;
+  const w=[]; SAY.forEach((p,i)=>{ if(p.test(t)) w.push(i); });
+  const n=Object.keys(o).map(k=>NM[k]+' '+raw(k,o[k])).concat(w.map(i=>WD[i]));
+  if(!n.length){ SK.got='読み取れる数値や酒質の言葉がありませんでした。下で選んでください。'; return; }
+  SK.u={}; SK.r={}; SK.w=w; setAim(o); SK.got='読み取ったもの：'+n.join('、');
+}
+
+/* ---------- ③ くらべて企画 ---------- */
+function sumText(){
+  const b=by(SK.base), uk=used(), R=SK.cmp.map(by), nr=uk.length?match(x=>!x.own).filter(r=>uk.every(k=>has(r.x,k)&&Math.abs(r.x[k]-SK.aim[k])<=NEAR[k])).length:0, F=SK.form, bk=b?uk.filter(k=>has(b,k)):[];
+  return ['【企画】'+(F.name||'（仮の名前）'),'【ねらい】'+(uk.map(k=>NM[k]+' '+raw(k,SK.aim[k])+(k==='alc'?'%':'')).join('／')||'（数値はまだ）'),'【酒質】'+(SK.w.map(i=>WD[i]).join('、')||'（まだ）')+(SK.kd?'／'+SK.kd:''),'【だれに】'+(F.who||'（まだ）'),'【うちの基準】'+(b?b.n+(bk.length?'。ここから '+gap(b,SK.aim,bk):''):'（まだ）'),'【参考】'+(R.map(x=>x.n+'（'+x.kura+'）'+(x.yeast?' 酵母 '+x.yeast:'')+(x.koji?'・'+x.koji:'')+(x.shubo?'・'+x.shubo:'')).join('、')||'（まだ）'),'【近い他社の酒】'+(uk.length?(nr?nr+'本':'記録の中にはなし'):'（数値はまだ）'),'【試すこと】'+(F.tryit||'（まだ）')].join('\n');
+}
+function planHTML(){
+  const b=by(SK.base), R=SK.cmp.map(by), C=[b,...R].filter(Boolean), uk=SK.u;
+  const row=(t,a,g)=>`<tr><th>${t}</th><td class="aim">${a||'これから'}</td>${C.map(x=>`<td>${g(x)||'<i>記載なし</i>'}</td>`).join('')}</tr>`;
+  return `<div class="sk-x"><table class="sk-pt" style="min-width:${190+C.length*170+90}px"><thead><tr><th>くらべる</th><th class="aim"><b>ねらい</b><small>つくりたいお酒</small><button type="button" class="b sm" data-tab="1">数値を変える</button></th>${C.map((x,i)=>`<th class="${i?'':'o'}"><div class="h">${pic(x,'p')}<span><small>${i?'参考':'うちの基準'}</small><b>${esc(x.n)}</b><small>${esc(i?x.kura:three(x))}</small></span></div><button type="button" class="b sm" ${i?`data-cmp="${esc(x.id)}"`:'data-base'}>${i?'外す':'別のお酒にする'}</button></th>`).join('')}</tr></thead><tbody>
+   ${N4.map(k=>row(NM[k],uk[k]?raw(k,SK.aim[k])+(k==='alc'?'%':''):'問わない',x=>has(x,k)?esc(val(x,k))+(uk[k]?`<small>${d(x[k]-SK.aim[k])}</small>`:''):'')).join('')}${row('酒質',SK.w.map(i=>WD[i]).join('、'),x=>x.w.map(i=>WD[i]).join('、'))}${[['酵母','yeast'],['麹','koji'],['酒母','shubo']].map(q=>row(q[0],'',x=>esc(x[q[1]]||''))).join('')}${row('米・精米','',x=>esc([x.rice,x.pol].filter(Boolean).join(' ')))}${row('価格','',x=>esc(x.price||''))}${row('味わい','',x=>esc(x.taste||''))}</tbody></table></div><p class="sk-s">小さい数字は、ねらいとの差。参考にするお酒は3本まで（①②の「くらべる」で足せます）</p>
+   <div class="sk-2"><section class="card"><h2>企画</h2><label>仮の名前<input type="text" data-fm="name" value="${esc(SK.form.name)}" placeholder="例：夏の食中酒 試作A"></label><label>だれに・どんな場面で<input type="text" data-fm="who" value="${esc(SK.form.who)}" placeholder="例：若い人が、食事の1杯目に"></label><label>造りで試すこと（酵母・麹・酒母・米・仕込みの大きさ）<textarea rows="4" data-fm="tryit" placeholder="例：酸を出すために、麹の一部を白麹にする">${esc(SK.form.tryit)}</textarea></label></section>
+   <section class="card"><h2>まとめ（自動で文になります）</h2><div class="sk-sum" id="skSum">${esc(sumText())}</div><div class="sk-act"><button type="button" class="b" data-copy>文をコピー</button>${SK.owner?`<button type="button" class="b g" data-save>${SK.form.id?'上書きして保存する':'企画を保存する'}</button>`:''}</div>${SK.owner?'':'<p class="sk-s">企画の保存は、担当の人だけができます。残したいときは「文をコピー」を使ってください。</p>'}</section></div>
+   ${SK.owner?`<section class="card"><div class="sk-cs"><h2>保存した企画</h2>${SK.form.id?'<button type="button" class="b sm" data-new>新しい企画にする</button>':''}</div>${SK.plans.length?SK.plans.slice().reverse().map(p=>`<div class="sk-pl${p.id===SK.form.id?' on':''}"><span><b>${esc(p.name||'（仮の名前なし）')}</b><small>${esc((p.upd||p.at).slice(5))}</small></span><button type="button" class="b sm" data-pl="${esc(p.id)}">開く</button><button type="button" class="b sm" data-pd="${esc(p.id)}">消す</button></div>`).join(''):'<p class="sk-s">まだありません。</p>'}<p class="sk-s">この一覧は、あなたのIDでログインしたときだけ出ます。</p></section>`:''}`;
+}
+
+/* ---------- 詳しい情報 ---------- */
+function fullHTML(c){
+  const NA='記載なし', sp=c.steps||[[[c.rice,c.pol].filter(Boolean).join(' ')||NA,''],[c.koji||NA,''],[c.shubo||NA,''],[NA,''],[NA,'']], g=i=>sp[i]||[NA,''];
+  const five=[['原料米',g(0)],['麹',g(1)],['酒母',c.shubo&&g(2)[0]===NA?[c.shubo,'']:g(2)],['酵母',[c.yeast||NA,'']],['醪',g(3)],['上槽後',g(4)]];
+  return `<div class="sk-3"><div class="card ph">${pic(c,'big')}</div><div><h2 class="xl">${esc(c.n)}</h2><div>${esc(c.kura)}${c.pref?'（'+esc(c.pref)+'）':''}${c.kind?'・'+esc(c.kind):''}</div><div class="sk-s">${esc(c.price||'価格は記載なし')}</div>${nums(c)}<table class="sk-st">${five.map(([a,b])=>`<tr><th>${a}</th><td class="${b[0]===NA?'na':''}"><b>${esc(b[0])}</b>${b[1]?`<small>${esc(b[1])}</small>`:''}</td></tr>`).join('')}</table><section class="card"><h3>${c.memo?'毎朝の調査の記録（'+esc(c.d)+'）':'味わい'}</h3><p>${esc(c.memo||c.taste||NA)}</p>${c.w.length?`<p class="sk-s">酒質：${c.w.map(i=>WD[i]).join('、')}（紹介文の言葉から）</p>`:''}</section><p class="sk-s">出典：${esc(c.src||'')}${url(c.u)?` <a href="${esc(c.u)}" target="_blank" rel="noopener">もとのページ</a>`:''}</p></div><div>${acts(c)}${c.net?`<button type="button" class="b w ${c.keep?'k':'g'}" data-keep="${esc(c.id)}">${c.keep?'記録に入れました':'記録に入れる'}</button>`:''}${c.own?'':ownBox(c,hk3(c),'このお酒までの差：')}${simTable(c,8)}</div></div>`;
+}
+
+/* ---------- 画面 ---------- */
+function frame(t){ head(t,''); app.dataset.mfg='sake1223'; document.body.classList.add('sk-wide'); SK.P=SK.A.filter(x=>!x.net||x.keep); }
+const wait=()=>SK.err?`<div class="card"><p>${esc(SK.err)}</p><button type="button" class="b" data-reload>もう一度読み込む</button></div>`:!SK.A.length?'<div class="card" style="color:var(--sub)">読み込んでいます…</div>':'';
+window.skScreen=function skScreen(){
+  ME=window.skScreen===skScreen?skScreen:ME; frame('注目のお酒');
+  const w=wait(); app.innerHTML=`<div class="sk"><div class="sk-tabs">${['① さがす','② 酒質からさがす','③ くらべて企画（'+SK.cmp.length+'）'].map((t,i)=>`<button type="button" class="${SK.tab===i?'on':''}" data-tab="${i}">${t}</button>`).join('')}</div>${w||[findHTML,aimHTML,planHTML][SK.tab]()}</div>`;
+  if(!SK.at||Date.now()-SK.at>3600000) load();
+};
+function skFull(id){ const fn=function(){ ME=fn; frame('注目のお酒'); const c=by(id); app.innerHTML=`<div class="sk">${c?fullHTML(c):wait()||'<div class="card">見つかりませんでした。</div>'}</div>`; }; return fn; }
+function parts(){ const s=(i,h)=>{const e=$q('#'+i); if(e) e.innerHTML=h();}; SK.P=SK.A.filter(x=>!x.net||x.keep); s('skList',findList); s('skSide',side); s('skRes',resHTML); s('skMp',mapHTML); const m=$q('#skSum'); if(m) m.textContent=sumText(); }
+const toast=(t,ng)=>{ try{ if(typeof rcToast==='function'){ rcToast(t,!!ng,ng?6000:2500); return; } }catch(e){} };
+async function act(b,ok){ try{ const j=await api(b); if(j.asks) SK.asks=j.asks; if(j.plans) SK.plans=j.plans; if(ok) toast(ok); return j; }catch(e){ toast(String(e.message||e),true); return null; } }
+const again=()=>{ const y=window.scrollY; ME&&ME(); window.scrollTo(0,y); };
+
+app.addEventListener('click',async e=>{
+  if(!here()) return; const b=e.target.closest('[data-tab],[data-mode],[data-f],[data-co],[data-more],[data-sel],[data-open],[data-on],[data-aim],[data-cmp],[data-read],[data-no],[data-w],[data-kd],[data-net],[data-own],[data-rmore],[data-ask],[data-unask],[data-keep],[data-plan],[data-base],[data-copy],[data-save],[data-new],[data-pl],[data-pd],[data-reload],[data-pt],#skMap');
+  if(!b||b.disabled) return; const D=b.dataset;
+  if('tab' in D){ SK.tab=+D.tab; ME(); window.scrollTo(0,0); return; }
+  if('mode' in D){ SK.mode=+D.mode; again(); return; }
+  if('f' in D){ SK.f=+D.f; SK.lim=20; parts(); return; }
+  if('co' in D){ SK.q=D.co; SK.mode=2; SK.f=2; SK.lim=20; again(); return; }
+  if('more' in D){ SK.lim+=30; parts(); return; }
+  if('sel' in D){ SK.sel=D.sel; if(matchMedia('(min-width:900px)').matches){ parts(); } else go(skFull(D.sel)); return; }
+  if('open' in D){ SK.sel=D.open; go(skFull(D.open)); return; }
+  if('on' in D){ SK.on[D.on]=!SK.on[D.on]; again(); return; }
+  if('aim' in D){ const c=by(D.aim), o={}; SK.u={}; SK.r={}; N4.forEach(k=>{ if(has(c,k)) o[k]=c[k]; }); SK.w=c.w.slice(); SK.kd=''; setAim(o); SK.got=c.n+' の数値と酒質を入れました'; SK.tab=1; back(); return; }
+  if('cmp' in D){ const c=by(D.cmp); if(c.own) SK.base=c.id; else SK.cmp=SK.cmp.includes(c.id)?SK.cmp.filter(i=>i!==c.id):[...SK.cmp,c.id].slice(-3); again(); return; }
+  if('read' in D){ readSay(); again(); return; }
+  if('no' in D){ const k=D.no; if(SK.u[k]){ delete SK.u[k]; SK.r[k]=''; } else setAim({[k]:SK.aim[k]}); again(); return; }
+  if('w' in D){ const i=+D.w; SK.w=SK.w.includes(i)?SK.w.filter(q=>q!==i):[...SK.w,i].sort((p,q)=>p-q); SK.rl=8; again(); return; }
+  if('kd' in D){ SK.kd=D.kd; SK.rl=8; again(); return; }
+  if('net' in D){ SK.net=!!D.net; SK.rl=8; parts(); return; }
+  if('own' in D){ SK.own2=+D.own; SK.rl=8; parts(); return; }
+  if('rmore' in D){ SK.rl+=10; parts(); return; }
+  if('ask' in D){ b.disabled=true; const j=await act({action:'sake_ask',t:condText(),d:JSON.stringify({aim:Object.fromEntries(used().map(k=>[k,SK.aim[k]])),w:SK.w.map(i=>WD[i]),kind:SK.kd,q:queries().map(q=>q[1])})},'次の朝の調査に頼みました'); if(j) parts(); else b.disabled=false; return; }
+  if('unask' in D){ b.disabled=true; await act({action:'sake_unask',id:D.unask}); parts(); return; }
+  if('keep' in D){ const c=by(D.keep), on=!c.keep; b.disabled=true; const j=await act({action:'sake_keep',id:c.id,on}); if(j) c.keep=on?'○':''; SK.P=SK.A.filter(x=>!x.net||x.keep); again(); return; }
+  if('plan' in D){ const uk=used(), o=(uk.length?rank(SK.aim,uk,x=>x.own):match(x=>x.own))[0]; if(o) SK.base=o.x.id; if(!SK.cmp.length) SK.cmp=match(x=>!x.own).slice(0,3).map(r=>r.x.id); SK.tab=2; ME(); window.scrollTo(0,0); return; }
+  if('base' in D){ const L=SK.P.filter(x=>x.own), i=L.findIndex(x=>x.id===SK.base); SK.base=L[(i+1)%L.length].id; again(); return; }
+  if('copy' in D){ try{ await navigator.clipboard.writeText(sumText()); toast('文をコピーしました'); }catch(x){ toast('コピーできませんでした',true); } return; }
+  if('save' in D){ b.disabled=true; const F=SK.form, j=await act({action:'sake_plan_save',p:{id:F.id,name:F.name,who:F.who,tryit:F.tryit,aim:condText(),sum:sumText(),d:JSON.stringify({aim:SK.aim,u:SK.u,r:SK.r,w:SK.w,kd:SK.kd,base:SK.base,cmp:SK.cmp})}},'企画を保存しました'); if(j){ F.id=j.id; again(); } else b.disabled=false; return; }
+  if('new' in D){ SK.form={id:'',name:'',who:'',tryit:''}; again(); return; }
+  if('pl' in D){ const p=SK.plans.find(x=>x.id===D.pl); let o={}; try{ o=JSON.parse(p.d); }catch(x){} ['aim','u','r','w','kd'].forEach(k=>{ if(o[k]!==undefined) SK[k]=o[k]; }); if(by(o.base)) SK.base=o.base; SK.cmp=(o.cmp||[]).filter(by); const s=t=>{const m=(p.sum||'').match(new RegExp('【'+t+'】([\\s\\S]*?)(\\n【|$)')); return m&&!/^（まだ）$/.test(m[1])?m[1]:'';}; SK.form={id:p.id,name:p.name,who:s('だれに'),tryit:s('試すこと')}; ME(); window.scrollTo(0,0); return; }
+  if('pd' in D){ if(!confirm('この企画を消しますか？')) return; await act({action:'sake_plan_del',id:D.pd}); if(SK.form.id===D.pd) SK.form.id=''; again(); return; }
+  if('reload' in D){ SK.err=''; again(); load(true); return; }
+  if('pt' in D){ const c=by(D.pt), o={}; N4.forEach(k=>{ if(has(c,k)) o[k]=c[k]; }); setAim(o); SK.got=c.n+' の数値をねらいにしました'; again(); return; }
+  if(b.id==='skMap'){ const r=b.getBoundingClientRect(), u=(e.clientX-r.left)/r.width, v=(e.clientY-r.top)/r.height; setAim({smv:Math.round(X0+u*(X1-X0)),ac:Math.min(5,Math.max(.8,Math.round(Math.exp(Y1-v*(Y1-Y0))*10)/10))}); again(); return; }
+});
+function back(){ while(nav.length>1&&nav[nav.length-1]!==skTop) nav.pop(); if(nav[nav.length-1]!==skTop) nav.push(skTop); ME=null; skTop(); window.scrollTo(0,0); hBack.classList.toggle('hide',nav.length<=1); }
+const skTop=function(){ ME=skTop; window.skScreen(); ME=skTop; }; window.skOpen=()=>go(skTop);
+let T=null; const soon=()=>{ clearTimeout(T); T=setTimeout(()=>{ if(here()) parts(); },160); };
+app.addEventListener('input',e=>{ if(!here()) return; const t=e.target;
+  if(t.id==='skQ'){ if(t.value&&!SK.q) SK.f=2; if(!t.value) SK.f=0; SK.q=t.value; SK.lim=20; soon(); }
+  else if(t.id==='skSay') SK.say=t.value;
+  else if(t.dataset.fm){ SK.form[t.dataset.fm]=t.value; const m=$q('#skSum'); if(m) m.textContent=sumText(); }
+  else { const w=t.closest('.sk-sl'); if(!w) return; const k=w.dataset.k, n=$q('input[type=text]',w), r=$q('input[type=range]',w);
+    if(t.type==='range'){ setAim({[k]:+t.value}); n.value=SK.r[k]; } else { SK.r[k]=t.value; const v=fl(t.value), ok=v!==undefined&&v>=LM[k][0]&&v<=LM[k][1]; if(ok){ SK.aim[k]=v; SK.u[k]=1; r.value=v; } else delete SK.u[k]; SK.rl=8; }
+    w.classList.toggle('off',!SK.u[k]); const no=$q('[data-no]',w); no.classList.toggle('on',!SK.u[k]); no.setAttribute('aria-pressed',!SK.u[k]); soon(); } });
+app.addEventListener('keydown',e=>{ if(here()&&e.key==='Enter'&&!e.isComposing&&e.target.id==='skSay'){ readSay(); again(); } });
+app.addEventListener('mouseover',e=>{ if(!here()) return; const p=e.target.closest('[data-pt]'), h=$q('#skHov'); if(p&&h) h.textContent=p.title; });
+{ const h0=head; head=function(){ document.body.classList.remove('sk-wide'); if(app.dataset.mfg==='sake1223') app.dataset.mfg=''; return h0.apply(this,arguments); }; }
+
+const st=document.createElement('style'); st.textContent=`
+.dp-ic .ico svg.sk-ic{width:62%;height:62%}
+@media(min-width:900px){body.sk-wide .wrap,body.sk-wide header .hin{max-width:1560px}}
+.sk{container-type:inline-size;font-size:14px;line-height:1.5;padding-top:10px}
+.sk *{min-width:0}.sk p{margin:4px 0}.sk small{display:block;font-size:12px;color:#5b6270;font-weight:400;line-height:1.4}
+.sk h2{border:0;padding:0;margin:0 0 6px;font-size:16.5px}.sk h2.xl{font-size:23px;line-height:1.3}.sk h3{margin:10px 0 6px;font-size:14.5px;color:var(--navy)}.sk .card h3:first-child{margin-top:0}
+.sk label{display:block;font-weight:700;font-size:13px;margin-bottom:8px}
+.sk input[type=text],.sk input[type=search],.sk textarea{width:100%;font:inherit;font-weight:400;font-size:16px;border:1px solid #cfc8b6;border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink)}
+.sk a{color:var(--navy)}.sk .g{color:#3f5415}
+.sk .b{font:inherit;font-size:14px;font-weight:700;min-height:44px;border:1px solid #cfc8b6;border-radius:10px;background:#fff;color:var(--navy);padding:4px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.sk .b.g{background:#5f7a24;border-color:#5f7a24;color:#fff}.sk .b.k{background:#e9efd6;border-color:#c9d6a4;color:#3f5415}.sk .b.sm{font-size:13px;padding:2px 11px;min-height:40px}.sk .b.w{width:100%;margin:6px 0}.sk .b.big{min-height:52px;font-size:16px}.sk .b:disabled{opacity:.65;cursor:default}
+.sk .lk{border:0;background:none;padding:2px 0;font:inherit;font-weight:700;color:var(--navy);text-align:left;cursor:pointer}
+.sk button:focus-visible,.sk input:focus-visible,.sk textarea:focus-visible,.sk a:focus-visible{outline:3px solid #c98a12;outline-offset:1px}
+.sk-tabs{display:flex;gap:6px;margin-bottom:10px}.sk-tabs button{flex:1;font:inherit;font-size:14px;font-weight:700;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:2px 4px;cursor:pointer;line-height:1.25}.sk-tabs .on{background:var(--navy);color:#fff}
+.sk-cs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.sk-cs h2{margin:0 6px 0 0}.sk-c{font:inherit;font-size:13px;font-weight:700;min-height:40px;border:1px solid #cfc8b6;border-radius:99px;background:#fff;color:var(--ink);padding:0 13px;cursor:pointer}.sk-c.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.sk-ct{margin-left:auto;font-size:13px}.sk-s{font-size:12.5px;color:#4b515d;font-weight:400}.sk-s.fx{flex:1 1 180px}
+.sk-2,.sk-3{display:grid;gap:14px;align-items:start}.sk .p{width:34px;height:70px;object-fit:contain;background:#fff;border-radius:5px;flex:none}
+.sk-sr{padding:10px;margin-bottom:8px}.sk-sr input{border:2px solid var(--navy)!important}
+.sk-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.sk-list .hd{display:none}
+.sk-list .rw{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:3px 8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:13px;color:inherit;text-align:left;padding:10px;cursor:pointer;line-height:1.4}
+.sk-list .rw .p{width:52px;height:116px;grid-row:1/5;align-self:center}.sk-list .nm{grid-column:2/5}.sk-list .nm b{font-size:15.5px;color:var(--navy)}
+.sk-list .rw>span[data-l]{font-weight:700}.sk-list .rw>span[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:400;color:#5b6270}.sk-side{display:none}
+.sk-n4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}.sk-n4 div{background:var(--navy);color:#fff;border-radius:10px;padding:7px 2px;text-align:center;line-height:1.3}.sk-n4 span{display:block;font-size:11.5px}.sk-n4 b{font-size:18px}
+.sk-act{display:flex;gap:6px;margin:8px 0}.sk-act .b{flex:1}
+.sk-hd{display:flex;gap:14px;align-items:center}.sk-hd .p{width:84px;height:176px;border:1px solid var(--line)}.sk-hd>div{flex:1}.sk-hd .b{width:100%}
+.sk-own{display:flex;gap:12px;align-items:center;width:100%;border:0;background:#e9efd6;border-radius:12px;padding:10px 12px;margin:8px 0;font:inherit;font-size:13.5px;color:inherit;text-align:left;cursor:pointer}.sk-own b{display:block;font-size:15px;color:var(--navy)}.sk-own b.i{display:inline;font-size:13.5px}
+.sk-t{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:13px;line-height:1.4}.sk-t th,.sk-t td{padding:5px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.sk-t th:first-child{text-align:left;width:50%}.sk-t thead th{background:#ece8dc;font-size:12px;border-top:0}
+.sk-say{display:flex;flex-wrap:wrap;gap:8px}.sk-say input{flex:1 1 200px}.sk-say .b{flex:0 0 auto}.sk-got{background:#e9efd6;border-radius:8px;padding:7px 10px;font-size:13px}
+.sk-sl{display:grid;grid-template-columns:78px minmax(0,1fr) 66px 76px;gap:7px;align-items:center;margin-bottom:6px}.sk-sl label{margin:0;font-size:13.5px}.sk .sk-sl input[type=text]{text-align:center;font-weight:700;font-size:17px;padding:8px 2px;border:2px solid var(--navy)}.sk-sl input[type=range]{width:100%;height:42px;margin:0;accent-color:#5f7a24}.sk-sl.off input[type=range]{opacity:.35}.sk-sl .sk-c{border-radius:8px;padding:0 2px;font-size:12px}
+.sk-lg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12.5px}.sk-lg u,.sk-lg em{display:inline-block;width:11px;height:11px;border-radius:9px;background:#7b8aa3;margin-right:4px;box-sizing:border-box}.sk-lg .o{background:#5f7a24}.sk-lg .y{background:#d0d6df}.sk-lg em{background:none;border:3px solid #b5480f}
+.sk-map{padding:8px 8px 20px 28px}.sk-map .in{position:relative;height:320px;background:#fbfaf5;border:1px solid #cfc8b6;cursor:crosshair}.sk-map i{position:absolute;background:#e8e3d6;pointer-events:none}.sk-map .gx{top:0;bottom:0;width:1px}.sk-map .gy{left:0;right:0;height:1px}.sk-map s{position:absolute;font-style:normal;text-decoration:none;font-size:11px;color:var(--ink)}.sk-map .gx s{bottom:-18px;left:-15px;width:30px;text-align:center}.sk-map .gy s{left:-27px;top:-8px;width:22px;text-align:right}
+.sk-map u{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:9px;background:#7b8aa3;border:1.5px solid #fff;box-sizing:border-box;cursor:pointer}.sk-map u.y{background:#d0d6df}.sk-map u.o{width:16px;height:16px;margin:-8px 0 0 -8px;background:#5f7a24}.sk-map em{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:4px solid #b5480f;border-radius:99px;box-sizing:border-box;pointer-events:none}.sk-ax b,.sk-r .pt small{white-space:nowrap}.sk-ax{display:flex;justify-content:space-between;font-size:12px;padding-left:28px;gap:6px}
+.sk-rs{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.sk-r{display:grid;grid-template-columns:54px 32px minmax(0,1fr);gap:4px 9px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line)}.sk-r.net{grid-template-columns:50px minmax(0,1fr)}.sk-r.o{background:#eef3dd}.sk-r .pt{text-align:center}.sk-r .pt small{font-size:10.5px}.sk-r .pt b{font-size:18px;color:var(--navy)}.sk-r .tx>b{font-size:13px}.sk-r .p{width:32px}.sk-r .bt{grid-column:1/-1;display:flex;gap:6px}.sk-r .bt .b{flex:1;font-size:13px;padding:2px 6px;min-height:40px}.sk-r a{display:inline-block;font-size:12.5px;padding:6px 0}
+.sk-q{border-top:1px solid var(--line);padding:8px 0}.sk-q .sk-cs{margin:6px 0 0}.sk-w{background:#e9efd6;border-radius:8px;padding:8px 10px;font-size:13px}.sk-w>div{display:flex;gap:10px;align-items:center;margin-top:6px}.sk-w span{flex:1}
+.sk-dl{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 8px;margin:0;font-size:13.5px}.sk-dl dt,.sk-dl dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}.sk-dl dt{font-weight:700}
+.sk-x{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}.sk-pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px;line-height:1.45}.sk-pt th,.sk-pt td{padding:8px;border-top:1px solid var(--line);vertical-align:top;text-align:left;font-weight:400;overflow-wrap:anywhere}.sk-pt tr>th:first-child{width:78px;background:#e9efd6;font-weight:700;font-size:12.5px}.sk-pt thead th{background:#f3f1ea;border-top:0}.sk-pt thead th.o{background:#e9efd6}.sk-pt .aim{background:#fdf3ea!important;font-weight:700}.sk-pt thead .aim b{font-size:16px;color:#8a3408}.sk-pt i{font-style:normal;color:#6b6f78}.sk-pt .h{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.sk-sum{background:var(--paper);border-radius:8px;padding:10px 12px;white-space:pre-line;font-size:14px;line-height:1.7}.sk-pl{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:7px 0}.sk-pl span{flex:1}.sk-pl.on{background:#f4f6ea}
+.sk-3 .ph{display:flex;justify-content:center;margin:0}.sk .big{width:100%;max-width:240px;height:300px;object-fit:contain}.sk-st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}.sk-st th{width:70px;background:#e9efd6;font-size:13px;color:var(--navy)}.sk-st td{padding:7px 12px;font-size:15px}.sk-st tr+tr>*{border-top:1px solid var(--line)}.sk-st .na b{font-weight:400;color:#5b6270}
+@container (min-width:860px){
+ .sk-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sk-2.f{grid-template-columns:minmax(0,1.9fr) minmax(330px,1fr)}.sk-3{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1.7fr)}.sk .big{height:470px}
+ .sk-tabs{max-width:640px}.sk-side{display:block}.sk-sr{display:flex;gap:10px;align-items:center}.sk-sr .sk-cs{flex:none;margin:0}
+ .sk-list .hd,.sk-list .rw{display:grid;grid-template-columns:30px minmax(0,2.5fr) 1fr 1.35fr .8fr .8fr 1.4fr .65fr .55fr .85fr .55fr;gap:0 8px;align-items:center;padding:5px 8px}.sk-list .hd{background:#ece8dc;font-size:12px;font-weight:700}.sk-list .hd>span:first-child{grid-column:1/3}
+ .sk-list .rw .p{width:30px;height:54px;grid-row:auto}.sk-list .nm{grid-column:auto}.sk-list .nm b{font-size:13.5px}.sk-list .rw>span[data-l]::before{display:none}.sk-list .r{text-align:right}.sk-list .rw:hover{background:#f7f9ee}.sk-list .rw.sel{background:#e6edcf}
+ .sk-r{grid-template-columns:62px 34px minmax(0,1fr) 116px}.sk-r.net{grid-template-columns:62px minmax(0,1fr) 128px}.sk-r .bt{grid-column:auto;flex-direction:column}.sk-q{display:flex;gap:10px;align-items:center}.sk-q>div:first-child{flex:1}.sk-q .sk-cs{margin:0;flex:none}
+}`; document.head.appendChild(st);
+})();
+</script>
+<!-- /sake1223 -->
 </body>
 </html>
