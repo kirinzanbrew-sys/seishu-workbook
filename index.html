@@ -26200,6 +26200,10 @@ function mapHTML(){
 const sld=k=>`<div class="sk-sl${SK.u[k]?'':' off'}" data-k="${k}"><label for="skN${k}">${NM[k]}</label><input type="range" aria-label="${NM[k]}のつまみ" min="${SLD[k][0]}" max="${SLD[k][1]}" step="${SLD[k][2]}" value="${SK.aim[k]}"><input type="text" id="skN${k}" placeholder="—" value="${esc(SK.r[k]||'')}" autocomplete="off"><button type="button" class="sk-c${SK.u[k]?'':' on'}" data-no="${k}" aria-pressed="${!SK.u[k]}">問わない</button></div>`;
 const vtx=x=>N4.filter(k=>has(x,k)||SK.u[k]).map(k=>SN[k]+' '+(has(x,k)?val(x,k)+(SK.u[k]?'（'+d(x[k]-SK.aim[k])+'）':''):'記載なし')).join('　');
 const resRow=({x,hw,z},net)=>`<div class="sk-r${x.own?' o':''}${net?' net':''}"><div class="pt"><small>合い具合</small><b>${Math.round(z*100)}%</b></div>${net?'':pic(x,'p')}<div class="tx"><button type="button" class="lk" data-open="${esc(x.id)}">${esc(x.n)}</button><small>${esc([x.kura,x.pref,x.kind,x.yeast?'酵母 '+x.yeast:'',x.koji?'麹 '+x.koji:''].filter(Boolean).join('・'))}</small><b>${esc(vtx(x))}</b>${hw.length?`<small class="g">合う酒質：${hw.map(i=>WD[i]).join('、')}</small>`:''}${net?`<small>${esc(x.taste)}</small>${url(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">もとのページ${x.src?'（'+esc(x.src)+'）':''}</a>`:''}`:''}</div><div class="bt">${net?`<button type="button" class="b ${x.keep?'k':'g'}" data-keep="${esc(x.id)}">${x.keep?'記録に入れました':'記録に入れる'}</button>`:''}<button type="button" class="b" data-cmp="${esc(x.id)}">${x.own?(SK.base===x.id?'基準にした':'うちの基準に'):SK.cmp.includes(x.id)?'外す':'くらべる'}</button></div></div>`;
+/* 入れた条件を全部つないだ、Google用の言葉（条件がなければ空） */
+function googleQ(){ const u=SK.u,a=SK.aim; if(!used().length&&!SK.w.length) return '';
+  const W=['軽い','旨味','キレ','甘口','辛口','酸味','フルーティー','香り控えめ','微発泡','にごり','生酒','熟成','燗酒'], both=SK.w.includes(3)&&SK.w.includes(5);
+  return ['日本酒',{'純米':'純米',[KD[2]]:'純米吟醸',[KD[3]]:'大吟醸',[KD[4]]:'本醸造'}[SK.kd]||'',u.alc?'アルコール'+a.alc+'度':'',u.smv?'日本酒度'+(a.smv>0?'+':'')+a.smv:'',u.ac?'酸度'+a.ac.toFixed(1):'',u.am?'アミノ酸度'+a.am.toFixed(1):'',both?'甘酸っぱい':'',...SK.w.filter(i=>!(both&&(i===3||i===5))).map(i=>W[i])].filter(Boolean).join(' '); }
 function queries(){
   const u=SK.u,a=SK.aim,t12=match(x=>!x.own).slice(0,12).map(r=>r.x), kq={'純米':'純米',[KD[2]]:'純米吟醸',[KD[3]]:'大吟醸',[KD[4]]:'本醸造'}[SK.kd]||'';
   const SW=['軽い','旨味','キレ','甘口','辛口',(u.smv&&a.smv<0)||SK.w.includes(3)?'甘酸っぱい':'酸味','フルーティー','香り控えめ','微発泡','にごり','生酒','熟成','燗酒'], al=u.alc?a.alc+'度':'';
@@ -26295,7 +26299,7 @@ app.addEventListener('click',async e=>{
   if('no' in D){ const k=D.no; if(SK.u[k]){ delete SK.u[k]; SK.r[k]=''; } else setAim({[k]:SK.aim[k]}); again(); return; }
   if('w' in D){ const i=+D.w; SK.w=SK.w.includes(i)?SK.w.filter(q=>q!==i):[...SK.w,i].sort((p,q)=>p-q); SK.rl=8; again(); return; }
   if('kd' in D){ SK.kd=D.kd; SK.rl=8; again(); return; }
-  if('net' in D){ SK.net=!!D.net; SK.rl=8; parts(); return; }
+  if('net' in D){ SK.net=!!D.net; SK.rl=8; const g=SK.net&&googleQ(); if(g) window.open('https://www.google.com/search?q='+encodeURIComponent(g),'_blank','noopener'); parts(); return; }   /* 2026-12-24 条件を入れて「ネットから」を押すと、その条件でGoogleがそのまま開く */
   if('own' in D){ SK.own2=+D.own; SK.rl=8; parts(); return; }
   if('rmore' in D){ SK.rl+=10; parts(); return; }
   if('ask' in D){ b.disabled=true; const j=await act({action:'sake_ask',t:condText(),d:JSON.stringify({aim:Object.fromEntries(used().map(k=>[k,SK.aim[k]])),w:SK.w.map(i=>WD[i]),kind:SK.kd,q:queries().map(q=>q[1])})},'次の朝の調査に頼みました'); if(j) parts(); else b.disabled=false; return; }
