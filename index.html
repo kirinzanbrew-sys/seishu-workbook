@@ -9843,6 +9843,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-25-6','🔍','仕込み・酒母','スマホで添・仲・留や酒母の仕込み・酛卸のマスを押すと、その日の表が大きく開きます。酒母は、品温が外れたときの予備の水の温度も出ます。'],
   ['2026-12-25-5','🌡','ホーム','醪の品温が外れると、🍶仕込みに「○号 ○℃」と出ます（赤＝上限超え、黄＝昨年との差）。押すと表のその号へ。'],
   ['2026-12-25-4','✋','仕込み','尺が明らかに違うと「尺が違います」の窓が出て、直すまで保存できないようにしました。桁が抜けたときは候補から選べます。前に保存した分も、赤い尺を押すと直せます。'],
   ['2026-12-25-3','💧','仕込み','「今日の仕込み」に投入量の計算とチェックを足しました。汲水から機械止まるまで・ホース・氷などを引いて投入量を出します。まだの所はオレンジ、入れたら押すと「✔ 済」になります。'],
@@ -26460,15 +26461,20 @@ const st=document.createElement('style'); st.textContent=`
    ・記録：Apps Script「製造ツール 共有データ」の表「醪作業」（作業＝水の計算、id＝mzk_日付_順号_段、メモ＝JSON）。サーバーの変更なし
      送る前に最新を読み、変えた項目だけ重ねる（2人で押しても消し合わない）。送れない分は端末に預かり（mzk.q）、30秒ごとに送り直す
    ・氷を「済」にしたら、仕込みの表の「氷」にも入れる
+   ・2026-12-25 夕 泰広さん指示（老眼で見えず事故につながった）：スマホ（指）で仕込みの表の 添・仲・留 のマスを押すと、その日のこの表を画面いっぱいに大きく開く。過去の日も
+     表の下「仕込み後」に 水麹・蒸米・尺・量（自動）・品温・1℃水 を足した（bunseki_save setup。入れたらすぐ送る）。尺が違うときは shaku1225 の窓
+     過去の日で記録がない所は「未」を出さない。氷は「済」か、過去の日は入れたときに仕込みの表へ
    控え：seishu-workbook_github\_src_mzk1225.js（index.html の mzk1225 の目印の間） */
 (function(){
   if(typeof mwApi!=='function'||typeof shkEvents!=='function'||typeof window.moromiHome!=='function') return;
   const NAME='水の計算', KIKAI=18, HOSE=['10','25'], ST_KEY={添:'soe',仲:'naka',留:'tome'}, HG={添:'初添',仲:'仲添',留:'留添'};
+  const ATO=[['mizukoji','水麹','℃'],['mushi','蒸米','℃'],['shaku','尺','mm'],['ryo','量','L'],['hin','品温','℃'],['w1','1℃水','L']];
   const num=v=>{ if(v===''||v==null) return null; const n=Number(String(v).normalize('NFKC').replace(/,/g,'').trim()); return isFinite(n)?n:NaN; };
   const f=n=>Number(n).toLocaleString('ja-JP',{maximumFractionDigits:1});
   const Q=()=>lsGet('mzk.q',[])||[];
   const parse=s=>{ try{ const o=JSON.parse(s||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } };
-  let COLS=[], busy=false;
+  let COLS=[], busy=false, OV=null, DIRTY=0;
+  const hasRec=c=>(MW.items||[]).some(x=>x.id===c.id&&!x.deleted)||Q().some(q=>q.id===c.id);
   const idOf=(e,date)=>`mzk_${date}_${e.m.no}_${ST_KEY[e.stage]}`;
   function val(c){
     const b=(RC.bun&&RC.bun[c.no])||{}, k=((b.setup||{})[c.st]||{}).kori;
@@ -26490,7 +26496,7 @@ const st=document.createElement('style'); st.textContent=`
   }
   /* ---- 記録 ---- */
   function put(c,p){
-    const q=Q(); q.push({t:Date.now()+Math.random(), id:c.id, item:{no:String(c.no),kind:c.stage,liquid:c.liquid,tank:c.tank,plan:c.date,date:c.date}, p}); lsSet('mzk.q',q);
+    const q=Q(); q.push({t:Date.now()+Math.random(), id:c.id, item:{...(c.name?{name:c.name}:{}), no:String(c.no),kind:c.stage,liquid:c.liquid,tank:c.tank,plan:c.date,date:c.date}, p}); lsSet('mzk.q',q);
     paint(); flush();
   }
   async function flush(){
@@ -26504,13 +26510,19 @@ const st=document.createElement('style'); st.textContent=`
         lsSet('mzk.q',Q().filter(x=>!ts.has(x.t))); mwKeep(s);
       }
     }catch(e){ console.log('mzk',e); }
-    busy=false; paint();
+    busy=false; paint(); if(window.mzsPaint) window.mzsPaint();
   }
   function kori(c,v){   /* 氷を仕込みの表へ */
     const s=String(num(v)), b=RC.bun&&RC.bun[c.no], S=b&&b.setup&&b.setup[c.st];
     if(S&&num(S.kori)===num(v)) return;
     recSaveBg({action:'bunseki_save', no:Number(c.no)||c.no, setup:{stage:c.st, values:{kori:s}}}, `仕込み 順号${c.no} ${c.stage}の氷`, true);
     if(S) S.kori=s;
+  }
+  /* 仕込み後の値（仕込みの表と同じ所）。留の品温は1日目の品温AMと同じマス */
+  function sval(c,k){ const b=(RC.bun&&RC.bun[c.no])||{}, S=(b.setup||{})[c.st]||{}, d=c.st==='tome'&&k==='hin'&&b.days&&b.days[0]; const v=d&&d.tAM!=null&&d.tAM!==''?d.tAM:S[k]; return v==null?'':String(v); }
+  function sput(c,vals){
+    const b=RC.bun&&RC.bun[c.no]; if(b){ b.setup=b.setup||{}; b.setup[c.st]=Object.assign({},b.setup[c.st]||{},vals); if(c.st==='tome'&&'hin' in vals&&b.days&&b.days[0]) b.days[0].tAM=vals.hin; }
+    recSaveBg({action:'bunseki_save', no:Number(c.no)||c.no, setup:{stage:c.st, values:vals}}, `仕込み 順号${c.no} ${c.stage}の仕込み時`, true); DIRTY=1; paint();
   }
   /* ---- 表 ---- */
   const inp=(i,k,v,lb)=>`<input class="mzk-n" type="text" inputmode="decimal" autocomplete="off" data-mc="${i}" data-mk="${k}" value="${esc(String(v==null?'':v))}" aria-label="${esc(lb)} L">`;
@@ -26533,6 +26545,8 @@ const st=document.createElement('style'); st.textContent=`
     if(Z.length){ h+=`<tr class="zh"><td colspan="${COLS.length+1}">🧪 酵素剤など（留）</td></tr>`;
       Z.forEach(n=>h+=tr(esc(n),(c,i)=>{ const z=c.zai.find(x=>x.name===n); return z?cell(i,'z.'+n,`<span class="v s">${shkNum(z.qty)}<small> ${esc(z.unit||'')}</small></span>`):''; },'z')); }
     else if(COLS.some(c=>c.st==='tome')) h+=`<tr class="zh"><td colspan="${COLS.length+1}">🧪 留の資材の登録なし</td></tr>`;
+    h+=`<tr class="zh ato"><td colspan="${COLS.length+1}">📏 仕込み後</td></tr>`;
+    ATO.forEach(([k,l,u])=>h+=tr(l,(c,i)=>k==='ryo'?`<td class="k" data-ms="ryo" data-mc="${i}"></td>`:`<td data-ms="${k}" data-mc="${i}"><input class="mzk-n" type="text" inputmode="decimal" autocomplete="off" data-mc="${i}" data-sk="${k}" aria-label="${c.stage} ${l}"> <small>${u}</small></td>`));
     return h+'</table></div><div class="mzk-s"></div>';
   }
   /* 入力中の欄を壊さないよう、色・文字・計算だけ直す */
@@ -26547,28 +26561,76 @@ const st=document.createElement('style'); st.textContent=`
       const no=(k==='i'||k==='y')?!(num(v[k])>0):k==='w'?r.n===undefined:false;
       if(k==='w'){ const s=td.querySelector('.v'); s.classList.toggle('ng',r.n===undefined); s.innerHTML=r.n===undefined?esc(r.msg):f(r.n)+'<small> L</small>'; }
       const on=!!ck&&!no; td.classList.toggle('on',on); td.classList.toggle('no',no);
-      b.textContent=on?'✔ 済':no?(k==='w'?'':k==='i'&&num(v.i)===null?'':'なし'):'未'; b.setAttribute('aria-pressed',on); td.title=on?String(ck):''; b.disabled=no||c.date!==dtoday(); });
+      b.textContent=on?'✔ 済':no?(k==='w'?'':k==='i'&&num(v.i)===null?'':'なし'):'未'; b.setAttribute('aria-pressed',on); td.title=on?String(ck):''; b.disabled=no||c.date>dtoday();
+      if(c.date<dtoday()&&!hasRec(c)&&!on){ td.classList.add('no'); b.textContent=''; b.disabled=true; if(k==='w'&&r.n===undefined){ const s=td.querySelector('.v'); s.classList.remove('ng'); s.textContent='—'; } } });
+    box.querySelectorAll('[data-ms]').forEach(td=>{ const c=COLS[td.dataset.mc], k=td.dataset.ms, el=td.querySelector('input'), v=sval(c,k), ng=(k==='shaku'||k==='ryo')&&window.sfChk&&!!window.sfChk(c.no,c.st,sval(c,'shaku'));
+      if(el){ if(el!==ae) el.value=v; el.disabled=c.date>dtoday(); } else td.innerHTML=(num(v)===null?'—':f(num(v)))+'<small> L</small>'; td.classList.toggle('bad',ng); td.classList.toggle('mada',!!el&&k!=='w1'&&v===''&&c.date<=dtoday()); });
     const s=box.querySelector('.mzk-s'), n=Q().length; if(s) s.textContent=n?`未送信 ${n}件（自動で送り直します）`:'';
   }
-  function inject(){
-    const t=app.querySelector('.shk-today'), st=RC.state; if(!t||!st||!st.master||!st.shkVer) return;
-    const date=SHK_DAY==='today'?dtoday():dadd(dtoday(),1), old=document.getElementById('mzkBox'); if(old) old.remove();
+  function build(date){
+    const st=RC.state;
     COLS=shkEvents(st,date).filter(e=>ST_KEY[e.stage]&&e.kumi!==undefined).map(e=>{ let hg=null;
       try{ const x=kihBlock(e.m.sym||''), w=x&&x.b&&(x.b.v||{})['水']; hg=w?num(w[HG[e.stage]]):null; }catch(_){}
       return {id:idOf(e,date), date, no:e.m.no, st:ST_KEY[e.stage], stage:e.stage, sym:e.m.sym||'', liquid:e.m.liquid||'', kumi:e.kumi, koji:e.koji, kake:e.kake, hg,
         tank:(typeof sksTank==='function'&&sksTank(e.m,ST_KEY[e.stage]))||(e.stage==='添'?'—':e.m.tank||''), o:e.stage==='添'?'10':e.stage==='仲'&&odoriNeed(e.m)?'20':'', zai:e.stage==='留'?(e.zai||[]).filter(z=>num(z.qty)>0):[]}; });
+  }
+  function inject(){
+    if(OV) return;   /* 大きく開いている間は触らない */
+    const t=app.querySelector('.shk-today'), st=RC.state; if(!t||!st||!st.master||!st.shkVer) return;
+    const old=document.getElementById('mzkBox'); if(old) old.remove();
+    build(SHK_DAY==='today'?dtoday():dadd(dtoday(),1));
     if(!COLS.length) return;
     const d=document.createElement('div'); d.id='mzkBox'; d.innerHTML=html();
     const tabs=t.querySelector('.shk-tabs'); tabs?tabs.after(d):t.prepend(d); paint();
     /* 表に入れた 添・仲・留 の前からの枠は出さない（四段・アル添などの枠は残す） */
     t.querySelectorAll('.shk-ev[data-no]').forEach(b=>{ if(b.querySelector('.kumi')&&COLS.some(c=>String(c.no)===b.dataset.no&&b.classList.contains('s-'+c.stage))) b.remove(); });
   }
+  /* ---- 大きく開く（スマホで仕込みの表の 添・仲・留 を押したとき） ---- */
+  function openBig(no,st,key){
+    const m=rcMaster(no), date=m&&{soe:m.soe,naka:m.naka,tome:m.tome}[st]; if(!date||OV||!RC.state||!RC.state.shkVer) return false;
+    const keep=COLS; build(date); const ci=COLS.findIndex(c=>String(c.no)===String(no)&&c.st===st); if(ci<0){ COLS=keep; return false; }
+    const old=document.getElementById('mzkBox'); if(old) old.remove();
+    OV=document.createElement('div'); OV.className='mzk-ov'; OV.setAttribute('role','dialog'); OV.setAttribute('aria-label','仕込みの入力');
+    OV.innerHTML=`<div class="mzk-bar"><button type="button" data-mzx="1">‹ 閉じる</button><b>${rcMD(date)} の仕込み</b></div><div id="mzkBox"></div>`;
+    document.body.appendChild(OV); document.body.style.overflow='hidden'; OV.querySelector('#mzkBox').innerHTML=html(); paint(); DIRTY=0;
+    const k={kori:'[data-mk="i"]',kumi:''}[key], t=k!==undefined?(k&&OV.querySelector(`${k}[data-mc="${ci}"]`)):OV.querySelector(`[data-sk="${key==='ryo'?'shaku':key}"][data-mc="${ci}"]`);
+    if(t){ const td=t.closest('td'); td.classList.add('koko'); td.scrollIntoView({block:'center',inline:'nearest'}); }
+    mwLoad(false).then(paint); return true;
+  }
+  function closeBig(){ if(!OV) return; const ae=document.activeElement; if(ae&&OV.contains(ae)) ae.blur(); OV.remove(); OV=null; document.body.style.overflow='';
+    if(app.querySelector('.shk-today')) inject(); if(MKE.draw) MKE.draw(); }
+  window.mzkPut=put; window.mzkMemo=id=>{ const r=(MW.items||[]).find(x=>x.id===id&&!x.deleted), o=r?parse(r.memo):{}; Q().forEach(q=>{ if(q.id===id) Object.assign(o,q.p); }); return o; };   /* 酒母（mzs1225）と共用 */
+  window.mzkOpen=openBig; window.mzkPaint=paint;
+  document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-mzx]')) closeBig(); });
+  if(typeof hBack!=='undefined'&&hBack) hBack.addEventListener('click',closeBig);
+  let tp=null;
+  const big=t=>{ const el=t&&t.closest?t.closest('.kg-t.mk .kg-i.ks'):null, st=el&&String(el.dataset.day||'').slice(2); return el&&!el.disabled&&/^(soe|naka|tome)$/.test(st)?{el,st}:null; };
+  document.addEventListener('touchstart',e=>{ const p=e.touches[0]; tp=e.touches.length===1&&!OV&&big(e.target)?{x:p.clientX,y:p.clientY,at:Date.now()}:null; },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{ const p=e.touches[0]; if(tp&&(Math.abs(p.clientX-tp.x)>10||Math.abs(p.clientY-tp.y)>10)) tp=null; },{capture:true,passive:true});
+  document.addEventListener('touchcancel',()=>{ tp=null; },true);
+  document.addEventListener('touchend',e=>{ const h=tp&&Date.now()-tp.at<900?big(e.target):null; tp=null; if(!h||(typeof kgeChanged==='function'&&kgeChanged(h.el))) return;
+    if(!openBig(h.el.dataset.no,h.st,h.el.dataset.k)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); const ae=document.activeElement; if(ae&&ae!==document.body&&!OV.contains(ae)) ae.blur();
+    if(/^(shaku|ryo)$/.test(h.el.dataset.k)&&window.sfChk){ const c=COLS.find(x=>String(x.no)===String(h.el.dataset.no)&&x.st===h.st), v=c&&sval(c,'shaku'); if(c&&v!==''&&window.sfChk(c.no,c.st,v)) shaku(c,v,v); }
+  },{capture:true,passive:false});
+  /* 尺：違えば窓、合えば量も一緒に送る */
+  function shaku(c,x,was){
+    const send=v=>{ const q=v===''?null:sk19VolNow(rcMaster(c.no),c.st,Number(v)); sput(c,q?{shaku:v,ryo:String(q.L)}:{shaku:v}); };
+    if(x!==''&&window.sfChk&&window.sfChk(c.no,c.st,x)) window.sfOpen(c.no,c.st,x,send,paint); else if(x!==was) send(x);
+  }
+  document.addEventListener('focusin',e=>{ const el=e.target; if(OV&&OV.contains(el)&&el.matches('input')) el.dataset.pv=el.value; });
   const amt=(k,v)=>Object.assign({'c.w':''},(k==='i'||k==='y')?{['c.'+k]:''}:{},v);
   document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('#mzkBox')) paint(); });
-  document.addEventListener('change',e=>{ const el=e.target; if(!el.closest||!el.closest('#mzkBox')||!el.dataset.mk) return;
+  document.addEventListener('change',e=>{ const el=e.target; if(!el.closest||!el.closest('#mzkBox')||!(el.dataset.mk||el.dataset.sk)) return;
+    if(OV&&typeof igActive==='function'&&igActive()&&el.dataset.pv!==el.value&&!window.confirm('仕込みの担当者以外の入力です。変えてよいですか？')){ el.value=el.dataset.pv||''; paint(); return; }
+    if(el.dataset.sk){ const c=COLS[el.dataset.mc], k=el.dataset.sk, x=el.value.normalize('NFKC').replace(/,/g,'').trim(), was=sval(c,k);
+      if(x!==''&&(num(x)===null||isNaN(num(x)))){ rcToast('数字を確かめてください',true); el.value=was; return; }
+      if(k==='shaku'){ shaku(c,x,was); return; }
+      const g=KGE_RANGE[k]; if(x!==''&&g&&(num(x)<g[0]||num(x)>g[1])&&!window.confirm(`${c.stage} ${g[2]||''} ${x}\nありえない値かもしれません。このまま入れますか？`)){ el.value=was; return; }
+      if(x!==was) sput(c,{[k]:x}); return; }
     const c=COLS[el.dataset.mc], k=el.dataset.mk, m=k.match(/^a([nq])(\d+)$/), v=val(c), x=m&&m[1]==='n'?el.value.trim():el.value.normalize('NFKC').replace(/,/g,'').trim();
     if(m){ const a=v.a.map(r=>r.slice()); if(!a[m[2]]) return; if(a[m[2]][m[1]==='n'?0:1]===x) return; a[m[2]][m[1]==='n'?0:1]=x; put(c, m[1]==='n'?{a}:amt(k,{a})); }
-    else if(String(v[k]==null?'':v[k])!==x) put(c, amt(k,{[k]:x}));
+    else if(String(v[k]==null?'':v[k])!==x){ if(k==='i'&&c.date<dtoday()&&!hasRec(c)){ if(x===''||!isNaN(num(x))) sput(c,{kori:x}); return; } put(c, amt(k,{[k]:x})); }
   });
   document.addEventListener('click',e=>{ const t=e.target, box=t.closest&&t.closest('#mzkBox'); if(!box||t.matches('input:not([readonly])')) return;
     const ae=document.activeElement; if(ae&&ae!==t&&box.contains(ae)&&ae.matches('input')) ae.blur();   /* スマホはボタンを押しても欄から抜けないので、先に値を確定 */
@@ -26612,7 +26674,14 @@ const st=document.createElement('style'); st.textContent=`
 .mzk-h{display:flex}.mzk-h button{flex:1;height:38px;border:1.5px solid #a99f88;background:#fff;color:#26241f;font-size:16px;font-weight:700;padding:0}.mzk-h button:first-child{border-radius:7px 0 0 7px}.mzk-h button:last-child{border-radius:0 7px 7px 0;border-left:0}.mzk-h .on{background:#1b3a5c;border-color:#1b3a5c;color:#fff}
 .mzk-a{width:100%;height:36px;border:1.5px dashed #1b3a5c;border-radius:7px;background:none;color:#1b3a5c;font-weight:700}.mzk-ad{display:flex;justify-content:flex-end;gap:2px}.mzk-ad button{width:34px;border:0;background:none;color:#6b675c;font-size:15px}
 .mzk .zh td{background:#5b3f86;border-color:#5b3f86;color:#fff;font-weight:700;text-align:left;height:32px;padding-left:8px}
-.mzk-s{font-size:12px;color:#c0281c}`; document.head.appendChild(s);
+.mzk-s{font-size:12px;color:#c0281c}
+.mzk .zh.ato td{background:#46606f;border-color:#46606f}.mzk td.mada{background:#ffe3bd;border:2px solid #d97a1c}.mzk td.bad{background:#fde3df;border:3px solid #c0281c;color:#c0281c}.mzk td.koko{box-shadow:0 0 0 3px #1b3a5c}
+.mzk-ov{position:fixed;inset:0;z-index:8000;background:#fffaf0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(6px + env(safe-area-inset-top)) 6px calc(90px + env(safe-area-inset-bottom))}
+.mzk-ov .mzk-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fffaf0;padding:4px 0 6px}.mzk-ov .mzk-bar b{font-size:22px}.mzk-ov .mzk-bar button{min-height:48px;padding:0 14px;border:2px solid #1b3a5c;border-radius:10px;background:#fff;color:#1b3a5c;font:inherit;font-size:18px;font-weight:700}
+.mzk-ov .mzk th{font-size:16px;width:78px;color:#111}.mzk-ov .mzk th.hd{font-size:20px;width:auto;color:#fff}.mzk-ov .mzk .hd b{font-size:28px}.mzk-ov .mzk .hd small{font-size:16px}
+.mzk-ov .mzk td{height:56px}.mzk-ov .mzk td.k{font-size:25px}.mzk-ov .mzk td.m{font-size:19px;padding-right:4px}.mzk-ov .mzk small{font-size:14px}
+.mzk-ov .mzk input{height:46px;font-size:24px;color:#111}.mzk-ov .mzk .mzk-n{width:78px}.mzk-ov .mzk .mzk-t{font-size:18px}
+.mzk-ov .mzk .v{font-size:28px;color:#111}.mzk-ov .mzk .v.s{font-size:22px}.mzk-ov .mzk .v.ng{font-size:16px;white-space:nowrap}.mzk-ov .mzk-q button{font-size:17px;min-width:40px}.mzk-ov .mzk-h button{height:46px;font-size:22px}.mzk-ov .mzk .zh td{font-size:18px;height:38px}.mzk-ov .mzk-a{font-size:17px;height:44px}`; document.head.appendChild(s);
 })();
 </script>
 <!-- /mzk1225 -->
@@ -26663,6 +26732,7 @@ const st=document.createElement('style'); st.textContent=`
     $s.onclick=()=>{ if($s.disabled) return; const v=String(pnum($i.value)); close(); save(v); };
     draw();
   }
+  window.sfChk=chk; window.sfOpen=open;   /* 今日の仕込みの表（mzk1225）からも使う */
   /* ---- 🍶仕込みの表 ---- */
   const cellOf=(no,st,k)=>app.querySelector(`.kg-t.mk .kg-i.ks[data-no="${CSS.escape(String(no))}"][data-day="s_${st}"][data-k="${k}"]`);
   function openCell(el){
@@ -26691,8 +26761,17 @@ const st=document.createElement('style'); st.textContent=`
   /* 前に保存した分も赤く。早見表・配合表が後から届いたときは sk19MarkAll で付け直す */
   function mark(box){ (box||app).querySelectorAll('.kg-t.mk .kg-i.ks[data-k="shaku"]').forEach(el=>el.classList.toggle('sf-bad',badCell(el))); }
   const m0=sk19MarkAll; window.sk19MarkAll=sk19MarkAll=function(box){ const r=m0.apply(this, arguments); try{ if(TANKS) mark(box); else loadTanks().then(()=>mark()).catch(()=>{}); }catch(e){} return r; };
-  ['mousedown','click'].forEach(t=>document.addEventListener(t,e=>{ const el=e.target; if(!el.matches||!el.matches('.kg-i.ks.sf-bad')||kgeChanged(el)) return;
-    e.preventDefault(); e.stopPropagation(); if(t==='click'){ el.blur(); openCell(el); } },true));
+  /* 赤い尺（赤い量でも）を押すと窓。スマホは指を離したときに受ける（iPhoneはマスに入って click が届かないことがあるため。2026-12-25）。赤い印ではなく、その場で調べ直して決める */
+  const hit=t=>{ const el=t&&t.closest?t.closest('.kg-t.mk .kg-i.ks'):null; if(!el||!/^(shaku|ryo)$/.test(el.dataset.k||'')) return null;
+    const c=el.dataset.k==='shaku'?el:cellOf(el.dataset.no,String(el.dataset.day).slice(2),'shaku'); try{ return badCell(c)&&!kgeChanged(c)?c:null; }catch(e){ return null; } };
+  let tp=null;
+  document.addEventListener('touchstart',e=>{ const p=e.touches[0]; tp=e.touches.length===1&&hit(e.target)?{x:p.clientX,y:p.clientY,at:Date.now()}:null; },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{ const p=e.touches[0]; if(tp&&(Math.abs(p.clientX-tp.x)>10||Math.abs(p.clientY-tp.y)>10)) tp=null; },{capture:true,passive:true});
+  document.addEventListener('touchcancel',()=>{ tp=null; },true);
+  document.addEventListener('touchend',e=>{ const c=tp&&Date.now()-tp.at<900?hit(e.target):null; tp=null; if(!c) return;
+    e.preventDefault(); e.stopPropagation(); const ae=document.activeElement; if(ae&&ae!==document.body) ae.blur(); openCell(c); },{capture:true,passive:false});
+  ['mousedown','click'].forEach(t=>document.addEventListener(t,e=>{ const c=hit(e.target); if(!c) return;
+    e.preventDefault(); e.stopPropagation(); if(t==='click'){ e.target.blur(); openCell(c); } },true));
   /* ---- 1本の画面（仕込み時） ---- */
   const u0=window.moromiSetup; let cur=null;
   if(typeof u0==='function') window.moromiSetup=moromiSetup=function(no,st){ cur={no,st}; return u0.apply(this, arguments); };
@@ -26775,5 +26854,142 @@ const st=document.createElement('style'); st.textContent=`
 })();
 </script>
 <!-- /mzt1225 -->
+<!-- mzs1225 -->
+<script>
+/* ================= 🧫 酒母：仕込みの日・酛卸の日を大きな表で（2026-12-25 泰広さん指示。見本2の案2） =================
+   老眼で見えず事故につながったため。スマホ（指）で酒母の表の 1日目（尺・量・水麹・蒸米・品温）を押すと酛立の日の表、酛卸のマスを押すと酛卸の日の表を画面いっぱいに開く。PCは今までどおり
+   ・水：機械・ホース・氷は引かない。水麹の水＝汲水（配合表の酒母）−予備
+   ・温度は蒸米で合わせるのが基本（泰広さん）。「蒸米のめやす」の行は、蒸米の欄とかぶるため削除（泰広さん）
+   ・予備は、混ぜた後の品温が高すぎ・低すぎのときの直し：混ぜた後の品温ごとに、予備の水を何度にするかを並べる。蒸米投入後の品温（仮でもよい）を入れるとその答えも出す
+     熱の釣り合い：比熱 水1・麹0.5・蒸米0.6、蒸米の重さ＝白米×1.35（目安）。1〜40℃で足りないときは、どこまで戻るかを出す（40℃は酵母を守るためのClaudeの仮の決め）
+   ・乳酸＝仕込マスタ／資材予定、酵母＝仕込マスタ。「済」は当日だけ
+   ・記録：予備・仕上げ・チェックは表「醪作業」（作業＝酒母の計算、id＝mzs_日付_順号。mzk1225 の送り方を共用）。尺・量・水麹・蒸米は shubo_save setup、品温は1日目、酛卸は oroSave
+   控え：seishu-workbook_github\_src_mzs1225.js（index.html の mzs1225 の目印の間） */
+(function(){
+  if(typeof window.mzkPut!=='function'||typeof shuboList!=='function'||typeof oroSave!=='function') return;
+  const TMAX=40, OFF=[-2,-1.5,-1,-.5,.5,1,1.5,2];
+  const num=v=>{ if(v===''||v==null) return null; const n=Number(String(v).normalize('NFKC').replace(/,/g,'').trim()); return isFinite(n)?n:NaN; };
+  const ok=n=>n!==null&&!isNaN(n), f=(n,d)=>Number(n).toLocaleString('ja-JP',{minimumFractionDigits:d||0,maximumFractionDigits:d||1});
+  let OV=null, C=[], MODE='';
+  const oroDay=m=>{ const s=RC.shubo[m.no]; return (s&&(s.motooroshi||s.motooroshiPlan))||(m.soe?dadd(m.soe,-1):''); };
+  function col(m,date){
+    const kg=m.kg||{}; let w=null; try{ const x=kihBlock(m.sym||''), k=x&&x.b&&(x.b.v||{})['水']; w=k?num(k['酒母']):null; }catch(e){}
+    const s=RC.shubo[m.no]||{}, z=((RC.state.shizai||{})[m.no]||[]).find(x=>x.timing==='酛立日'&&x.name==='乳酸');
+    return {name:'酒母の計算', id:`mzs_${date}_${m.no}`, date, no:m.no, stage:'酛', sym:m.sym||'', liquid:m.liquid||'', tank:m.shuboT==null?'':String(m.shuboT), koji:kg.shuboKoji, kake:kg.shuboKake, w,
+      nyu:m.nyusan||(s.head&&s.head.nyusan)||(z&&z.qty)||'', yeast:m.yeast||''};
+  }
+  const memo=c=>Object.assign({y:'',g:'18'},window.mzkMemo(c.id));
+  const setup=(c,k)=>{ const v=((RC.shubo[c.no]||{}).setup||{})[k]; return v==null?'':String(v); };
+  const dayIx=c=>MODE==='oro'?rcDays(rcMaster(c.no).motodate,c.date)+1:1;
+  const day=(c,k)=>{ const d=((RC.shubo[c.no]||{}).days||[])[dayIx(c)-1]; return d&&d[k]!=null?String(d[k]):''; };
+  /* 熱の量：a＝水麹側、b＝蒸米側（予備を入れる前） */
+  function heat(c,v){
+    const y=num(v.y), R=ok(y)?y:0, G=num(v.g), K=num(c.koji), S=num(c.kake);
+    if(!ok(c.w)) return {msg:'配合表を読み込み中'}; if(R<0||R>=c.w) return {msg:'予備が多すぎます'}; if(!ok(G)) return {msg:'仕上げを入れる'}; if(!ok(K)||!ok(S)||S<=0) return {msg:'—'};
+    return {a:c.w-R+K*0.5, b:S*1.35*0.6, R, G};
+  }
+  /* 混ぜた後の品温 x のとき、予備の水を何度にするか。足りないときは to＝どこまで戻るか */
+  function fix(c,v,x){ const h=heat(c,v); if(h.msg) return h; if(!(h.R>0)) return {msg:'予備を入れる'}; if(!ok(x)) return {msg:'—'};
+    const n=h.a+h.b, t=h.G+(h.G-x)*n/h.R; if(t>=1&&t<=TMAX) return {t}; const e=t<1?1:TMAX; return {e,to:(x*n+e*h.R)/(n+h.R)}; }
+  const inp=(i,a,lb)=>`<input class="mzk-n" type="text" inputmode="decimal" autocomplete="off" data-si="${i}" ${a} aria-label="${esc(lb)}">`;
+  const row=(l,g,c)=>`<tr class="${c||''}"><th>${l}</th>${C.map((x,i)=>g(x,i)).join('')}</tr>`;
+  const chk=(i,k,b)=>`<td class="mzk-q" data-si="${i}" data-sq="${k}"><div>${b}<button type="button"></button></div></td>`;
+  const field=(l,k,u)=>row(l,(c,i)=>`<td data-sf="${k}" data-si="${i}">${inp(i,`data-sk="${k}"`,`${c.no}号 ${l.replace(/<br>/g,'')}`)} <small>${u}</small></td>`);
+  const sec=(t,c)=>`<tr class="zh ${c||''}"><td colspan="${C.length+1}">${t}</td></tr>`;
+  function html(){
+    const hd=`<tr><th></th>${C.map(c=>`<th class="hd mto"><b>${MODE==='oro'?'酛卸':'酛'}</b> ${esc(String(c.no))}号<small>${esc(c.sym)}　${c.tank?'T'+esc(c.tank):'T未定'}</small></th>`).join('')}</tr>`;
+    let h=`<div class="mzk-w"><table class="mzk" style="min-width:${84+C.length*140}px;max-width:${90+C.length*300}px">${hd}`;
+    if(MODE==='oro') return h+field('尺','oshaku','mm')+field('量','oryo','L')+field('品温','temp','℃')+sec('どのタンクへ','ato')+
+      row('卸先',(c,i)=>`<td class="mzs-to" data-si="${i}">${oroCand(rcMaster(c.no)).map(([t,l])=>`<button type="button" data-si="${i}" data-to="${esc(t)}">T${esc(t)}${l==='酒母'?' のまま':''}</button>`).join('')}<span>ほか T${inp(i,'data-sk="oto"','ほかのタンク')}</span></td>`)+'</table></div>';
+    h+=row('米 kg',c=>`<td class="m"><small>麹</small> ${ok(num(c.koji))?f(num(c.koji)):'—'}　<small>掛</small> ${ok(num(c.kake))?f(num(c.kake)):'—'}</td>`)+row('汲水',c=>`<td class="k">${ok(c.w)?f(c.w):'—'}<small> L</small></td>`)
+      +field('− 予備','y','L')+row('水麹の水',(c,i)=>chk(i,'w','<span class="v"></span>'))
+      +sec('🧪 入れるもの')+row('乳酸',(c,i)=>chk(i,'n',`<span class="v">${c.nyu!==''?f(num(c.nyu)):'—'}<small> mL</small></span>`))+row('酵母',(c,i)=>chk(i,'k',`<span class="v s">${esc(c.yeast||'—')}</span>`))
+      +field('仕上げ','g','℃')+field('水麹','mizukoji','℃')+field('蒸米','mushi','℃')
+      +field('途中品温','x','℃')+row('予備の水',(c,i)=>`<td class="k mzs-an" data-an="fix" data-si="${i}"></td>`)+row('品温が<br>この温度<br>なら',(c,i)=>`<td class="mzs-hy" data-si="${i}"></td>`)+row('予備',(c,i)=>chk(i,'r','<span class="v"></span>'))
+      +sec('📏 仕込み後','ato')+field('酒母T','shuboT','')+field('尺','shaku','mm')+field('量','ryo','L')+field('品温AM','temp','℃')+field('品温PM','tPM','℃');
+    return h+'</table></div><div class="mzk-s"></div>';
+  }
+  function get(c,v,k){ if(k==='y'||k==='g'||k==='x') return v[k]||''; if(k==='temp'||k==='tPM') return day(c,k); if(k==='shuboT') return c.tank;
+    if(k==='oshaku') return oroOf(c.no).shaku; if(k==='oryo') return oroOf(c.no).ryo; if(k==='oto'){ const t=oroOf(c.no).to; return t&&!oroCand(rcMaster(c.no)).some(x=>x[0]===t)?t:''; } return setup(c,k); }
+  function autoL(c,k){ const mm=num(get(c,{},k==='ryo'?'shaku':'oshaku')); return ok(mm)&&oroVol(rcMaster(c.no),mm).L!==undefined; }
+  function paint(){
+    const box=OV&&OV.querySelector('#mzsBox'); if(!box) return; const V=C.map(memo), ae=document.activeElement, td0=dtoday();
+    box.querySelectorAll('input[data-sk]').forEach(el=>{ const c=C[el.dataset.si], k=el.dataset.sk; if(el===ae){ if(k==='y'||k==='g'||k==='x') V[el.dataset.si][k]=el.value; return; } const x=get(c,V[el.dataset.si],k); el.value=k==='g'&&ok(num(x))?num(x).toFixed(1):x!==''&&/^(mizukoji|mushi|temp|tPM)$/.test(k)&&ok(num(x))?String(Math.round(num(x)*10)/10):x;
+      el.disabled=c.date>td0&&!/^(y|g|x|mizukoji|mushi|shuboT)$/.test(k); el.readOnly=/^o?ryo$/.test(k)&&autoL(c,k); });
+    box.querySelectorAll('td[data-sf]').forEach(td=>{ const k=td.dataset.sf, el=td.querySelector('input'); td.classList.toggle('mada',el.value===''&&k!=='tPM'&&k!=='x'&&k!=='y'&&!/^o?ryo$/.test(k)&&C[td.dataset.si].date<=td0); });
+    box.querySelectorAll('.mzk-q').forEach(td=>{ const c=C[td.dataset.si], v=V[td.dataset.si], k=td.dataset.sq, b=td.querySelector('button'), s=td.querySelector('.v'), y=num(v.y); let no=false;
+      if(k==='w'){ no=!ok(c.w)||isNaN(y)||y<0||y>=c.w; s.innerHTML=no?(ok(c.w)?'予備を確認':'—'):f(c.w-(y||0))+'<small> L</small>'; s.classList.toggle('ng',no); }
+      if(k==='r'){ no=!(y>0); s.innerHTML=(no?'—':f(y))+'<small> L</small>'; } if(k==='n') no=c.nyu===''; if(k==='k') no=!c.yeast;
+      const on=!!v['c.'+k]&&!no, old=c.date<td0&&!Object.keys(v).some(x=>/^c\./.test(x)&&v[x])&&!on;
+      td.classList.toggle('on',on); td.classList.toggle('no',no||old); td.title=on?String(v['c.'+k]):''; b.textContent=on?'✔ 済':no||old?'':'未'; b.disabled=no||old||c.date>td0; });
+    const ans=a=>a.t!==undefined?f(a.t,1)+'<small> ℃</small>':a.to!==undefined?`<span>${a.e}℃でも<br>${f(a.to,1)}℃まで</span>`:`<span>${esc(a.msg)}</span>`;
+    box.querySelectorAll('.mzs-hy').forEach(td=>{ const c=C[td.dataset.si], v=V[td.dataset.si], h=fix(c,v,num(v.g)), x=num(v.x), G=num(v.g);
+      td.innerHTML=h.msg?`<div class="ng">${esc(h.msg)}</div>`:OFF.map(o=>{ const a=fix(c,v,G+o); return `<div class="${ok(x)&&x!==G&&Math.abs(x-G-o)<=.25?'on':''}"><small>${f(G+o,1)}℃</small>${a.t!==undefined?`<b>${f(a.t,1)}℃</b>`:'<i>不足</i>'}</div>`; }).join(''); });
+    box.querySelectorAll('.mzs-an').forEach(td=>{ const c=C[td.dataset.si], v=V[td.dataset.si]; const a=fix(c,v,num(v.x)); td.innerHTML=(a.msg?'':`<em>${f(num(v.y))} L を</em>`)+ans(a); });
+    box.querySelectorAll('[data-to]').forEach(b=>{ const on=oroTo(rcMaster(C[b.dataset.si].no))===b.dataset.to; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+    box.querySelectorAll('.mzs-to').forEach(td=>td.classList.toggle('mada',!oroTo(rcMaster(C[td.dataset.si].no))));
+    const q=box.querySelector('.mzk-s'), n=(lsGet('mzk.q',[])||[]).length; if(q) q.textContent=n?`未送信 ${n}件（自動で送り直します）`:'';
+  }
+  window.mzsPaint=paint;
+  function open(no,mode,key){
+    const m0=rcMaster(no); if(!m0||OV||!RC.shubo[no]) return false; MODE=mode; const date=mode==='oro'?oroDay(m0):m0.motodate; if(!date) return false;
+    C=(RC.state.master||[]).filter(m=>RC.shubo[m.no]&&(mode==='oro'?oroDay(m):m.motodate)===date).sort((a,b)=>a.no-b.no).map(m=>col(m,date));
+    OV=document.createElement('div'); OV.className='mzk-ov'; OV.setAttribute('role','dialog'); OV.setAttribute('aria-label','酒母の入力');
+    OV.innerHTML=`<div class="mzk-bar"><button type="button" data-mzsx="1">‹ 閉じる</button><b>${rcMD(date)} の${mode==='oro'?'酛卸':'酒母仕込み'}</b></div><div id="mzsBox">${html()}</div>`;
+    document.body.appendChild(OV); document.body.style.overflow='hidden'; paint();
+    const i=C.findIndex(c=>String(c.no)===String(no)), t=OV.querySelector(`[data-sf="${key}"][data-si="${i}"]`); if(t){ t.classList.add('koko'); t.scrollIntoView({block:'center',inline:'nearest'}); }
+    mwLoad(false).then(paint); if(!TANKS) loadTanks().then(paint).catch(()=>{});
+    if(C.some(c=>c.w===null)) libRefresh().then(()=>{ if(!OV) return; C=C.map(c=>col(rcMaster(c.no),c.date)); const a=document.activeElement; if(!(a&&OV.contains(a)&&a.matches('input'))) OV.querySelector('#mzsBox').innerHTML=html(); paint(); }).catch(()=>{});
+    return true;
+  }
+  function close(){ if(!OV) return; const a=document.activeElement; if(a&&OV.contains(a)) a.blur(); OV.remove(); OV=null; document.body.style.overflow=''; if(KGE.draw) KGE.draw(); }
+  function save(c,k,x){
+    const s=RC.shubo[c.no]; if(!s) return;
+    if(k==='y'||k==='g'||k==='x'){ window.mzkPut(c, k==='y'?{y:x,'c.w':'','c.r':''}:{[k]:x}); return; }
+    if(k==='temp'||k==='tPM'){ const d=dayIx(c), D=(s.days||[])[d-1]; if(D) D[k]=x; recSaveBg({action:'shubo_save',no:c.no,day:d,values:{[k]:x}},`酒母 順号${c.no} ${d}日目`,true); return; }
+    if(k==='shuboT'){ c.tank=x; const m=rcMaster(c.no); if(m) m.shuboT=x; try{ lsSet('rec.state',RC.state); }catch(e){} recSaveBg({action:'shubo_save',no:c.no,shuboT:x},`酒母 順号${c.no} タンク`,true); return; }
+    if(k==='oto'){ if(x) oroSave(c.no,{to:x.replace(/^[Tt]/,'')}); return; }
+    if(k==='oshaku'){ const r=x===''?{}:oroVol(rcMaster(c.no),num(x)); oroSave(c.no,{shaku:x, ryo:r.L!==undefined?String(r.L):oroOf(c.no).ryo}); return; }
+    if(k==='oryo'){ oroSave(c.no,{shaku:oroOf(c.no).shaku, ryo:x}); return; }
+    const p={[k]:x}; if(k==='shaku'&&x!==''){ const r=oroVol(rcMaster(c.no),num(x)); if(r.L!==undefined) p.ryo=String(r.L); }
+    s.setup=Object.assign(s.setup||{},p); recSaveBg({action:'shubo_save',no:c.no,setup:p},`酒母 順号${c.no} 仕込時の値`,true);
+  }
+  const RNG={mizukoji:[0,40],mushi:[0,70],temp:[0,40],tPM:[0,40],g:[5,40],x:[5,40],shaku:[0,3000],oshaku:[0,3000]};
+  const outsider=()=>typeof igActive==='function'&&igActive()&&!window.confirm('酒母の担当者以外の入力です。変えてよいですか？');
+  document.addEventListener('input',e=>{ if(OV&&OV.contains(e.target)) paint(); });
+  document.addEventListener('focusin',e=>{ const el=e.target; if(OV&&OV.contains(el)&&el.matches('input')){ el.dataset.pv=el.value; try{ el.select(); }catch(_){} } });
+  document.addEventListener('keydown',e=>{ if(OV&&OV.contains(e.target)&&e.key==='Enter'&&e.target.matches('input')){ e.preventDefault(); e.target.blur(); } });
+  document.addEventListener('change',e=>{ const el=e.target; if(!OV||!OV.contains(el)||!el.dataset.sk) return;
+    const c=C[el.dataset.si], k=el.dataset.sk, x=el.value.normalize('NFKC').replace(/,/g,'').trim(), was=el.dataset.pv||''; const back=()=>{ el.value=was; el.dataset.pv=was; setTimeout(paint,0); };
+    if(x===was) return; const n=num(x);
+    if(x!==''&&!/^(shuboT|oto)$/.test(k)&&(!ok(n)||n<0)){ rcToast('数字を確かめてください',true); back(); return; }
+    if(outsider()){ back(); return; }
+    const g=RNG[k]; if(x!==''&&g&&(n<g[0]||n>g[1])&&!window.confirm(`${x}\nありえない値かもしれません。このまま入れますか？`)){ back(); return; }
+    el.dataset.pv=x; save(c,k,x); setTimeout(paint,0); });
+  document.addEventListener('click',e=>{ if(!OV||!OV.contains(e.target)) return; const t=e.target, a=document.activeElement; if(t.closest('[data-mzsx]')){ close(); return; } if(t.matches('input')) return;
+    if(a&&a!==t&&OV.contains(a)&&a.matches('input')) a.blur();
+    const to=t.closest('[data-to]'); if(to){ const c=C[to.dataset.si]; if(oroOf(c.no).to===to.dataset.to||outsider()) return; oroSave(c.no,{to:to.dataset.to}); paint(); return; }
+    const q=t.closest('.mzk-q'); if(!q||q.querySelector('button').disabled) return; const c=C[q.dataset.si], k='c.'+q.dataset.sq, v=memo(c), d=new Date(); if(outsider()) return;
+    window.mzkPut(c,{[k]:v[k]?'':`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} ${ST.name||''}`.trim()}); paint(); });
+  if(typeof hBack!=='undefined'&&hBack) hBack.addEventListener('click',close);
+  /* スマホ：酒母の表を指で押したとき */
+  const hit=t=>{ if(!t||!t.closest||!app.contains(t)||t.closest('.kg-t.mk')) return null;
+    const o=t.closest('.kg-t.ed .oro-c'); if(o){ const b=o.querySelector('.oro-box'), i=t.closest('.oro-i'); return b?{no:b.dataset.no,mode:'oro',key:i&&i.dataset.k==='ryo'?'oryo':'oshaku'}:null; }
+    const s=t.closest('.kg-t.ed .ssc'); if(s){ const i=s.querySelector('.kg-ss'); return i?{no:i.dataset.no,mode:'moto',key:i.dataset.sk}:null; }
+    const d=t.closest('.kg-t.ed .kg-i[data-day="1"]'); return d&&/^(temp|tPM)$/.test(d.dataset.k)?{no:d.dataset.no,mode:'moto',key:d.dataset.k}:null; };
+  let tp=null;
+  document.addEventListener('touchstart',e=>{ const p=e.touches[0]; tp=e.touches.length===1&&!OV&&hit(e.target)?{x:p.clientX,y:p.clientY,at:Date.now()}:null; },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{ const p=e.touches[0]; if(tp&&(Math.abs(p.clientX-tp.x)>10||Math.abs(p.clientY-tp.y)>10)) tp=null; },{capture:true,passive:true});
+  document.addEventListener('touchcancel',()=>{ tp=null; },true);
+  document.addEventListener('touchend',e=>{ const h=tp&&Date.now()-tp.at<900?hit(e.target):null; tp=null; if(!h||!open(h.no,h.mode,h.key)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); const a=document.activeElement; if(a&&a!==document.body&&!OV.contains(a)) a.blur(); },{capture:true,passive:false});
+  const s=document.createElement('style'); s.textContent=`
+.mzk .hd.mto{background:#6b3f86}.mzk .zh.ond td{background:#a03a12;border-color:#a03a12}
+.mzk-ov .mzs-hy{border:3px solid #a03a12;text-align:left;padding:4px 8px}.mzs-hy div{display:flex;justify-content:space-between;align-items:center;min-height:36px;border-bottom:1px solid #ddd6c6}.mzs-hy div:last-child{border:0}.mzs-hy b{font-size:22px}.mzs-hy i{font-style:normal;font-size:17px;color:#b3200f}.mzs-hy .on{background:#ffe3bd}.mzk-ov .mzs-hy small{font-size:16px}.mzs-hy .ng{color:#b3200f;font-size:16px;font-weight:700}
+.mzk-ov .mzk td.mzs-an{border:3px solid #a03a12;color:#a03a12;font-size:32px}.mzk-ov .mzk td.mzs-an em{display:block;font-style:normal;font-size:26px;color:#111}.mzs-an span{display:block;font-size:16px;line-height:1.35}.mzs-hy small,.mzs-hy i,.mzs-hy b{white-space:nowrap}.mzk-ov .mzk td.mzs-an,.mzk-ov .mzk td.mzs-hy{line-height:1.2}@media(max-width:480px){.mzk-ov #mzsBox .mzk-q .v{font-size:23px}.mzk-ov #mzsBox .mzk-q .v small{font-size:12px}.mzk-ov #mzsBox .mzk-q button{font-size:15px;padding:0 2px}}
+.mzs-to button{display:block;width:100%;min-height:52px;margin:4px 0;border:2px solid #1b3a5c;border-radius:8px;background:#fff;color:#111;font-size:21px;font-weight:700}.mzs-to .on{background:#1b3a5c;color:#fff}.mzs-to span{display:block;font-size:17px;margin:6px 0}`; document.head.appendChild(s);
+})();
+</script>
+<!-- /mzs1225 -->
 </body>
 </html>
