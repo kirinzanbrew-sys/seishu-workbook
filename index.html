@@ -9843,6 +9843,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-25-7','💧','仕込み','「実際に入れた量」を入れると、投入量との差が号の下に赤い札で残ります。泡流出の札は、号の「ℹ」から付けます。添タンクが未定の号は赤く点滅します。'],
   ['2026-12-25-6','🔍','仕込み・酒母','スマホで添・仲・留や酒母の仕込み・酛卸のマスを押すと、その日の表が大きく開きます。酒母は、品温が外れたときの予備の水の温度も出ます。'],
   ['2026-12-25-5','🌡','ホーム','醪の品温が外れると、🍶仕込みに「○号 ○℃」と出ます（赤＝上限超え、黄＝昨年との差）。押すと表のその号へ。'],
   ['2026-12-25-4','✋','仕込み','尺が明らかに違うと「尺が違います」の窓が出て、直すまで保存できないようにしました。桁が抜けたときは候補から選べます。前に保存した分も、赤い尺を押すと直せます。'],
@@ -26371,6 +26372,10 @@ const st=document.createElement('style'); st.textContent=`
    ・2026-12-25 夕 泰広さん指示（老眼で見えず事故につながった）：スマホ（指）で仕込みの表の 添・仲・留 のマスを押すと、その日のこの表を画面いっぱいに大きく開く。過去の日も
      表の下「仕込み後」に 水麹・蒸米・尺・量（自動）・品温 を足した（bunseki_save setup。入れたらすぐ送る）。尺が違うときは shaku1225 の窓
      過去の日で記録がない所は「未」を出さない。氷は「済」か、過去の日は入れたときに仕込みの表へ
+   ・実際に入れた量（違ったときだけ）→ 投入量との差を自動で。投入量が出せない日（ホースの記録なし等）は 差 を直接入れる。記録 r／dz／df（差）
+     差があれば仕込みの表の号の下に赤い札「留 +200L」（2026-12-25 泰広さん決定：見本の案1）
+   ・泡流出：号の「ℹ」の画面のボタンで付け外し → 号の下に赤い札「🫧 泡流出」（上槽済の号も。同日 泰広さん指示）。記録は「醪作業」作業＝号の札、id＝fuda_順号、メモ awa
+   ・添タンク「未定」は赤塗りで点滅（同日 泰広さん指示。入力中は止まる）
    控え：seishu-workbook_github\_src_mzk1225.js（index.html の mzk1225 の目印の間） */
 (function(){
   if(typeof mwApi!=='function'||typeof shkEvents!=='function'||typeof window.moromiHome!=='function') return;
@@ -26381,11 +26386,12 @@ const st=document.createElement('style'); st.textContent=`
   const Q=()=>lsGet('mzk.q',[])||[];
   const parse=s=>{ try{ const o=JSON.parse(s||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } };
   let COLS=[], busy=false, OV=null, DIRTY=0;
-  const hasRec=c=>(MW.items||[]).some(x=>x.id===c.id&&!x.deleted)||Q().some(q=>q.id===c.id);
+  const memoOf=id=>{ const r=(MW.items||[]).find(x=>x.id===id&&!x.deleted), o=r?parse(r.memo):{}; Q().forEach(q=>{ if(q.id===id) Object.assign(o,q.p); }); return o; };
+  const hasRec=c=>Object.keys(memoOf(c.id)).some(k=>!/^(r|dz|df)$/.test(k));   /* 実際に入れた量だけの記録は「当日の記録」と数えない */
   const idOf=(e,date)=>`mzk_${date}_${e.m.no}_${ST_KEY[e.stage]}`;
   function val(c){
     const b=(RC.bun&&RC.bun[c.no])||{}, k=((b.setup||{})[c.st]||{}).kori;
-    const v={h:'',i:k==null?'':String(k),y:'',o:c.o,a:[]};
+    const v={h:'',i:k==null?'':String(k),y:'',o:c.o,a:[],r:'',dz:''};
     const r=(MW.items||[]).find(x=>x.id===c.id&&!x.deleted); if(r) Object.assign(v,parse(r.memo));
     Q().forEach(q=>{ if(q.id===c.id) Object.assign(v,q.p); });
     if(!Array.isArray(v.a)) v.a=[];
@@ -26401,8 +26407,21 @@ const st=document.createElement('style'); st.textContent=`
     const n=k-KIKAI-Number(v.h)-L.reduce((a,b)=>a+b,0);
     return n<0?{msg:'引きすぎ'}:{n};
   }
+  /* 実際に入れた量 − 投入量。投入量が出せないときは直接入れた差 */
+  const zn=x=>num(String(x==null?'':x).replace(/[−–ー‐]/g,'-').replace(/^＋/,'+'));
+  function diff(c,v){ const r=num(v.r), n=calc(c,v).n; if(r!==null&&!isNaN(r)&&n!==undefined) return {d:Math.round((r-n)*10)/10,auto:true}; const z=zn(v.dz); return {d:z===null||isNaN(z)?null:z}; }
+  const sgn=d=>(d>0?'+':d<0?'−':'')+f(Math.abs(d));
+  /* 号の下の赤い札 */
+  function fuda(){
+    const tds=app.querySelectorAll('.kg-t.mk td.n[data-kgno]'); if(!tds.length) return; const D={};
+    [...(MW.items||[]).filter(x=>!x.deleted),...Q()].forEach(x=>{ const m=String(x.id||'').match(/^mzk_(\d{4}-\d\d-\d\d)_(.+)_(soe|naka|tome)$/); if(!m) return; const o=D[m[2]]=D[m[2]]||{}; if(!o[m[3]]||o[m[3]][0]<=m[1]) o[m[3]]=[m[1],x.id]; });
+    tds.forEach(td=>{ const o=D[td.dataset.kgno]||{}, h=[['soe','添'],['naka','仲'],['tome','留']].map(([k,l])=>{ const d=o[k]?num(memoOf(o[k][1]).df):null; return d?`<i>💧${l}<br>${sgn(d)}L</i>`:''; }).join('')+(memoOf('fuda_'+td.dataset.kgno).awa?'<i>🫧<br>泡流出</i>':'');
+      let e=td.querySelector('.mzk-fd'); if(!h){ if(e) e.remove(); return; }
+      if(!e){ e=document.createElement('span'); e.className='mzk-fd'; const t=td.querySelector('.tk'); t?t.after(e):td.appendChild(e); } if(e.innerHTML!==h) e.innerHTML=h; });
+  }
   /* ---- 記録 ---- */
   function put(c,p){
+    if(!c.name){ const v=Object.assign(val(c),p); if('r' in p||'dz' in p||(v.df!=null&&v.df!=='')){ const d=diff(c,v).d; p=Object.assign({},p,{df:d?String(d):''}); } }
     const q=Q(); q.push({t:Date.now()+Math.random(), id:c.id, item:{...(c.name?{name:c.name}:{}), no:String(c.no),kind:c.stage,liquid:c.liquid,tank:c.tank,plan:c.date,date:c.date}, p}); lsSet('mzk.q',q);
     paint(); flush();
   }
@@ -26448,6 +26467,7 @@ const st=document.createElement('style'); st.textContent=`
     for(let n=0;n<mx;n++) h+=tr(n?'':'− 追加',(c,i,v)=>v.a[n]?`<td><input class="mzk-t" type="text" data-mc="${i}" data-mk="an${n}" value="${esc(v.a[n][0]||'')}" placeholder="名前" aria-label="追加の名前"><span class="mzk-ad">${inp(i,'aq'+n,v.a[n][1],'追加')}<button type="button" data-mc="${i}" data-mx="${n}" aria-label="消す">✕</button></span></td>`:'<td></td>');
     h+=tr('',(c,i)=>`<td><button type="button" class="mzk-a" data-mc="${i}" data-ma="1">＋追加</button></td>`);
     h+=tr('投入量',(c,i)=>cell(i,'w','<span class="v"></span>'),'w');
+    h+=tr('実際に<br>入れた量',(c,i,v)=>`<td>${inp(i,'r',v.r,'実際に入れた量')} <small>L</small></td>`)+tr('差',(c,i,v)=>`<td data-df="${i}">${inp(i,'dz',v.dz,'差').replace('inputmode="decimal"','inputmode="text"')} <small>L</small></td>`);
     const Z=[]; COLS.forEach(c=>c.zai.forEach(z=>{ if(!Z.includes(z.name)) Z.push(z.name); }));
     if(Z.length){ h+=`<tr class="zh"><td colspan="${COLS.length+1}">🧪 酵素剤など（留）</td></tr>`;
       Z.forEach(n=>h+=tr(esc(n),(c,i)=>{ const z=c.zai.find(x=>x.name===n); return z?cell(i,'z.'+n,`<span class="v s">${shkNum(z.qty)}<small> ${esc(z.unit||'')}</small></span>`):''; },'z')); }
@@ -26458,11 +26478,13 @@ const st=document.createElement('style'); st.textContent=`
   }
   /* 入力中の欄を壊さないよう、色・文字・計算だけ直す */
   function paint(){
+    try{ fuda(); }catch(e){ console.log('mzk fuda',e); }
     const box=document.getElementById('mzkBox'); if(!box||!COLS.length) return;
     const V=COLS.map(val), ae=document.activeElement;
     if(COLS.some((c,i)=>V[i].a.length!==box.querySelectorAll(`[data-mc="${i}"][data-mx]`).length)){ if(!(ae&&box.contains(ae)&&ae.matches('input'))){ box.innerHTML=html(); } }
     box.querySelectorAll('input[data-mk]').forEach(el=>{ const v=V[el.dataset.mc], k=el.dataset.mk, m=k.match(/^a([nq])(\d+)$/), x=m?(v.a[m[2]]||[])[m[1]==='n'?0:1]:v[k];
       if(el===ae) v[k]!==undefined&&(v[k]=el.value); else el.value=x==null?'':x; if(m&&el===ae&&v.a[m[2]]) v.a[m[2]]=m[1]==='n'?[el.value,v.a[m[2]][1]]:[v.a[m[2]][0],el.value]; el.readOnly=(k==='i'||k==='y')&&!!v['c.'+k]; });
+    box.querySelectorAll('[data-df]').forEach(td=>{ const c=COLS[td.dataset.df], v=V[td.dataset.df], x=diff(c,v), el=td.querySelector('input'); el.readOnly=!!x.auto; if(el!==ae||x.auto) el.value=x.d===null?'':sgn(x.d); td.classList.toggle('bad',!!x.d); el.disabled=c.date>dtoday(); const r=box.querySelector(`[data-mk="r"][data-mc="${td.dataset.df}"]`); if(r) r.disabled=c.date>dtoday(); });
     box.querySelectorAll('[data-mh]').forEach(b=>{ const h=String(V[b.dataset.mc].h==null?'':V[b.dataset.mc].h), x=HOSE.includes(h)?h:''; if(b.value!==x) b.value=x; b.classList.toggle('mi',x===''); });
     box.querySelectorAll('.mzk-q').forEach(td=>{ const c=COLS[td.dataset.mc], v=V[td.dataset.mc], k=td.dataset.mq, r=calc(c,v), ck=v['c.'+k], b=td.querySelector('button');
       const no=(k==='i'||k==='y')?!(num(v[k])>0):k==='w'?r.n===undefined:false;
@@ -26506,7 +26528,7 @@ const st=document.createElement('style'); st.textContent=`
   }
   function closeBig(){ if(!OV) return; const ae=document.activeElement; if(ae&&OV.contains(ae)) ae.blur(); OV.remove(); OV=null; document.body.style.overflow='';
     if(app.querySelector('.shk-today')) inject(); if(MKE.draw) MKE.draw(); }
-  window.mzkPut=put; window.mzkMemo=id=>{ const r=(MW.items||[]).find(x=>x.id===id&&!x.deleted), o=r?parse(r.memo):{}; Q().forEach(q=>{ if(q.id===id) Object.assign(o,q.p); }); return o; };   /* 酒母（mzs1225）と共用 */
+  window.mzkPut=put; window.mzkMemo=memoOf;   /* 酒母（mzs1225）と共用 */
   window.mzkOpen=openBig; window.mzkPaint=paint;
   document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-mzx]')) closeBig(); });
   if(typeof hBack!=='undefined'&&hBack) hBack.addEventListener('click',closeBig);
@@ -26540,7 +26562,8 @@ const st=document.createElement('style'); st.textContent=`
       if(x!==was) sput(c,{[k]:x}); return; }
     const c=COLS[el.dataset.mc], k=el.dataset.mk, m=k.match(/^a([nq])(\d+)$/), v=val(c), x=m&&m[1]==='n'?el.value.trim():el.value.normalize('NFKC').replace(/,/g,'').trim();
     if(m){ const a=v.a.map(r=>r.slice()); if(!a[m[2]]) return; if(a[m[2]][m[1]==='n'?0:1]===x) return; a[m[2]][m[1]==='n'?0:1]=x; put(c, m[1]==='n'?{a}:amt(k,{a})); }
-    else if(String(v[k]==null?'':v[k])!==x){ if(k==='i'&&c.date<dtoday()&&!hasRec(c)){ if(x===''||!isNaN(num(x))) sput(c,{kori:x}); return; } put(c, amt(k,{[k]:x})); }
+    else if(k==='r'||k==='dz'){ const y=k==='r'?num(x):zn(x); if(x!==''&&(y===null||isNaN(y)||(k==='r'&&y<0))){ rcToast('数字を確かめてください',true); el.value=v[k]; paint(); return; } const z=y===null?'':String(y); if(el.readOnly||String(v[k])===z) return; put(c,k==='r'?{r:z}:{dz:z}); }
+    else if(String(v[k]==null?'':v[k])!==x){ if(k==='i'&&c.date<dtoday()&&!hasRec(c)){ if(x===''||!isNaN(num(x))){ sput(c,{kori:x}); if(v.r) put(c,{r:v.r}); } return; } put(c, amt(k,{[k]:x})); }
   });
   document.addEventListener('click',e=>{ const t=e.target, box=t.closest&&t.closest('#mzkBox'); if(!box||t.matches('input:not([readonly])')) return;
     const ae=document.activeElement; if(ae&&ae!==t&&box.contains(ae)&&ae.matches('input')) ae.blur();   /* スマホはボタンを押しても欄から抜けないので、先に値を確定 */
@@ -26556,6 +26579,15 @@ const st=document.createElement('style'); st.textContent=`
     const r=calc(c,v);
     put(c,Object.assign({},k==='w'&&!on?{i:v.i,y:v.y,o:v.o,kumi:c.kumi,n:r.n}:{},k==='i'||k==='y'?{[k]:v[k]}:{},{['c.'+k]:on?'':`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} ${ST.name||''}`.trim()}));
   });
+  /* 号の「ℹ」の画面：泡流出の付け外し */
+  const kd=window.kiDialog; if(typeof kd==='function') window.kiDialog=function(no,kind){ const r=kd.apply(this,arguments);
+    try{ const body=[...document.querySelectorAll('.ki-dl #kiBody')].pop(); if(kind==='moromi'&&body){ const b=document.createElement('button'), id='fuda_'+no; b.type='button'; b.className='mzk-awa';
+      const p=()=>{ const on=!!memoOf(id).awa; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); b.textContent=on?'🫧 泡流出　✔ 札を付けています':'🫧 泡流出の札を付ける'; };
+      b.onclick=()=>{ if(typeof igActive==='function'&&igActive()&&!window.confirm('仕込みの担当者以外の入力です。変えてよいですか？')) return; const m=rcMaster(no)||{};
+        put({name:'号の札',id,no,stage:'泡流出',liquid:m.liquid||'',tank:String(m.tank||''),date:dtoday()},{awa:memoOf(id).awa?'':'1'}); p(); };
+      p(); body.before(b); } }catch(e){ console.log('mzk awa',e); }
+    return r; };
+  const kb=window.kgBox; if(typeof kb==='function') window.kgBox=function(){ const r=kb.apply(this,arguments); try{ fuda(); }catch(e){ console.log('mzk fuda',e); } return r; };
   const o=window.moromiHome;
   window.moromiHome=async function(...a){
     const top=nav[nav.length-1], r=await o.apply(this,a);
@@ -26584,6 +26616,12 @@ const st=document.createElement('style'); st.textContent=`
 .mzk-a{width:100%;height:36px;border:1.5px dashed #1b3a5c;border-radius:7px;background:none;color:#1b3a5c;font-weight:700}.mzk-ad{display:flex;justify-content:flex-end;gap:2px}.mzk-ad button{width:34px;border:0;background:none;color:#6b675c;font-size:15px}
 .mzk .zh td{background:#5b3f86;border-color:#5b3f86;color:#fff;font-weight:700;text-align:left;height:32px;padding-left:8px}
 .mzk-s{font-size:12px;color:#c0281c}
+.kg-t td.n .mzk-fd{display:block;margin:5px 0 7px!important}.kg-t td.n .mzk-fd i{display:block;font-style:normal;box-sizing:border-box;width:100%;margin:3px 0 0!important;background:#c0281c;color:#fff;border-radius:6px;font-size:16px!important;font-weight:800;line-height:1.2;text-align:center;padding:3px 1px;white-space:nowrap}
+.mzk-awa{display:block;width:100%;min-height:48px;margin:10px 0 0;border:2px solid #c0281c;border-radius:10px;background:#fff;color:#c0281c;font:inherit;font-size:18px;font-weight:700;cursor:pointer}.mzk-awa.on{background:#c0281c;color:#fff}
+.kg-t td.n .soe-tk.none{background:#c0281c;color:#fff;border-color:#c0281c;animation:mzkBl 1.2s ease-in-out infinite}.kg-t td.n .soe-tk.none:focus-within{animation:none}
+@keyframes mzkBl{0%,45%{background:#c0281c;color:#fff}70%,80%{background:#fbd5cf;color:#8f1a10}100%{background:#c0281c;color:#fff}}
+.mzk td[data-df] .mzk-n{width:72px}.mzk-ov .mzk td[data-df] .mzk-n{width:92px}.mzk td[data-df].bad input{color:#c0281c}
+@media (prefers-reduced-motion:reduce){.kg-t td.n .soe-tk.none{animation:none}}
 .mzk .zh.ato td{background:#46606f;border-color:#46606f}.mzk td.mada{background:#ffe3bd;border:2px solid #d97a1c}.mzk td.bad{background:#fde3df;border:3px solid #c0281c;color:#c0281c}.mzk td.koko{box-shadow:0 0 0 3px #1b3a5c}
 .mzk-ov{position:fixed;inset:0;z-index:8000;background:#fffaf0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(6px + env(safe-area-inset-top)) 6px calc(90px + env(safe-area-inset-bottom))}
 .mzk-ov .mzk-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fffaf0;padding:4px 0 6px}.mzk-ov .mzk-bar b{font-size:22px}.mzk-ov .mzk-bar button{min-height:48px;padding:0 14px;border:2px solid #1b3a5c;border-radius:10px;background:#fff;color:#1b3a5c;font:inherit;font-size:18px;font-weight:700}
