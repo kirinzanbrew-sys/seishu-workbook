@@ -26462,13 +26462,13 @@ const st=document.createElement('style'); st.textContent=`
      送る前に最新を読み、変えた項目だけ重ねる（2人で押しても消し合わない）。送れない分は端末に預かり（mzk.q）、30秒ごとに送り直す
    ・氷を「済」にしたら、仕込みの表の「氷」にも入れる
    ・2026-12-25 夕 泰広さん指示（老眼で見えず事故につながった）：スマホ（指）で仕込みの表の 添・仲・留 のマスを押すと、その日のこの表を画面いっぱいに大きく開く。過去の日も
-     表の下「仕込み後」に 水麹・蒸米・尺・量（自動）・品温・1℃水 を足した（bunseki_save setup。入れたらすぐ送る）。尺が違うときは shaku1225 の窓
+     表の下「仕込み後」に 水麹・蒸米・尺・量（自動）・品温 を足した（bunseki_save setup。入れたらすぐ送る）。尺が違うときは shaku1225 の窓
      過去の日で記録がない所は「未」を出さない。氷は「済」か、過去の日は入れたときに仕込みの表へ
    控え：seishu-workbook_github\_src_mzk1225.js（index.html の mzk1225 の目印の間） */
 (function(){
   if(typeof mwApi!=='function'||typeof shkEvents!=='function'||typeof window.moromiHome!=='function') return;
-  const NAME='水の計算', KIKAI=18, HOSE=['10','25'], ST_KEY={添:'soe',仲:'naka',留:'tome'}, HG={添:'初添',仲:'仲添',留:'留添'};
-  const ATO=[['mizukoji','水麹','℃'],['mushi','蒸米','℃'],['shaku','尺','mm'],['ryo','量','L'],['hin','品温','℃'],['w1','1℃水','L']];
+  const NAME='水の計算', KIKAI=18, HOSE=['0','10','25'], ST_KEY={添:'soe',仲:'naka',留:'tome'}, HG={添:'初添',仲:'仲添',留:'留添'};
+  const ATO=[['mizukoji','水麹','℃'],['mushi','蒸米','℃'],['shaku','尺','mm'],['ryo','量','L'],['hin','品温','℃']];
   const num=v=>{ if(v===''||v==null) return null; const n=Number(String(v).normalize('NFKC').replace(/,/g,'').trim()); return isFinite(n)?n:NaN; };
   const f=n=>Number(n).toLocaleString('ja-JP',{maximumFractionDigits:1});
   const Q=()=>lsGet('mzk.q',[])||[];
@@ -26487,7 +26487,7 @@ const st=document.createElement('style'); st.textContent=`
   /* 投入量：{n} か {msg} */
   function calc(c,v){
     const k=num(c.kumi); if(k===null||isNaN(k)) return {msg:'汲水なし'};
-    if(!HOSE.includes(String(v.h))) return {msg:'ホースを選ぶ'};
+    if(!HOSE.includes(String(v.h))) return {msg:'ホースを選択'};
     if(num(v.i)===null) return {msg:'氷を入れる'};
     const L=[num(v.i),num(v.y)||0,c.o===''?0:num(v.o)||0,...v.a.map(x=>num(x[1])||0)];
     if([v.i,v.y,v.o,...v.a.map(x=>x[1])].some(x=>{ const n=num(x); return n!==null&&(isNaN(n)||n<0); })) return {msg:'数字を確認'};
@@ -26533,7 +26533,7 @@ const st=document.createElement('style'); st.textContent=`
     h+=tr('米 kg',c=>`<td class="m"><small>麹</small> ${shkNum(c.koji,0)||'—'}　<small>掛</small> ${shkNum(c.kake,0)||'—'}</td>`);
     h+=tr('汲水',c=>`<td class="k">${num(c.kumi)===null?'—':f(num(c.kumi))+'<small> L</small>'}${c.hg!==null&&c.hg!==num(c.kumi)?`<em>配合表 ${f(c.hg)}</em>`:''}</td>`);
     h+=tr('− 機械止まるまで',()=>`<td class="k">${KIKAI}</td>`);
-    h+=tr('− ホース',(c,i)=>`<td><span class="mzk-h" role="group" aria-label="ホース">${HOSE.map(x=>`<button type="button" data-mc="${i}" data-mh="${x}">${x}</button>`).join('')}</span></td>`);
+    h+=tr('− ホース',(c,i)=>`<td><select class="mzk-h" data-mc="${i}" data-mh="1" aria-label="${c.stage} ホース"><option value="">選択</option>${HOSE.map(x=>`<option value="${x}">${x} L</option>`).join('')}</select></td>`);   /* 選んだ数字だけ見える（泰広さん） */
     h+=tr('− 氷',(c,i,v)=>cell(i,'i',inp(i,'i',v.i,'氷')));
     h+=tr('− 予備',(c,i,v)=>cell(i,'y',inp(i,'y',v.y,'予備')));
     [['添','酛卸分'],['仲','踊返分']].forEach(([s,l])=>{ if(COLS.some(c=>c.stage===s&&c.o!=='')) h+=tr('− '+l,(c,i,v)=>c.stage===s&&c.o!==''?`<td>${inp(i,'o',v.o,l)}</td>`:''); });
@@ -26556,7 +26556,7 @@ const st=document.createElement('style'); st.textContent=`
     if(COLS.some((c,i)=>V[i].a.length!==box.querySelectorAll(`[data-mc="${i}"][data-mx]`).length)){ if(!(ae&&box.contains(ae)&&ae.matches('input'))){ box.innerHTML=html(); } }
     box.querySelectorAll('input[data-mk]').forEach(el=>{ const v=V[el.dataset.mc], k=el.dataset.mk, m=k.match(/^a([nq])(\d+)$/), x=m?(v.a[m[2]]||[])[m[1]==='n'?0:1]:v[k];
       if(el===ae) v[k]!==undefined&&(v[k]=el.value); else el.value=x==null?'':x; if(m&&el===ae&&v.a[m[2]]) v.a[m[2]]=m[1]==='n'?[el.value,v.a[m[2]][1]]:[v.a[m[2]][0],el.value]; el.readOnly=(k==='i'||k==='y')&&!!v['c.'+k]; });
-    box.querySelectorAll('[data-mh]').forEach(b=>{ const on=String(V[b.dataset.mc].h)===b.dataset.mh; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+    box.querySelectorAll('[data-mh]').forEach(b=>{ const h=String(V[b.dataset.mc].h==null?'':V[b.dataset.mc].h), x=HOSE.includes(h)?h:''; if(b.value!==x) b.value=x; b.classList.toggle('mi',x===''); });
     box.querySelectorAll('.mzk-q').forEach(td=>{ const c=COLS[td.dataset.mc], v=V[td.dataset.mc], k=td.dataset.mq, r=calc(c,v), ck=v['c.'+k], b=td.querySelector('button');
       const no=(k==='i'||k==='y')?!(num(v[k])>0):k==='w'?r.n===undefined:false;
       if(k==='w'){ const s=td.querySelector('.v'); s.classList.toggle('ng',r.n===undefined); s.innerHTML=r.n===undefined?esc(r.msg):f(r.n)+'<small> L</small>'; }
@@ -26564,7 +26564,7 @@ const st=document.createElement('style'); st.textContent=`
       b.textContent=on?'✔ 済':no?(k==='w'?'':k==='i'&&num(v.i)===null?'':'なし'):'未'; b.setAttribute('aria-pressed',on); td.title=on?String(ck):''; b.disabled=no||c.date>dtoday();
       if(c.date<dtoday()&&!hasRec(c)&&!on){ td.classList.add('no'); b.textContent=''; b.disabled=true; if(k==='w'&&r.n===undefined){ const s=td.querySelector('.v'); s.classList.remove('ng'); s.textContent='—'; } } });
     box.querySelectorAll('[data-ms]').forEach(td=>{ const c=COLS[td.dataset.mc], k=td.dataset.ms, el=td.querySelector('input'), v=sval(c,k), ng=(k==='shaku'||k==='ryo')&&window.sfChk&&!!window.sfChk(c.no,c.st,sval(c,'shaku'));
-      if(el){ if(el!==ae) el.value=v; el.disabled=c.date>dtoday(); } else td.innerHTML=(num(v)===null?'—':f(num(v)))+'<small> L</small>'; td.classList.toggle('bad',ng); td.classList.toggle('mada',!!el&&k!=='w1'&&v===''&&c.date<=dtoday()); });
+      if(el){ if(el!==ae) el.value=v; el.disabled=c.date>dtoday(); } else td.innerHTML=(num(v)===null?'—':f(num(v)))+'<small> L</small>'; td.classList.toggle('bad',ng); td.classList.toggle('mada',!!el&&v===''&&c.date<=dtoday()); });
     const s=box.querySelector('.mzk-s'), n=Q().length; if(s) s.textContent=n?`未送信 ${n}件（自動で送り直します）`:'';
   }
   function build(date){
@@ -26618,9 +26618,12 @@ const st=document.createElement('style'); st.textContent=`
     const send=v=>{ const q=v===''?null:sk19VolNow(rcMaster(c.no),c.st,Number(v)); sput(c,q?{shaku:v,ryo:String(q.L)}:{shaku:v}); };
     if(x!==''&&window.sfChk&&window.sfChk(c.no,c.st,x)) window.sfOpen(c.no,c.st,x,send,paint); else if(x!==was) send(x);
   }
+  document.addEventListener('change',e=>{ const el=e.target; if(!el.closest||!el.closest('#mzkBox')||!el.dataset.mh) return; const c=COLS[el.dataset.mc], v=val(c);
+    if(OV&&typeof igActive==='function'&&igActive()&&!window.confirm('仕込みの担当者以外の入力です。変えてよいですか？')){ paint(); return; }
+    if(String(v.h==null?'':v.h)!==el.value) put(c,amt('h',{h:el.value})); });
   document.addEventListener('focusin',e=>{ const el=e.target; if(OV&&OV.contains(el)&&el.matches('input')) el.dataset.pv=el.value; });
   const amt=(k,v)=>Object.assign({'c.w':''},(k==='i'||k==='y')?{['c.'+k]:''}:{},v);
-  document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('#mzkBox')) paint(); });
+  document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('#mzkBox')&&!e.target.dataset.mh) paint(); });
   document.addEventListener('change',e=>{ const el=e.target; if(!el.closest||!el.closest('#mzkBox')||!(el.dataset.mk||el.dataset.sk)) return;
     if(OV&&typeof igActive==='function'&&igActive()&&el.dataset.pv!==el.value&&!window.confirm('仕込みの担当者以外の入力です。変えてよいですか？')){ el.value=el.dataset.pv||''; paint(); return; }
     if(el.dataset.sk){ const c=COLS[el.dataset.mc], k=el.dataset.sk, x=el.value.normalize('NFKC').replace(/,/g,'').trim(), was=sval(c,k);
@@ -26637,8 +26640,7 @@ const st=document.createElement('style'); st.textContent=`
     const hd=t.closest('[data-mo]'); if(hd){ go(()=>moromiSheet(hd.dataset.mo)); return; }   /* 前の枠と同じく、押すとその仕込みの画面 */
     const b=t.closest('button[data-mc]'), q=t.closest('.mzk-q');
     if(b){ const c=COLS[b.dataset.mc], v=val(c);
-      if(b.dataset.mh){ if(String(v.h)!==b.dataset.mh) put(c,amt('h',{h:b.dataset.mh})); }
-      else if(b.dataset.ma) put(c,{a:v.a.concat([['','']])});
+      if(b.dataset.ma) put(c,{a:v.a.concat([['','']])});
       else if(b.dataset.mx) put(c,amt('a',{a:v.a.filter((_,i)=>i!==Number(b.dataset.mx))}));
       return; }
     if(!q||q.querySelector('button').disabled) return;
@@ -26671,7 +26673,7 @@ const st=document.createElement('style'); st.textContent=`
 .mzk .mzk-q.on{background:#fff;border-color:var(--line,#ddd6c6);color:#6b675c}.mzk-q.on button{color:#1c7c45}
 .mzk .mzk-q.no{background:#f4f1e8;border-color:var(--line,#ddd6c6);cursor:default}.mzk-q.no button{color:#77736a;font-weight:400}
 .mzk .v{font-size:23px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.mzk .v.s{font-size:16px}.mzk .v.ng{font-size:13px;color:#c0281c;white-space:normal}
-.mzk-h{display:flex}.mzk-h button{flex:1;height:38px;border:1.5px solid #a99f88;background:#fff;color:#26241f;font-size:16px;font-weight:700;padding:0}.mzk-h button:first-child{border-radius:7px 0 0 7px}.mzk-h button:last-child{border-radius:0 7px 7px 0;border-left:0}.mzk-h .on{background:#1b3a5c;border-color:#1b3a5c;color:#fff}
+.mzk-h{width:100%;height:40px;border:1.5px solid #a99f88;border-radius:7px;background:#fff;color:#26241f;font:inherit;font-size:18px;font-weight:700;text-align:right;text-align-last:right;padding:0 6px}.mzk-h.mi{border:2px solid #d9822b;background:#ffe3bd;color:#7a3d00}
 .mzk-a{width:100%;height:36px;border:1.5px dashed #1b3a5c;border-radius:7px;background:none;color:#1b3a5c;font-weight:700}.mzk-ad{display:flex;justify-content:flex-end;gap:2px}.mzk-ad button{width:34px;border:0;background:none;color:#6b675c;font-size:15px}
 .mzk .zh td{background:#5b3f86;border-color:#5b3f86;color:#fff;font-weight:700;text-align:left;height:32px;padding-left:8px}
 .mzk-s{font-size:12px;color:#c0281c}
@@ -26681,7 +26683,7 @@ const st=document.createElement('style'); st.textContent=`
 .mzk-ov .mzk th{font-size:16px;width:78px;color:#111}.mzk-ov .mzk th.hd{font-size:20px;width:auto;color:#fff}.mzk-ov .mzk .hd b{font-size:28px}.mzk-ov .mzk .hd small{font-size:16px}
 .mzk-ov .mzk td{height:56px}.mzk-ov .mzk td.k{font-size:25px}.mzk-ov .mzk td.m{font-size:19px;padding-right:4px}.mzk-ov .mzk small{font-size:14px}
 .mzk-ov .mzk input{height:46px;font-size:24px;color:#111}.mzk-ov .mzk .mzk-n{width:78px}.mzk-ov .mzk .mzk-t{font-size:18px}
-.mzk-ov .mzk .v{font-size:28px;color:#111}.mzk-ov .mzk .v.s{font-size:22px}.mzk-ov .mzk .v.ng{font-size:16px;white-space:nowrap}.mzk-ov .mzk-q button{font-size:17px;min-width:40px}.mzk-ov .mzk-h button{height:46px;font-size:22px}.mzk-ov .mzk .zh td{font-size:18px;height:38px}.mzk-ov .mzk-a{font-size:17px;height:44px}`; document.head.appendChild(s);
+.mzk-ov .mzk .v{font-size:28px;color:#111}.mzk-ov .mzk .v.s{font-size:22px}.mzk-ov .mzk .v.ng{font-size:16px;white-space:nowrap}.mzk-ov .mzk-q button{font-size:17px;min-width:40px}.mzk-ov .mzk-h{height:50px;font-size:24px}.mzk-ov .mzk .zh td{font-size:18px;height:38px}.mzk-ov .mzk-a{font-size:17px;height:44px}`; document.head.appendChild(s);
 })();
 </script>
 <!-- /mzk1225 -->
