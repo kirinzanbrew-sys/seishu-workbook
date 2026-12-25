@@ -9843,6 +9843,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-25-1','🖥','ホーム','PCのホームを開いているときに、仕込みの画面が勝手に出て、右上の麹の枠が表に重なることがあったのを直しました。'],
   ['2026-12-24-1','🍶','きき酒・仕込カルテ','きき酒の評価の「クセ」を「バランス」に変えました。気になる所に「雑味」、欠点の香りに「脂臭」を足しました。「＋ 作成」の見本は［原酒｜濾過済］の2つになり、これまでの「濾過前」は「原酒」と表示します（原酒は選んだ仕込みごとに1本ずつ作ります）。［履歴］には、自分の評価を直せる「修正」ボタンが出るようになります（準備ができしだい自動で出ます）。仕込カルテの「原酒評価」は表示だけになり、きき酒で付けた全員の評価が原酒と濾過済に分かれて出ます。評価はホームの「きき酒」から入力してください。'],
   ['2026-12-23-5','🍶','注目のお酒','「ℹ情報」に「注目のお酒」を新しく作りました。話題のお酒と麒麟山のお酒を、商品名・会社名でさがせます。酵母・麹・酒母・米・アルコール度数・日本酒度・酸度などの造りの情報が並び、数値の近いお酒もくらべられます。「酒質からさがす」では、つくりたい成分値や味の言葉を入れると、似たお酒が合い具合の高い順に出ます。'],
   ['2026-12-23-4','🍶','仕込み（📝記録）','③アルコール添加で、添加量の左に添加先のタンク（醪タンク）を出すようにしました。タンクを足すボタンは「＋ タンクを追加」にして、「添加アルコール」の見出しの右に小さく置きました（昨年の残りなどは、足した行の▼で「ほかから」を選びます）。合計はタンクを2本以上使ったときだけ出ます。'],
@@ -26413,5 +26414,36 @@ const st=document.createElement('style'); st.textContent=`
 })();
 </script>
 <!-- /sake1223 -->
+<!-- profix1225 -->
+<script>
+/* ================= 🖥 PCのホーム：仕込みの画面が上から描かれて麹の枠が重なる不具合（2026-12-25 泰広さん「PC版バグってる」） =================
+   原因：ホームの「醪の経過」の見出しも id=kgHd なので、裏で上槽日が更新されたとき（rkKeep・ydLoadBoth・ydAfterJo など）に
+         ホームなのに moromiHome() が直接呼ばれ、仕込みの画面がホームに上書きされていた（麹の窓 #proKif と body.pro は残る）
+   直し：①PCのホームを出しているときの moromiHome() は、ホームの醪の表だけ描き直す（仕込みを開く操作は go が先に pro を外すので今まで通り）
+         ②読み込みの途中で戻るなどして、後から別の画面がホームに上書きされたときは、ホームを描き直す
+   控え：seishu-workbook_github\_src_profix1225.js（<!-- profix1225 --> ブロック、</body> の直前） */
+(function(){
+  if(typeof PRO==='undefined'||PRO_EMB) return;
+  const isPro=()=>document.body.classList.contains('pro'), g=()=>document.querySelector('#app .pro-g');
+  const o=window.moromiHome;
+  let wt=0;
+  function mor(){ clearTimeout(wt); const box=document.getElementById('proMor'), a=document.activeElement; if(!isPro()||!g()||!box) return;
+    if(a&&box.contains(a)&&a.matches('input,select,textarea')){ wt=setTimeout(mor,2000); return; }   // マスに入力中は終わるまで待つ
+    try{ proMorDraw(); }catch(e){ console.log('profix',e); } }
+  if(typeof o==='function') window.moromiHome=function(){
+    if(isPro()&&g()&&document.getElementById('proMor')){ mor(); return Promise.resolve(); }
+    return o.apply(this, arguments); };
+  let last=0, tm=0;
+  function chk(){
+    if(!isPro()||g()) return;
+    if(nav.length!==1){ document.body.classList.remove('pro'); if(PRO.kif) PRO.kif.style.display='none'; return; }
+    const w=1500-(Date.now()-last); clearTimeout(tm);
+    if(w>0){ tm=setTimeout(chk,w); return; }
+    last=Date.now(); try{ go(home,false); }catch(e){ console.log('profix',e); }
+  }
+  new MutationObserver(chk).observe(document.getElementById('app'),{childList:true});
+})();
+</script>
+<!-- /profix1225 -->
 </body>
 </html>
