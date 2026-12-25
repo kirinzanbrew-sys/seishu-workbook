@@ -949,7 +949,7 @@ function progress(){
     h+=`</div>`;
   }
   h+=`<h2>記録の書き出し</h2>
-    <div class="card"><div class="muted" style="margin-bottom:8px">下のテキストをコピーすれば、そのまま報告に使えます。学習の記録はサーバーにも自動で保管されています。</div>
+    <div class="card"><div class="muted" style="margin-bottom:8px">コピーして報告に使えます。</div>
     <textarea id="ex" readonly></textarea>
     <button class="btn o" id="cp" style="margin-top:8px">コピーする</button></div>`;
   app.innerHTML=h;
@@ -980,7 +980,7 @@ function settings(){
     <h2>そのほか</h2>
     <button class="btn o" id="lo">ログアウト</button>
     <div class="muted" style="font-size:12px;text-align:center">
-      ログアウトしても学習の記録は残ります。次にログインすれば続きから使えます。
+      学習の記録は残ります。
     </div>`;
   $('#pgo').onclick=async()=>{
     const o=$('#p0').value, a=$('#p1').value, b2=$('#p2').value, m=$('#pmsg');
@@ -1196,8 +1196,8 @@ function capacityPanel(k){
         <div class="tl-row"><span>全容量</span><b>${fnum(t.f,0)} ℓ</b></div>
         <div class="tl-row"><span>底板面（いちばん深いところ）</span><b>${fnum(t.bottom,0)} ℓ</b></div>
         </div>`:''}
-      ${blocked?`<div class="tl-warn" style="margin-top:8px;background:#fdecec;border-color:#e0a0a0;color:#8a1c1c;font-weight:700">この容器は、造りexの早見表そのものに直らない数値があります。誤った数値を出さないため、アプリでは計算しません。必ず造りexの画面で確認してください。${t.reason?`<div style="font-weight:400;margin-top:4px">${esc(t.reason)}</div>`:''}</div>`:''}
-      ${t&&!blocked?`<div style="margin-top:8px;font-size:12px;color:#1d6b45">✓ 造りexが書き出した早見表そのまま（容器番号も造りexのもの）</div>`:''}
+      ${blocked?`<div class="tl-warn" style="margin-top:8px;background:#fdecec;border-color:#e0a0a0;color:#8a1c1c;font-weight:700">造りexの早見表に誤りがある容器です。ここでは計算しません。必ず造りexの画面で確認。${t.reason?`<div style="font-weight:400;margin-top:4px">${esc(t.reason)}</div>`:''}</div>`:''}
+      ${t&&!blocked?`<div style="margin-top:8px;font-size:12px;color:#1d6b45">✓ 造りexの早見表のまま</div>`:''}
     </div>`;
 }
 /* パネルで今わかっている量（ℓ）。合計に使う */
@@ -1223,7 +1223,7 @@ async function capacityScreen(){
       </div>
       ${capacityPanel(sel)}
       ${(a!==null&&b!==null)?`<div class="card"><div class="tl-row"><span>タンク①＋②</span><b class="tl-big">${fnum(a+b,0)} ℓ</b></div></div>`:''}
-      <p class="tl-note">空寸（上からの寸法）で引く早見表です。表は2mmごとで、間の寸法は前後の値から直線で補っています。<br>
+      <p class="tl-note">空寸（上からの寸法）で引く。2mmごと、間は直線で補う。<br>
         ${TANKS.version?`早見表：${esc(TANKS.version)}（${TANKS_INFO}）`:''}
         ${(()=>{const b=TANKS.tanks.filter(x=>x.blocked);return b.length?`<br><b style="color:#8a1c1c">容器 ${b.map(x=>x.no).join('・')} は造りexの数値に直らないところがあるため、計算しません。</b>`:'';})()}</p>
       <button class="tl-link" id="capClr">入力を消す</button>`;
@@ -1270,7 +1270,7 @@ function filterScreen(){
       <div class="card" style="margin-top:10px"><div style="font-weight:700;color:var(--navy);margin-bottom:6px">全部を合わせると</div>
       ${FIELDS.map(f=>`<div class="tl-row"><span>${f[1]}</span><b>${fnum(wavg(all,f[0]),f[0]==='sm'?1:2)}</b></div>`).join('')}
       <div class="tl-row"><span>合計量</span><b class="tl-big">${fnum(sumL(all),0)} ℓ</b></div></div>
-      <p class="tl-note">各数値は量（ℓ）で重みをつけた平均です。空欄のタンクはその項目の計算から外します（Excel版は空欄を0として計算していました）。</p>
+      <p class="tl-note">量（ℓ）の加重平均。空欄のタンクは、その項目の計算から外します。</p>
       <button class="tl-link" id="fClr">すべて消す</button>`;
     app.innerHTML=h;
     app.querySelectorAll('input[data-g]').forEach(inp=>inp.addEventListener('change',()=>{
@@ -1316,7 +1316,7 @@ function alcScreen(){
     app.innerHTML=`<div style="height:12px"></div>
       <div class="card"><div style="font-weight:700;color:var(--navy);margin-bottom:6px">醪</div><div class="tl-grid">${inp('mSM','日本酒度')}${inp('mL','量（ℓ）','numeric')}${inp('mAlc','Alc（%）')}</div></div>
       <div class="card"><div style="font-weight:700;color:var(--navy);margin-bottom:6px">四段</div><div class="tl-grid">${inp('ySM','日本酒度')}${inp('yL','量（ℓ）','numeric')}${inp('yAlc','Alc（%）')}</div>
-        <p class="tl-note">四段が無いときは量を0に。四段のAlcはExcel版と同じ1%を初期値にしています。</p></div>
+        <p class="tl-note">四段なしは量を0に。四段のAlcは初期値1%。</p></div>
       <div class="card"><div style="font-weight:700;color:var(--navy);margin-bottom:6px">アルコール</div><div class="tl-grid">${inp('aSM','日本酒度')}${inp('aAlc','度数（%）')}</div></div>
       <div class="card"><div class="tl-grid">${inp('tgt','目標の日本酒度')}${inp('step','表の刻み')}</div>
         ${r?`<div style="margin-top:10px">
@@ -1324,7 +1324,7 @@ function alcScreen(){
           <div class="tl-row"><span>添加後の量</span><b>${fnum(r.tot,0)} ℓ</b></div>
           <div class="tl-row"><span>添加後のAlc</span><b>${fnum(r.alc,2)} %</b></div></div>`:'<p class="tl-note">醪・アルコール・目標の数字を入れると計算します。</p>'}
       </div>${tbl}
-      <p class="tl-note">式はExcel「Aｌｃ添加」の伝辛シートと同じです。日本酒度を量で加重平均できるものとして計算しています。</p>
+      <p class="tl-note">日本酒度は量で加重平均できるものとして計算（Excel「Aｌｃ添加」と同じ式）。</p>
       <button class="tl-link" id="aDef">初期値（伝辛シートの例）に戻す</button>`;
     app.querySelectorAll('[data-a]').forEach(i=>i.addEventListener('change',()=>{ s[i.dataset.a]=i.value; lsSet('tool.alc',s); draw(); }));
     $('#aDef').onclick=()=>{ s=Object.assign({},def); lsSet('tool.alc',s); draw(); };
@@ -1686,7 +1686,7 @@ function mfgSrcInfo(k, label){
   const pc = MFG&&MFG.meta&&MFG.meta.pcSeen;
   const stale = pc && (Date.now()-new Date(pc).getTime() > 30*60000);
   return `<p class="mf-info">元データ：${esc(label)}（${esc(m.file||'—')}・保存 ${tjp(m.mtime)}）<br>
-    アプリへの反映：${tjp(m.at)}　／　会社PCの最終確認：${tjp(pc)}${stale?'<br><b style="color:var(--ng)">会社PCと30分以上つながっていません（PCの電源が切れている可能性）。表示は最後に届いた内容です。</b>':''}</p>`;
+    アプリへの反映：${tjp(m.at)}　／　会社PCの最終確認：${tjp(pc)}${stale?'<br><b style="color:var(--ng)">会社PC 未接続（30分以上・電源切れの可能性）。表示は最後に届いた内容です</b>':''}</p>`;
 }
 /* 画面を開いたら、まず手元の内容を出し、裏で最新を取り直して描き直す */
 let MFG_RERENDER = null;
@@ -1713,7 +1713,7 @@ function riceScreen(){
     ${card('bSen','🚿','洗米チェック','その日の洗米数量（麹米・掛米）を30kg袋で')}
     ${card('bZai','📦','在庫管理','品種・精米歩合ごとのその日の在庫')}
     ${card('bPdf','📄','洗米予定表','ひと月ぶんの予定表を表で見る')}
-    <p class="tl-note">造りexの洗米予定表・品種受払が更新されると、数分でここに反映されます。</p>
+    <p class="tl-note">造りexの洗米予定表・品種受払を書き出すと、数分で反映。</p>
     ${riceShortView(dtoday())}`;
   $('#bSen').onclick=()=>go(()=>senmaiScreen());
   $('#bZai').onclick=()=>go(()=>zaikoScreen());
@@ -1925,7 +1925,7 @@ function libScreen(){
     h += tabs;
     h += (LIB_TAB.v==='ask') ? libAskBody() : libFindBody();
     h += `<p class="mf-info">収録 ${libItems().length}件（酵母 ${LIB.counts&&LIB.counts['酵母']||0}／種麹 ${LIB.counts&&LIB.counts['種麹']||0}）・最終更新 ${esc(LIB.updated||'—')}<br>
-      毎朝の調査で少しずつ増えます。数値や特性は出典を見て確かめてから使ってください。</p>`;
+      数値や特性は、出典を確かめてから使ってください。</p>`;
     app.innerHTML = h;
     app.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{ LIB_TAB.v=b.dataset.lt; render(); });
     app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
@@ -2142,8 +2142,8 @@ function yoteiScreen(){
     }
     h += `<tr class="mt"><td class="dt">月計</td>${monCol.map(v=>`<td>${v?kgfmt(v):''}</td>`).join('')}<td>${kgfmt(monTot)}</td></tr>`;
     h += `</tbody></table></div>
-      <p class="tl-note">印刷用の洗米表と同じ形です。各マスは上から <b>〇仕込番号・液種・記号</b>／<b>品種＋精米歩合</b>／<b>数量（kg）</b>。
-        掛米の酒母のマスの右の白枠が<b>酵母</b>（点線の枠は未定。醪管理R8BYの酵母の欄に入れるとここに出ます）。<b>行を押す</b>と、その日の詳しい内容（袋数つき）が下に出ます。
+      <p class="tl-note">マスは上から <b>〇仕込番号・液種・記号</b>／<b>品種＋精米歩合</b>／<b>数量（kg）</b>。
+        掛米の酒母のマスの右の白枠が<b>酵母</b>（点線＝未定。醪管理R8BYの酵母の欄に入れると出ます）。<b>行を押す</b>と詳細（袋数）。
         <br>スマホを<b>横にする</b>と、画面いっぱいに広げて見られます。</p>
       <div id="yoDay"></div>`;
     app.innerHTML = h + mfgSrcInfo('senmai','造りex 洗米予定表');
@@ -2308,7 +2308,7 @@ function hikitoriSoon(day){
   if(!H || !H.days || !Object.keys(H.days).length){
     return `<div class="mf-sec">米の引き取り予定</div>
       <div class="card" style="color:var(--sub);font-size:13px">引取予定のデータがまだ届いていません。<br>
-      会社PCの「AI参照データ＼米引き取り予定」に予定表のExcelを置くと、数分でここに出ます。</div>`;
+      予定表のExcelを会社PC「AI参照データ＼米引き取り予定」へ。数分で出ます。</div>`;
   }
   const base = day || dtoday();
   const all = Object.keys(H.days).sort();
@@ -2354,7 +2354,7 @@ function hikitoriView(){
   const H = hkGet(), Z = MFG && MFG.zaiko;
   if(!H || !H.days || !Object.keys(H.days).length){
     return `<div class="card" style="color:var(--sub);font-size:13px">引取予定のデータがまだ届いていません。<br>
-      会社PCの「AI参照データ＼米引き取り予定」に予定表のExcelを置くと、数分でここに出ます。</div>`;
+      予定表のExcelを会社PC「AI参照データ＼米引き取り予定」へ。数分で出ます。</div>`;
   }
   const days = Object.keys(H.days).sort();
   // 出てくる品種だけを、品種受払と同じ並びで
@@ -2495,7 +2495,7 @@ function riceShortView(day){
     h += `<div class="ro"><b>${dshort(x.d)}</b>　${esc(x.v)}　要 <b>${kgfmt(x.want)}</b>kg／前日在庫 ${x.unknown?'<span class="q">品種受払に無い</span>':`<b>${kgfmt(x.have)}</b>kg`}
       <span class="lk">${x.unknown?'':'不足 '+kgfmt(x.lack)+'kg（'+bags(x.lack).replace(/<\/?b>/g,'')+'）'}</span></div>`;
   });
-  h += `<div class="nt">前日までの在庫だけで見ています（当日の引取は数えていません）。引取予定を入れ直すか、洗米予定をずらしてください。</div></div>`;
+  h += `<div class="nt">前日までの在庫で判定（当日の引取は含まず）。引取予定か洗米予定を直してください。</div></div>`;
   return h + riceTightView();
 }
 /* 足りてはいるが、余裕が1袋未満の日 */
@@ -2703,7 +2703,7 @@ function hkDraw(render){
     <div class="qk">${[-50,-10,-5,5,10,50].map(n=>`<span data-hkb="${n}">${n>0?'＋':''}${n}</span>`).join('')}<span data-hkb0="1">0（取りやめ）</span></div>
     <div class="calc" style="margin-top:10px"><div class="tr eq"><span>変更後</span><b>${F.nb?`${dshort(F.to)}　${F.nb}袋（${kgfmt(F.nb*bag)}kg）`:'<span class="mf-neg">取りやめ</span>'}</b></div></div>
     <div class="two">${F.id?'<span class="btn" data-hkr="1">元の予定に戻す</span>':''}<button class="btn p zb-save" id="hkSave" style="margin:0" ${F.busy||!ch&&!F.id?'disabled':''}>${F.busy?'保存しています…':'この予定にする'}</button></div>
-    <div class="ro" style="font-size:11px;color:var(--sub);margin-top:6px">引取予定表（Excel）はそのままです。Excelの元の行を書き換えたときは、Excelのほうが使われます。</div></div>`;
+    <div class="ro" style="font-size:11px;color:var(--sub);margin-top:6px">Excelは変わりません。あとでExcelの元の行を直すと、Excelが優先。</div></div>`;
   b.querySelectorAll('[data-zbx]').forEach(e=>e.onclick=zbClose);
   b.querySelectorAll('[data-hkd]').forEach(e=>e.onclick=()=>{ F.to=dadd(F.to,Number(e.dataset.hkd)); hkDraw(render); });
   const sel=$('#hkTo'); if(sel) sel.onchange=()=>{ F.to=sel.value; hkDraw(render); };
@@ -2770,7 +2770,7 @@ function zbHist(C,v,i,day){
   return `<div class="zb-hs"><div class="fl">履歴（新しい順・押すとその日を直せる）</div>
     ${ng?`<div class="zb-dif">赤い行が ${ng} 日あります：払出が洗米予定表と違う日（<b>洗米表</b>が赤）、品種受払の在庫欄と計算が合わない日（<b>※</b>）${nd?'、<b>手入力の入荷</b>が造りexの受入と二重になっている疑いがある日（赤の「手」。同じ入荷なら手入力の入荷を消す）':''}です</div>`:''}
     <div class="zb-hw"><table><thead><tr><th>日付</th><th>入</th><th>払</th><th>洗米表</th><th>差</th><th>在</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="nt">入：緑＝受入（造りex）・手＝手入力・予＝入荷予定　払＝品種受払の払出　洗米表＝洗米予定表の量（—は予定表の期間外）　差＝数えた在庫との差　✓＝在庫確認</div></div>`;
+    <div class="nt">入：緑＝受入（造りex）・手＝手入力・予＝入荷予定　払＝払出　洗米表＝洗米予定（—は期間外）　差＝数えた在庫との差　✓＝確認</div></div>`;
 }
 function zbBind(render){
   ZB_RENDER=render; ZB_LAND=window.innerWidth>window.innerHeight;
@@ -2951,7 +2951,7 @@ function zcheckScreen(){
           <div><b>${esc(nrm(c.by))}</b>　<span class="muted">${djp(c.date,true)} ${tjp(c.at)} その日ぜんぶ確認</span>${c.memo?`<div class="muted" style="font-size:12px">${esc(c.memo)}</div>`:''}</div>
           <div class="bt"></div></div>`; });
       }
-      h+=`<p class="tl-note">記録はスプレッドシート「在庫チェック品種」に残ります（対象日・品種・確認／現状維持・ちがい・確認者・確認日時・メモ）。</p>`;
+      h+=`<p class="tl-note">記録先：シート「在庫チェック品種」</p>`;
     }
     app.innerHTML=h;
     app.querySelectorAll('[data-zh]').forEach(b=>b.onclick=()=>{ ZH_TAB=b.dataset.zh; zhRender(); });
@@ -3046,7 +3046,7 @@ function tsumeScreen(){
       if(TS_OPEN===d&&has) h+=`<tr class="ts1-ds"><td colspan="${4+wk.length}">${r.ds.map(x=>esc(x).replace(/\n/g,'<br>')).join('<hr>')}</td></tr>`;
     });
     h+=`</tbody></table></div>`;
-    h+=`<p class="tl-note">製品部の月間詰め作業予定（部署カレンダー「生産本部製造担当」に入れたもの）を原本と同じ表で。今日は黄色・日曜はうす赤・過ぎた日は灰色。行を押すと詳しい内容。本日の予定には出しません。予定表が新しくなったら Claude に「詰予定更新」。</p>`;
+    h+=`<p class="tl-note">今日＝黄色・日曜＝うす赤・過ぎた日＝灰色。行を押すと詳細。</p>`;
     app.innerHTML=h; bindCalTabs();
     app.querySelectorAll('.ts1-mon [data-ym]').forEach(bt=>bt.onclick=()=>{ TS_YM=bt.dataset.ym; TS_OPEN=null; tsumeScreen(); });
     app.querySelectorAll('.ts1 tr.on').forEach(tr=>tr.onclick=()=>{ TS_OPEN=TS_OPEN===tr.dataset.d?null:tr.dataset.d; draw(); });
@@ -3092,7 +3092,7 @@ function calendarGoogle(){
   app.innerHTML=calTabs('cal')+`
     <div class="tl-seg"><button data-m="MONTH" class="${mode==='MONTH'?'on':''}">月</button><button data-m="WEEK" class="${mode==='WEEK'?'on':''}">週</button><button data-m="AGENDA" class="${mode==='AGENDA'?'on':''}">予定の一覧</button></div>
     <iframe class="cal-frame" src="${CAL_SRC}&mode=${mode}" loading="lazy" title="各種予定"></iframe>
-    <p class="tl-note">青＝生産本部製造担当の予定／赤＝会社休日。予定の登録・変更は、これまでどおり部署共有のGoogleカレンダーで行います。</p>
+    <p class="tl-note">青＝部署の予定／赤＝会社休日。登録・変更は部署共有のGoogleカレンダーで。</p>
     <a class="tl-link" href="${CAL_SRC}&mode=${mode}" target="_blank" rel="noopener">Googleカレンダーの画面で開く ›</a>`;
   bindCalTabs();
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ lsSet('tool.calmode',b.dataset.m); calendarGoogle(); });
@@ -3193,7 +3193,7 @@ function kinmuScreen(){
       h += `<td class="nt"><div class="knn">${esc(d.n||'')}</div></td></tr>`;   /* knall1201：縦向きでは2行まで */
     }
     h += `</tbody></table></div>
-      <p class="tl-note"><span style="color:#d11a1a;font-weight:700">赤×</span>＝振休の申請中／黒×＝承認済み。<span style="background:#ffc7ce;padding:0 4px;border-radius:3px">薄い赤のマス</span>＝出勤表を直したところ（Excelで色を付けたマス）。点線の枠は、まだ出勤表Excelに書き込まれていないもの（会社PCが数分以内に反映します）。行を押すとその日の詳しい内容が出ます。</p>
+      <p class="tl-note"><span style="color:#d11a1a;font-weight:700">赤×</span>＝振休の申請中／黒×＝承認済み。<span style="background:#ffc7ce;padding:0 4px;border-radius:3px">薄い赤のマス</span>＝直したところ。点線の枠＝Excelへ反映待ち（数分）。行を押すと詳細。</p>
       <div id="knDay"></div>`;
     // アプリから直した分は一番下に、1行ずつ（押すと詳しい内容と「元に戻す」が出る）2026-09-30
     // 2026-12-01 泰広さん指示：出勤表の一番下の「アプリから直した分」は出さない（記録そのものは消していない。戻すときは false を外す）
@@ -3269,7 +3269,7 @@ function kinmuEditForm(day, staff0){
       ${!M?`<div class="mf-warn">この月の出勤表シートがまだありません。シートができたら書き込まれます。</div>`:''}
       <button class="btn p" id="eSend" style="margin-top:16px" ${busy?'disabled':''}>この内容に直す</button>
       <p class="tl-note">直したことは記録に残ります（誰が・いつ・どこを・何に）。<b>元に戻す</b>を押せば、直す前の値に戻せます。
-        会社PCが数分以内にExcelへ書き込みます。Excelを開いたままでも書き込まれます（保存はご自身で）。</p>
+        数分でExcelに書き込みます（開いたままでも可。そのときの保存はご自身で）。</p>
       <div id="eMsg" class="muted" style="text-align:center;margin-top:8px"></div>`;
     $('#eStaff').onchange=e=>{ sel.staff=e.target.value; render(); };
     $('#eDate').onchange=e=>{ if(e.target.value){ sel.date=e.target.value; render(); } };
@@ -3407,7 +3407,7 @@ function calcHome(){
     ${card('bCap','🛢','容量計算','容器番号と寸法から容量（ℓ）')}
     ${card('bFil','🧪','濾過計算','タンクを合わせたときの日本酒度・Alc・酸度・アミノ酸度')}
     ${card('bAlc','🍶','アル添計算','目標の日本酒度とアルコール添加量')}
-    <p class="tl-note">計算はすべて端末の中で行います（電波が無くても使えます）。</p>`;
+    <p class="tl-note">電波が無くても使えます。</p>`;
   $('#bCap').onclick=()=>go(capacityScreen);
   $('#bFil').onclick=()=>go(filterScreen);
   $('#bAlc').onclick=()=>go(alcScreen);
@@ -3563,7 +3563,7 @@ async function washScreen(){
       if(!rows.length) h+=`<p class="muted" style="text-align:center;padding:24px 0">該当するタンクはありません</p>`;
       h+=rows.map(rowH).join('');
     }
-    h+=`<p class="tl-note">記録はスプレッドシート「タンク洗浄記録_R8BY」に保存されます。「仕込み」で上槽日を入れると前回上槽が実績（実）に変わります。印刷用の表は
+    h+=`<p class="tl-note">「仕込み」で上槽日を入れると、前回上槽が実績（実）に変わります。印刷用の表は
       <a href="${WASH_URL}" target="_blank" rel="noopener">こちら（印刷ボタン付き）</a>。仕込計画が変わったら予定表を作り直します。</p>`;
     app.innerHTML=h;
     app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ WS.filter=b.dataset.f; draw(); });
@@ -3755,7 +3755,7 @@ async function manualScreen(){
       });
     });
     if(!shown) h+=`<div class="card" style="margin-top:12px;text-align:center;color:var(--sub)">${q?'見つかりませんでした。':'まだマニュアルが届いていません。会社PCの同期（5分ごと）を待ってください。'}</div>`;
-    h+=`<p class="tl-note">会社PCの「製造部\\マニュアル」フォルダの中身です。フォルダにファイルを足す・直す・消すと、5分ほどで自動でここに反映されます（ジャンルはフォルダ名で分かれます）。${MAN_LIST.at?'<br>最終反映：'+esc(tjp(MAN_LIST.at)):''}</p>`;
+    h+=`<p class="tl-note">会社PCの「製造部\\マニュアル」フォルダと同じ内容（5分ほどで反映、ジャンル＝フォルダ名）。${MAN_LIST.at?'<br>最終反映：'+esc(tjp(MAN_LIST.at)):''}</p>`;
     app.innerHTML=h;
     const inp=$('#mnQ');
     inp.oninput=()=>{ MAN_Q=inp.value; const pos=inp.selectionStart; draw(); const n=$('#mnQ'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
@@ -4404,7 +4404,7 @@ async function kojiScreen(day){
   h+=sec('盛・仲仕事・留仕事','盛の順番と棚を決めて記録',mori.sort((a,b)=>(a['盛 順番']||99)-(b['盛 順番']||99)),r=>row(r,'盛'));
   h+=sec('引込み・種切・切返し','1号室の置き場所を決めて記録',hik.sort((a,b)=>(a['引込 順番']||99)-(b['引込 順番']||99)),r=>row(r,'引込'));
   h+=sec('出麹','品温・重量を記録',out.sort((a,b)=>(a['出麹 順番']||99)-(b['出麹 順番']||99)),r=>row(r,'出麹'));
-  h+=`<p class="tl-note">目標品温・標準時刻は「麹管理R8BY › 設定」。印刷・履歴分析・週間予定は <a href="${REC_SS_KOJI}" target="_blank" rel="noopener">スプレッドシート（PC）</a>。</p>`;
+  h+=`<p class="tl-note">目標品温・標準時刻は「麹管理R8BY › 設定」。印刷・履歴・週間予定は <a href="${REC_SS_KOJI}" target="_blank" rel="noopener">スプレッドシート（PC）</a>。</p>`;
   app.innerHTML=h;
   if($('#kTane')) $('#kTane').onclick=()=>go(()=>taneScreen());
   if($('#kCmp')) $('#kCmp').onclick=()=>go(()=>compareScreen());
@@ -4461,7 +4461,7 @@ async function taneScreen(){
     <div class="rc-h">在庫<small>現在庫＝棚卸在庫＋棚卸日以降の仕入−使用（種麹①＋②）</small></div>
     <div class="tl-scroll"><table class="rc-kv"><tr><th>種麹</th><th>現在庫 g</th><th>今後必要 g</th><th>差 g</th><th>不足になる日</th><th>発注目安</th><th>仕入 g</th><th>使用済 g</th></tr>
       ${L.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td><b>${g(x.stock)}</b></td><td>${g(x.need)}</td><td style="${Number(x.diff)<0?'color:#c0392b;font-weight:700':''}">${g(x.diff)}</td><td>${x.short?esc(/^\d{4}-/.test(String(x.short))?rcMD(x.short):x.short):'—'}</td><td style="color:#c0392b">${esc(x.order||'')}</td><td>${g(x.buy)}</td><td>${g(x.useSince)}</td></tr>`).join('')}</table></div>
-    <p class="tl-note">棚卸の在庫g・棚卸日・1袋gは スプレッドシート「種麹集計」の黄色の欄で入れます（棚卸日が空ならシーズン初めを0として計算）。</p>
+    <p class="tl-note">棚卸の在庫g・棚卸日・1袋gは、シート「種麹集計」の黄色の欄へ（棚卸日が空＝シーズン初めを0で計算）。</p>
     <div class="rc-h">最近の仕入<small>${(t.buys||[]).length}件</small></div>
     ${(t.buys||[]).length?`<div class="tl-scroll"><table class="rc-kv"><tr><th>仕入日</th><th>種麹</th><th>量 g</th><th>備考</th><th>入力</th><th></th></tr>${t.buys.map((b,i)=>`<tr><td>${rcMD(b.date)}</td><td>${esc(b.name)}</td><td>${g(b.g)}</td><td>${esc(b.biko)}</td><td>${esc(b.user)}</td><td><button class="rc-ghost" data-del="${i}" style="padding:2px 8px">消す</button></td></tr>`).join('')}</table></div>`:'<p class="muted">まだ仕入の記録はありません</p>'}`;
   app.innerHTML=h;
@@ -4633,7 +4633,7 @@ async function compareScreen(force){
         return `<td>${s.n?`<b>${cmpF(s.m,dd)}</b><br><small style="color:var(--sub)">${s.sd!=null?'±'+cmpF(s.sd,dd)+'・':''}${s.n}本</small>`:'—'}</td>`; }).join('')}</tr>`;
     h+=`<div class="tl-scroll"><table class="rc-kv"><tr><th>${esc(byName)}</th><th>本数<br>/出麹済</th>${CMP_MET.map(([,l])=>`<th>${l}</th>`).join('')}</tr>
       ${rowH('全体',null,F,true)}${groups.map(g=>rowH(g.k,g.c,g.rows)).join('')}</table></div>
-      <p class="tl-note">太字＝平均、下の小さい字＝ばらつき（標準偏差）と本数。0や空欄は数えません。種切水分は輝の麹だけ。</p>
+      <p class="tl-note">太字＝平均、小さい字＝標準偏差と本数（0・空欄は除く）。種切水分は輝だけ。</p>
       <div class="rc-bar"><button class="rc-ghost" id="cmpList">${o.list?'1本ずつの表を閉じる':'1本ずつ見る'}</button></div>`;
     if(o.list){ const L=F.slice().sort((a,b)=>String(a['引込日']).localeCompare(String(b['引込日']))||String(a['麹ID']).localeCompare(String(b['麹ID']),'ja'));
       h+=`<div class="tl-scroll"><table class="rc-kv"><tr><th>麹</th><th>引込</th><th>${esc(byName)}</th>${CMP_MET.map(([,l])=>`<th>${l}</th>`).join('')}</tr>${L.map(r=>`<tr><td>${esc(r['麹ID'])}<br><small style="color:var(--sub)">${esc(r['液種'])}</small></td><td>${rcMD(r['引込日'])}</td><td>${cmpDot(colOf(cmpKey(r,o.by)))}${esc(cmpKey(r,o.by))}</td>${CMP_MET.map(([c2])=>`<td>${cmpNum(r[c2])!=null?rcN(cmpNum(r[c2])):'—'}</td>`).join('')}</tr>`).join('')}</table></div>`; }
@@ -4667,8 +4667,8 @@ async function compareScreen(force){
         <label><input type="checkbox" id="cmpEach" ${o.each?'checked':''}> 1本ずつの線（記録した品温）</label>
         <label><input type="checkbox" id="cmpProbe" ${o.probe?'checked':''}> 品温計の連続データ（${nProbe}本）</label>
         <label>基準 ${sel('cmpStd',o.std,[['auto','自動'],['ippan','一般（R7BY）'],['kaga','輝（R7BY）'],['none','出さない']])}</label></div>
-      ${S?`<p class="tl-note" style="background:#f4f5f7;border-radius:8px;padding:6px 8px">灰色の帯＝<b>基準（${esc(S.name)}）</b>。濃い帯（点線＝平均）の中なら標準、薄い帯は±2σ。<span style="color:#eda100">●橙の輪</span>＝やや外れ（1〜2σ）、<span style="color:#e34948">●赤の輪</span>＝要注意（2σ超）。輝の麹は輝の基準、ほかは一般の基準で判定（下の表の◎△✕も組ごとに同じ）。${sk==='ippan'?'緑の点線枠＝教科副読本の発芽の至適 30〜35℃（p.3。一般は引込〜切返しの自蔵記録が無いため）。':''}帯の時刻は${sk==='ippan'?'今季の記録の平均（3本未満の工程は設定の標準時刻）':'R7BY輝の平均'}。判定は工程名で行うので、時刻がずれていても品温で判定します。</p>`:''}
-      <p class="tl-note"><b style="color:#178a5f">緑の帯＝40〜42℃</b>（グルコース生成に関わる温度帯）。この帯にいた時間は下の表の「40〜42℃の時間」（品温計の連続データがある麹はそれで、無い麹は記録した品温を直線で結んだ目安）。太い線＝その組の平均（工程ごとに、平均の時間と平均の品温を結んだもの）。細い線＝1本ずつ。横軸は「引込日＋引込時刻」からの時間（引込時刻が空の麹は8:00として計算）。線の点を押すと値が出ます。凡例を押すとその組を消せます。</p>`;
+      ${S?`<p class="tl-note" style="background:#f4f5f7;border-radius:8px;padding:6px 8px">灰色の帯＝<b>基準（${esc(S.name)}）</b>。濃い帯（点線＝平均）の中なら標準、薄い帯は±2σ。<span style="color:#eda100">●橙の輪</span>＝やや外れ（1〜2σ）、<span style="color:#e34948">●赤の輪</span>＝要注意（2σ超）。輝は輝の基準、ほかは一般の基準で判定。${sk==='ippan'?'緑の点線枠＝発芽の至適 30〜35℃（教科副読本 p.3）。':''}帯の時刻は${sk==='ippan'?'今季の記録の平均（3本未満の工程は設定の標準時刻）':'R7BY輝の平均'}。時刻がずれても、工程ごとの品温で判定。</p>`:''}
+      <p class="tl-note"><b style="color:#178a5f">緑の帯＝40〜42℃</b>（グルコース生成の温度帯）。「40〜42℃の時間」は品温計の記録、無い麹は記録した品温からの目安。太い線＝平均、細い線＝1本ずつ。横軸＝引込からの時間（時刻が空なら8:00で計算）。点を押すと値、凡例を押すとその組が消えます。</p>`;
     const MKC=['#1baf7a','#eda100','#e34948'];
     const refCell=n=>{ if(!S) return ''; const x=S.st[n]; return `<td style="background:#f4f5f7">${x?`<b>${cmpF(x[0])}℃</b> <small style="color:var(--sub)">±${cmpF(Math.max(x[1],KSD_MIN))}・${x[2]}本</small>`:(sk==='ippan'&&KSTD_BOOK.stages.includes(n)?`<small>${KSTD_BOOK.lo}〜${KSTD_BOOK.hi}℃<br>教科書 p.3</small>`:'—')}</td>`; };
     const avgAll=vis.map(g=>avgStages(g));
@@ -4681,7 +4681,7 @@ async function compareScreen(force){
       const L=outs.slice().sort((a,b)=>b.j.lv-a.j.lv||String(b.r['引込日']).localeCompare(String(a.r['引込日']))).slice(0,60);
       h+=`<details style="margin:8px 0" ${o.ng?'open':''} id="cmpNg"><summary style="font-size:13px;cursor:pointer">基準から外れた点 <b>${outs.length}</b>件（<span style="color:#e34948">✕ ${n2}</span>・<span style="color:#eda100">△ ${n1}</span>）と、教科副読本での意味</summary>
         ${L.length?`<div class="tl-scroll"><table class="rc-kv"><tr><th></th><th>麹</th><th>工程</th><th>品温</th><th>基準</th><th>考えられること（教科副読本「麹」）</th></tr>${L.map(x=>`<tr><td><b style="color:${MKC[x.j.lv]}">${x.j.mk}</b></td><td>${esc(x.r['麹ID'])}<br><small style="color:var(--sub)">${esc(x.r['液種']||'')}・${rcMD(x.r['引込日'])}</small></td><td>${x.nm}</td><td><b>${cmpF(x.v)}℃</b><br><small>${x.j.hi?'高い':'低い'}</small></td><td><small>${esc(x.j.ref)}</small></td><td style="white-space:normal;min-width:200px"><small>${esc((KSTD_WHY[x.nm]||{})[x.j.hi?'hi':'lo']||'')}</small></td></tr>`).join('')}</table></div>`:'<p class="muted">外れた点はありません</p>'}
-        <p class="tl-note">外れ＝すぐ失敗ではありません。原因は「麹→蒸米（吸水・蒸米水分）」の順にさかのぼり、出来は「醪・製品」タブの結果と合わせて判断します（製造判断ハブの考え方）。</p></details>`; }
+        <p class="tl-note">外れ＝すぐ失敗ではありません。原因は麹→蒸米（吸水・蒸米水分）の順に見て、出来は「醪・製品」と合わせて判断。</p></details>`; }
   }
 
   if(o.tab==='c'){
@@ -4705,7 +4705,7 @@ async function compareScreen(force){
     const vis=gC.filter(g=>!o.hide.includes(g.k));
     h+=`<div class="tl-scroll"><table class="rc-kv"><tr><th>${esc(byName)}</th><th>仕込</th>${VC.map(v=>`<th>${v[1]}</th>`).join('')}</tr>
       ${gC.map(g=>`<tr><td>${cmpDot(g.c)}<b>${esc(g.k)}</b></td><td>${g.n}</td>${VC.map(([c,,dd])=>{ const xs=g.its.map(x=>x.v[c]).filter(x=>x!=null); return `<td>${xs.length?`<b>${cmpF(cmpMean(xs),dd)}</b><br><small style="color:var(--sub)">${xs.length>1?'±'+cmpF(cmpSd(xs),dd)+'・':''}${xs.length}本</small>`:'—'}</td>`; }).join('')}</tr>`).join('')||`<tr><td colspan="${VC.length+2}" style="text-align:center;color:var(--sub)">まだ醪の記録がありません</td></tr>`}</table></div>
-      <p class="tl-note">1本の仕込は酛・添・仲・留で麹が違うので、「麹：」で どの麹の種麹で分けるか を選びます（全体＝麹米の重さがいちばん多い種麹）。上槽の値・粕歩合（粕kg÷総米kg）は「仕込み」で入れた上槽、評価は原酒評価の平均。</p>`;
+      <p class="tl-note">「麹：」で どの麹の種麹で分けるか を選びます（全体＝麹米の重さがいちばん多い種麹）。粕歩合＝粕kg÷総米kg。評価は原酒評価の平均。</p>`;
     const mi=CMP_MM.find(x=>x[0]===o.mm)||CMP_MM[0];
     h+=`<div style="display:flex;gap:6px;align-items:center;margin:12px 0 0"><span class="tl-note" style="margin:0">醪の経過</span>${sel('cmpMm',o.mm,CMP_MM.map(x=>[x[0],x[1]]))}</div>`+legend(gC);
     const series=[]; let xmax=0;
@@ -4722,7 +4722,7 @@ async function compareScreen(force){
         <span class="r"><b>${x.v.smv!=null?'日本酒度 '+cmpF(x.v.smv):(x.m.days||[]).length+'日分'}</b><span>${x.v.aa!=null?'アミノ酸 '+cmpF(x.v.aa,2):''}${x.v.sogo!=null?' 評価 '+cmpF(x.v.sogo,1):''}</span></span></button>`).join('')||'<p class="muted">まだありません</p>'}`;
   }
   const tsj=d.ts?new Date(d.ts):null;
-  h+=`<div class="rc-bar" style="margin-top:10px"><button class="rc-ghost" id="cmpReload">最新にする</button><span class="tl-note" style="margin:0">集計 ${tsj&&!isNaN(tsj)?(tsj.getMonth()+1)+'/'+tsj.getDate()+' '+String(tsj.getHours()).padStart(2,'0')+':'+String(tsj.getMinutes()).padStart(2,'0'):'—'}・麹 ${K.length}本。PCでは 麹管理R8BY「履歴分析」の下にも種麹別の表があります。</span></div>`;
+  h+=`<div class="rc-bar" style="margin-top:10px"><button class="rc-ghost" id="cmpReload">最新にする</button><span class="tl-note" style="margin:0">集計 ${tsj&&!isNaN(tsj)?(tsj.getMonth()+1)+'/'+tsj.getDate()+' '+String(tsj.getHours()).padStart(2,'0')+':'+String(tsj.getMinutes()).padStart(2,'0'):'—'}・麹 ${K.length}本</span></div>`;
   app.innerHTML=h;
   cmpChartBind();
   app.querySelectorAll('.rc-tabs button').forEach(b=>b.onclick=()=>{ o.tab=b.dataset.t; o.hide=[]; save(); compareScreen(); });
@@ -4779,7 +4779,7 @@ function taneWarnHTML(n1,p1,n2,p2,kg){
   const ttl=m.lv===2?'⚠ 力価が強い種麹です':(m.lv===1?'△ 力価がやや強い種麹です':'種麹の力価');
   const msg=m.lv?`<div style="margin-top:4px;font-weight:700">同じ量でも品温が上がりやすくなります。種切〜盛前の品温の上がり方に注意してください${m.lv===2?'（量を控えめにすることも検討）':''}。</div>`:'';
   return `<div class="card" style="${st};padding:8px 10px;margin:0 0 8px;font-size:13px;line-height:1.5"><b>${ttl}</b>${m.k!=null&&m.L.length>1?`（合わせて ${TANE_BASE}の ${m.k.toFixed(2)}倍）`:''}${msg}${lines}
-    <div style="margin-top:4px;font-size:11px;color:#888">力価＝αアミラーゼ＋グルコアミラーゼ（メーカー公表値）。基準は${TANE_BASE}＝1.00、${TANE_WARN[0]}倍以上で注意。メーカーが違うと測り方も違うので目安です。</div></div>`; }
+    <div style="margin-top:4px;font-size:11px;color:#888">力価＝αアミラーゼ＋グルコアミラーゼ（メーカー公表値）。基準は${TANE_BASE}＝1.00、${TANE_WARN[0]}倍以上で注意。測り方がメーカーで違うため目安。</div></div>`; }
 const KOJI_FIELDS = {
   引込:[['引込 順番','順番',{type:'select',options:[1,2,3,4,5,6,7,8,9,10]}],['引込 場所','場所（1号室）',{type:'select',options:RC_PLACE1}],['種麹','種麹①',{tane:true}],['割合%','種麹① の割合 %',{step:'1'}],['種麹2','種麹②（2種類使うときだけ）',{tane:true}],['割合2%','種麹② の割合 %',{step:'1'}],
     ['引込 時刻','引込 時刻',{type:'time',tg:'引込'}],['引込 品温','引込 品温 ℃',{tg:'引込'}],
@@ -4803,7 +4803,7 @@ function kojiEdit(date, id, stage){
     ${stage==='引込'?'<div id="taneWarn"></div>':''}
     <div class="rc-status" id="rcStatus"></div>
     <div class="rc-actions"><button class="rc-ghost" id="rcCancel">やめる</button><button class="rc-btn" id="rcSave">保存</button></div>
-    <p class="tl-note">保存すると「麹管理R8BY › 麹DB」に書き込まれ、入力者（${esc(rcUser())}）が入力ログに残ります。</p>
+    <p class="tl-note">保存先：麹管理R8BY › 麹DB（入力者 ${esc(rcUser())}）</p>
     <div id="rcProbe"></div>`;
   app.innerHTML=h; if(stage==='引込') rcTanePrefetch();
   if(stage==='引込'){ const tv=c=>{ const e=$('#'+rcId(c)); return e?e.value:(r[c]??''); };
@@ -4825,7 +4825,7 @@ function kyusuiEdit(date, key){
   app.innerHTML=`<div class="card"><div class="rc-grid">${defs.map(([c,l,o])=>rcField(rcId(c),l,w[c],o)).join('')}</div></div>
     <div class="rc-status" id="rcStatus"></div>
     <div class="rc-actions"><button class="rc-ghost" id="rcCancel">やめる</button><button class="rc-btn" id="rcSave">保存</button></div>
-    <p class="tl-note">「麹管理R8BY › 洗米吸水」に保存。醪管理の仕込カルテにも吸水として出ます。</p>`;
+    <p class="tl-note">保存先：麹管理R8BY › 洗米吸水（仕込カルテにも出ます）</p>`;
   $('#rcCancel').onclick=()=>hBack.click();
   $('#rcSave').onclick=async()=>{
     const values=rcDiff(defs,w); if(!Object.keys(values).length){ rcStatus('変わったところがありません'); return; }
@@ -4860,7 +4860,7 @@ async function bunsekiScreen(tab){
         <span class="mid"><span class="b">${esc(m.liquid)}</span><br><span class="d">酛立 ${rcMD(m.motodate)}・添 ${rcMD(m.soe)}・酵母 ${esc(m.yeast||'—')}</span></span>
         <span class="r"><b>${d>=1?d+'日目':'酛立まで'+(1-d)+'日'}</b></span></button>`).join(''):`<p class="muted" style="text-align:center;padding:20px 0">育成中の酒母はありません</p>`;
   }
-  h+=`<div class="rc-bar" style="margin-top:8px"><button class="rc-ghost" id="rcReload">更新</button><span class="tl-note" style="margin:0">酵母・酒母タンクは「醪管理R8BY › 入力_順号別」で。経過カルテ（グラフ・印刷）は <a href="${REC_SS_MOROMI}" target="_blank" rel="noopener">スプレッドシート</a>。</span></div>`;
+  h+=`<div class="rc-bar" style="margin-top:8px"><button class="rc-ghost" id="rcReload">更新</button><span class="tl-note" style="margin:0">酵母・酒母タンクは「醪管理R8BY › 入力_順号別」で。グラフ・印刷は <a href="${REC_SS_MOROMI}" target="_blank" rel="noopener">スプレッドシート</a>。</span></div>`;
   app.innerHTML=h;
   app.querySelectorAll('.rc-tabs button').forEach(b=>b.onclick=()=>bunsekiScreen(b.dataset.t));
   app.querySelectorAll('.rc-row[data-no]').forEach(b=>b.onclick=()=>go(()=>RC.btab==='moromi'?moromiInput(b.dataset.no):shuboInput(b.dataset.no)));
@@ -4983,8 +4983,8 @@ async function karteScreen(no, force){
     +`<div class="rc-actions"><button class="rc-ghost" id="goMoromi">分析を入力</button></div>`);
   const jd=[['上槽日','上槽日',{type:'date'}],['上槽前容量L','上槽前容量 L',{step:'1'}],['四段仕込日','四段仕込日',{type:'date'}],['四段払出L','四段払出 L',{step:'1'}],['アル添L(40%)','アル添 L（40%）',{step:'1'}],['上槽 日本酒度','上槽 日本酒度'],['上槽 alc','上槽 alc %'],['上槽 酸度','上槽 酸度'],['上槽 アミノ酸度','上槽 アミノ酸度'],['粕重量kg','粕重量 kg',{step:'1'}],['備考','備考',{type:'text'}]];
   h+=sec('上槽・粕・最終分析値', `<div class="rc-calc"><div>醪日数<b>${j['醪日数']||'—'}<small style="font-size:11px;color:var(--sub)"> 計画${M.period||'—'}</small></b></div><div>粕歩合<b id="kasu">${kasu!==''?kasu+'%':'—'}</b></div><div>醪最終 日本酒度<b>${rcN(j['醪最終日 日本酒度'])}</b></div><div>醪最終 alc<b>${rcN(j['醪最終日 alc'])}</b></div></div>
-    <div class="rc-grid">${jd.map(([c,l,o])=>rcField(rcId(c),l,j[c],o)).join('')}</div><div class="rc-status" id="rcStatus"></div><div class="rc-actions"><button class="rc-btn" id="rcSaveJoso">上槽を保存</button></div><p class="tl-note">上槽日を入れると「今日の状況」が上槽済になり、タンク洗浄管理の期限計算にも使われる。正式値は rp2090（検定せん）。</p>`);
-  h+=sec('原酒評価', kqKarteHTML(k.hyoka)+'<p class="tl-note">評価・修正はホームの「きき酒」から。ここには全員の評価が出ます（1＝よい … 5＝悪い）。</p>');   /* 2026-12-23 カルテは表示だけ kqfix1223 */
+    <div class="rc-grid">${jd.map(([c,l,o])=>rcField(rcId(c),l,j[c],o)).join('')}</div><div class="rc-status" id="rcStatus"></div><div class="rc-actions"><button class="rc-btn" id="rcSaveJoso">上槽を保存</button></div><p class="tl-note">上槽日を入れると上槽済になり、タンク洗浄の期限にも使います。正式値は rp2090（検定せん）。</p>`);
+  h+=sec('原酒評価', kqKarteHTML(k.hyoka)+'<p class="tl-note">1＝よい … 5＝悪い。入力・修正は「きき酒」で。</p>');   /* 2026-12-23 カルテは表示だけ kqfix1223 */
   h+=`<p class="tl-note">印刷用（グラフ付き）は <a href="${REC_SS_MOROMI}" target="_blank" rel="noopener">醪管理R8BY › 仕込カルテ</a> で順号 ${no} を選ぶ。</p>`;
   app.innerHTML=h;
   $('#goShubo').onclick=()=>go(()=>shuboInput(no)); $('#goMoromi').onclick=()=>go(()=>moromiInput(no));
@@ -5553,8 +5553,8 @@ function o2Screen(area){
     h+=`</table></div>`;
     if(q.length) h+=`<p class="tl-note">送信待ち ${q.length}件（電波が入ると自動で送ります）　<a href="#" id="o2Re">いま送る</a></p>`;
     if(O2_URL) h+=`<div class="o2-links"><a href="${O2_URL}?area=${area}&ym=${ym}" target="_blank" rel="noopener">🖨 印刷用の表</a>${O2.sheet?`<a href="${esc(O2.sheet)}" target="_blank" rel="noopener">スプレッドシート</a>`:''}</div>`;
-    h+=DT?`<p class="tl-note">「修正」で日時・担当者・酸素濃度を直せます（前の日の分も）。取り消せるのは今日の記録だけです（取り消した内容もスプレッドシートの「取消の記録」に残ります）。換気口・防止措置の概要はスプレッドシートで直せます。</p>`
-      :`<p class="tl-note">取り消せるのは今日の記録だけです（取り消した内容もスプレッドシートの「取消の記録」に残ります）。前の日の分・換気口・防止措置の概要はスプレッドシートで直せます。</p>`;
+    h+=DT?`<p class="tl-note">「修正」で日時・担当者・酸素濃度を直せます（前の日も）。取り消しは今日の記録だけ（「取消の記録」に残ります）。換気口・防止措置の概要はスプレッドシートで。</p>`
+      :`<p class="tl-note">取り消しは今日の記録だけ（「取消の記録」に残ります）。前の日の分・換気口・防止措置の概要はスプレッドシートで。</p>`;
     app.innerHTML=h;
 
     $('#o2By').onclick=async()=>{
@@ -5859,7 +5859,7 @@ async function shuboHome(){
   const list=shuboList(st);
   let h=(typeof o2Btn==='function'?o2Btn('shubo'):'')+`<div class="rc-status" id="rcStatus"></div>`;
   h+=list.length?list.map(({m,d})=>shuboRowHTML(m,d)).join(''):`<p class="muted" style="text-align:center;padding:20px 0">育成中の酒母はありません</p>`;
-  h+=`<div class="rc-bar" style="margin-top:8px"><button class="rc-ghost" id="rcReload">更新</button><span class="tl-note" style="margin:0">「未」＝今日の品温がまだ。押すとその酒母の経過表（分析酒母シートと同じ並び）が開きます。</span></div>`;
+  h+=`<div class="rc-bar" style="margin-top:8px"><button class="rc-ghost" id="rcReload">更新</button><span class="tl-note" style="margin:0">「未」＝今日の品温がまだ。押すと経過表。</span></div>`;
   app.innerHTML=h;
   const bind=()=>app.querySelectorAll('.sh-row[data-no]').forEach(b=>b.onclick=()=>go(()=>shuboSheet(b.dataset.no)));
   bind();
@@ -6065,7 +6065,7 @@ async function moromiSetup(no, st){
       <div class="rc-grid" style="margin-top:8px">${defs.map(([f,l,un,step])=>rcField('mr_'+f,`${l}${un?' '+un:''}`,S[f],{step})).join('')}</div>
       <div class="rc-status" id="rcStatus"></div>
       <div class="rc-actions"><button class="rc-btn" id="mrSave">保存</button></div></div>
-    <p class="tl-note">${st==='odori'?'踊は添の翌日の分析（Be・酸度・アミノ酸度・品温）。':'尺＝仕込み後の尺(mm)、量＝容量(L)。汲水は計画値が最初から入っています（実際と違えば直す）。'}${st==='tome'?'留の品温は、醪の「留（1日目）」の品温と同じ欄です。':''}</p>`;
+    <p class="tl-note">${st==='odori'?'踊＝添の翌日の分析。':'尺＝仕込み後(mm)、量＝L。汲水は計画値（違えば直す）。'}${st==='tome'?'留の品温＝醪の「留（1日目）」と同じ欄。':''}</p>`;
   app.querySelectorAll('.rc-tabs button').forEach(x=>x.onclick=()=>moromiSetup(no,x.dataset.t));
   $('#mrSave').onclick=async()=>{
     const values={}; defs.forEach(([f])=>{ const v=$('#mr_'+f).value; if(!rcSame(v,S[f])) values[f]=v; });
@@ -6752,7 +6752,7 @@ async function moromiHome(){
     <div class="shk-tabs"><button data-dy="today" class="${SHK_DAY==='today'?'on':''}">きょう</button><button data-dy="tom" class="${SHK_DAY!=='today'?'on':''}">あす</button></div>
     ${!st.shkVer?`<div class="tl-warn" style="margin:0">汲水・資材は、Apps Script「醸造記録 R8BY」に <b>仕込み一覧_追加.gs</b> を入れると出ます。</div>`
       : ev.length?ev.map(shkEventHTML).join(''):`<div class="shk-none">${SHK_DAY==='today'?'きょう':'あす'}の仕込み・資材はありません</div>`}
-    ${st.shkVer?`<p class="tl-note" style="margin:4px 2px 0">汲水・kg は計画（造りexの配合）、資材は液種マスタの量。実際と違うときは杜氏に確認。</p>`:''}</div>`;
+    ${st.shkVer?`<p class="tl-note" style="margin:4px 2px 0">汲水・kg は計画（造りexの配合）、資材は液種マスタの量。違うときは杜氏に確認。</p>`:''}</div>`;
   h+=`<div class="shk-sec">仕込中<small>${shk.length}本</small></div>`;
   h+=shk.length?shk.map(x=>shkRowHTML(x.m,'shikomi',today,x.t)).join(''):`<div class="shk-none">ありません</div>`;
   h+=`<div class="shk-sec">醪中<small>${mor.length}本</small></div>`;
@@ -6760,7 +6760,7 @@ async function moromiHome(){
   h+=`<div class="shk-sec">予定<small>${plan.length}本</small></div>`;
   h+=plan.length?plan.map(x=>shkRowHTML(x.m,'plan',today,x.t)).join(''):`<div class="shk-none">ありません</div>`;
   h+=`<button class="sh-link" id="shkDone">🍶 上槽済（${done.length}本）<span>›</span></button>
-    <div class="rc-bar" style="margin-top:8px"><button class="rc-ghost" id="rcReload">更新</button><span class="tl-note" style="margin:0">押すとその仕込の経過表と仕込み配合（汲水・資材）が開きます。</span></div>`;
+    <div class="rc-bar" style="margin-top:8px"><button class="rc-ghost" id="rcReload">更新</button><span class="tl-note" style="margin:0">押すと経過表と仕込み配合（汲水・資材）。</span></div>`;
   app.innerHTML=h;
   const bind=()=>app.querySelectorAll('.sh-row[data-no],.shk-row[data-no],.shk-ev[data-no]').forEach(b=>b.onclick=()=>go(()=>moromiSheet(b.dataset.no)));
   bind();
@@ -6782,7 +6782,7 @@ async function shkDoneScreen(){
   const T=st.today||{}, today=dtoday();
   const list=st.master.filter(m=>(T[m.no]||{}).state==='上槽済').sort((a,b)=>String(b.joso).localeCompare(String(a.joso))||b.no-a.no);
   app.innerHTML=(list.length?list.map(m=>shkRowHTML(m,'done',today,T[m.no])).join(''):`<p class="muted" style="text-align:center;padding:20px 0">上槽済の仕込はまだありません</p>`)
-    +`<p class="tl-note">上槽の値・粕は仕込カルテから、原酒の評価はホームの「きき酒」から入力します。</p>`;
+    +`<p class="tl-note">上槽・粕は仕込カルテ、原酒の評価は「きき酒」で入力。</p>`;
   app.querySelectorAll('.shk-row[data-no]').forEach(b=>b.onclick=()=>go(()=>karteScreen(b.dataset.no)));
 }
 
@@ -6801,7 +6801,7 @@ async function shikomiScreen(f){
       <span class="id">${m.no}<small>${esc(m.sym)} T${m.tank}</small></span>
       <span class="mid"><span class="b">${esc(m.liquid)}</span><br><span class="d">添 ${rcMD(m.soe)}・仲 ${rcMD(m.naka)}・留 ${rcMD(m.tome)}・上槽予定 ${rcMD(m.joso)}</span>${t.warn?`<br><span class="rc-warn">${esc(t.warn)}</span>`:''}</span>
       <span class="r"><b>${s[0]}</b><span>${t.smv!==''&&t.smv!==undefined?`日本酒度 ${rcN(t.smv)}`:''}</span></span></button>`; }).join(''):`<p class="muted" style="text-align:center;padding:20px 0">該当なし</p>`;
-  h+=`<p class="tl-note">印刷用の仕込カルテ・仕込一覧・資材予定は <a href="${REC_SS_MOROMI}" target="_blank" rel="noopener">醪管理R8BY（スプレッドシート）</a>。仕込計画が変わったら 造りex の帳票から作り直す（杜氏）。</p>`;
+  h+=`<p class="tl-note">印刷用（カルテ・一覧・資材予定）：<a href="${REC_SS_MOROMI}" target="_blank" rel="noopener">醪管理R8BY（スプレッドシート）</a></p>`;
   app.innerHTML=h;
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>shikomiScreen(b.dataset.f));
   app.querySelectorAll('.rc-row[data-no]').forEach(b=>b.onclick=()=>go(()=>karteScreen(b.dataset.no)));
@@ -6976,7 +6976,7 @@ async function bunHome(date){
   if(sb.length) h+=`<div class="bn-h">🧫 酒母<small>Be・alc・酸度・ｱﾐﾉ（酛卸の日は全項目）</small></div>${table('sb',sb)}`;
   if(od.length) h+=`<div class="bn-h">🍶 踊<small>添の翌日（Be・酸度・ｱﾐﾉ）</small></div>${table('od',od)}`;
   if(mr.length) h+=`<div class="bn-h">🍶 醪<small>Be は3.0未満になったら日本酒度で（R7BYと同じ）</small></div>${table('mr',mr)}`;
-  if(T.length) h+=`<p class="bn-note">数字の下の小さな字＝前回の値（何日目か）。入れると黄色の枠＝まだ保存していない値（この端末に下書きとして残ります）。前回から大きく外れると枠が光り、行の下に理由が出ます。「経過」でその仕込の全体の流れ（グラフと全日の表）が開きます。品温は 酒母・仕込み の画面で。</p>
+  if(T.length) h+=`<p class="bn-note">小さな字＝前回の値（何日目か）。黄色の枠＝未保存（下書きは端末に残ります）。枠が光る＝前回から大きく外れた値（理由は行の下）。「経過」＝グラフと全日の表。品温は 酒母・仕込み で。</p>
     <div class="bn-bar"><button class="rc-ghost" id="bnReload" type="button">更新</button><button class="rc-btn" id="bnSave" type="button" disabled>まとめて保存</button></div>`;
   app.innerHTML=h;
   $('#bnPrev').onclick=()=>bunHome(dadd(date,-1));
@@ -7448,12 +7448,12 @@ function todoScreen(){
       if(TODO.vendor){
         h+=`<div class="td-vh">🏢 ${esc(TODO.vendor)} に発注するもの <small>${vc[TODO.vendor]||0}件</small></div>
           <button type="button" class="td-add vd" id="tdAdd" ${TODO_URL?'':'disabled'}>＋ ${esc(TODO.vendor)} に発注するものを書く</button>`;
-      } else if(TODO.vendors.length) h+=`<div class="td-msg">上の業者を押すと、その業者に発注するものが出ます。</div>`;
+      } else if(TODO.vendors.length) h+=`<div class="td-msg">業者を押すと、発注するものが出ます。</div>`;
     } else {
       const base=(()=>{ const c=TODO.cat; TODO.cat=''; const r=list(); TODO.cat=c; return r; })();   // 分類で絞る前（件数用）
       h+=`<div class="td-cats">${TODO_CATS.filter(c=>c!==TODO_ME||ST.id).map(c=>{ const k=base.filter(x=>x.cat===c).length;
         return `<button type="button" data-c="${c}" class="${c===TODO_ME?'me ':''}${TODO.cat===c?'on':''}">${todoCatL(c)}${k?`<small>${k}</small>`:''}</button>`; }).join('')}</div>
-      ${TODO.tab==='完了'?'':TODO.tab===TODO_OTAB?`<div class="td-msg">状況が「発注済」のもの（業者ごと・発注の古い順）。届いたら右の「済」を押してください。</div>`:`<button type="button" class="td-add" id="tdAdd" ${TODO_URL?'':'disabled'}>＋ やることを書く</button>`}`;
+      ${TODO.tab==='完了'?'':TODO.tab===TODO_OTAB?`<div class="td-msg">業者ごと・発注の古い順。届いたら「済」。</div>`:`<button type="button" class="td-add" id="tdAdd" ${TODO_URL?'':'disabled'}>＋ やることを書く</button>`}`;
     }
     if(!TODO_URL) h+=`<div class="tl-warn" style="margin-bottom:10px">記録先（Apps Script）の設定がまだ済んでいません。設定が済むと、書き込み・共有ができるようになります。</div>`;
     if(msg) h+=`<div class="td-msg ${warn?'w':''}">${esc(msg)}</div>`;
@@ -7461,10 +7461,10 @@ function todoScreen(){
     if(!(vOn && !TODO.vendor))
     h+= xs.length ? xs.map(item).join('')
       : `<div class="card" style="color:var(--sub);text-align:center">${TODO.tab==='完了'?'終わったものはまだありません。':TODO.tab===TODO_OTAB?'発注済のものはありません。':vOn?'この業者に発注するものはありません。':'ここに入っているものはありません。'}</div>`;
-    if(TODO.cat===TODO_ME && !vOn) h+=`<p class="tl-note">👤 自分 … あなた（${esc(ST.name||'')}）にだけ表示されます。ほかの人には見えません。予定日を入れると、ホームの本日の予定の下にも出ます。</p>`;
+    if(TODO.cat===TODO_ME && !vOn) h+=`<p class="tl-note">👤 自分 … あなた（${esc(ST.name||'')}）だけに表示。予定日を入れると、ホームにも出ます。</p>`;
     const q=todoQ().length;
-    h+=`<p class="tl-note">すぐやるものほど上に出ます（時期：今すぐ→今月中→造り前…、同じ時期は 止まっている→未着手→進行中、さらに古いもの）。左の色：<b style="color:#c9a800">黄</b>＝30日以上、<b style="color:#e07a10">橙</b>＝60日以上、<b style="color:#d62b22">赤</b>＝90日以上。
-      右端の「済」を押すと「✓ 済み」に移ります（済みも分類で絞り込めます）。ボックスを押すと、状況やメモを変えられます。${q?`<br><b>送信待ち ${q}件</b>（電波が入ると自動で送られます）`:''}
+    h+=`<p class="tl-note">急ぐ順。左の色：<b style="color:#c9a800">黄</b>＝30日以上、<b style="color:#e07a10">橙</b>＝60日以上、<b style="color:#d62b22">赤</b>＝90日以上。
+      「済」で「✓ 済み」へ。押すと状況やメモを変えられます。${q?`<br><b>送信待ち ${q}件</b>（電波が入ると自動で送られます）`:''}
       ${TODO.sheet?`<br><a href="${esc(TODO.sheet)}" target="_blank" rel="noopener">スプレッドシートで見る</a>`:''}</p>`;
     app.innerHTML=h;
     app.querySelectorAll('.td-tabs button').forEach(b=>b.onclick=()=>{ TODO.tab=b.dataset.t; lsSet('todo.tab',TODO.tab); draw(); });
@@ -7529,7 +7529,7 @@ function todoEdit(x, redraw){
       <label>やること（必須）</label><textarea id="tdText" rows="2" placeholder="例：蒸米機のコンベア修理">${esc(f.text)}</textarea>
       <label>分類</label>${chips('cat',TODO_CATS.filter(c=>c!==TODO_ME||canMe||f.cat===TODO_ME))}
       <div id="tdDueW" style="display:${f.cat===TODO_ME?'block':'none'}"><label>予定日（入れるとホームの本日の予定に自分だけ表示）</label>
-        <input type="date" id="tdDue" value="${esc(f.due)}"><div class="inf" style="margin-top:4px">👤 自分 … 自分にだけ表示され、ほかの人には見えません。</div></div>
+        <input type="date" id="tdDue" value="${esc(f.due)}"><div class="inf" style="margin-top:4px">👤 自分 … 自分だけに表示。</div></div>
       <label>発注先（業者）</label>${vSel}
       <label>時期</label>${chips('when',TODO_WHENS)}
       ${isNew?'':`<label>状況</label>${chips('status',TODO_STATS,'stc')}`}
@@ -7586,7 +7586,7 @@ function todoVendorForm(redraw){
   const m=document.createElement('div'); m.className='o2-mask';
   m.innerHTML=`<div class="o2-sheet"><div class="t">業者を登録<button type="button" class="x">閉じる</button></div>
     <div class="td-f"><label>業者の名前（必須）</label><input type="text" id="tdVName" maxlength="40" placeholder="例：寺内">
-      <div class="inf">登録した業者は、みんなの「🏢 業者別」と、やることの「発注先（業者）」に出ます。<br>名前の直し・削除はスプレッドシートの「業者」シートで行います。</div>
+      <div class="inf">登録すると「🏢 業者別」と「発注先（業者）」に出ます。<br>名前の直し・削除は「業者」シートで。</div>
       <div class="bt"><button type="button" class="ok" disabled>登録する</button></div></div></div>`;
   document.body.appendChild(m);
   const close=()=>m.remove(); m.onclick=e=>{ if(e.target===m) close(); }; m.querySelector('.x').onclick=close;
@@ -8407,7 +8407,7 @@ async function znScreen(kind,o){
   h+=`<div class="shk-tabs"><button data-vw="card" class="${view==='card'?'on':''}">1本ずつ</button>${kind==='moromi'?`<button data-vw="tbl" class="${view==='tbl'?'on':''}">仕込み時の表</button>`:''}<button data-vw="grid" class="${view==='grid'?'on':''}">経過の表</button></div>`;
   if(view!=='tbl') h+=`<div class="rc-bar">${[[7,'±7日'],[14,'±14日'],['all','全部']].map(([k,l])=>`<button class="rc-chip ${String(win)===String(k)?'on':''}" data-win="${k}">${l}</button>`).join('')}
     ${liq?`<button class="rc-chip ${only?'on':''}" id="znOnly">同じ液種だけ（${esc(liq)}）</button>`:''}${o.anc!==dtoday()&&!m?`<button class="rc-chip" id="znToday">きょうに戻す</button>`:''}</div>`;
-  else h+=`<div class="rc-bar">${liq?`<button class="rc-chip ${only?'on':''}" id="znOnly">同じ液種だけ（${esc(liq)}）</button>`:''}<span class="tl-note" style="margin:0">添・仲・留（水麹・氷・品温・尺/ℓ）から 四段・アル添・上槽 まで。シーズンの最初から最後の仕込みまで全部。黄色＝基準日にいちばん近い仕込。</span></div>`;
+  else h+=`<div class="rc-bar">${liq?`<button class="rc-chip ${only?'on':''}" id="znOnly">同じ液種だけ（${esc(liq)}）</button>`:''}<span class="tl-note" style="margin:0">添〜留・四段・アル添・上槽。黄色＝基準日にいちばん近い仕込。</span></div>`;
   if(view==='grid') h+= list.length? `<div id="znKg"></div><p class="sh-note">分析${kind==='shubo'?'酒母':'醪'}シートと同じ並び。右へ送ると${kind==='shubo'?'酛卸':'上槽'}まで。${kind==='moromi'?'最後の列「上槽」＝四アル上槽シートの上槽後（合算）。':''}左の順号を押すとその1本の画面。</p>` : `<p class="muted" style="text-align:center;padding:20px 0">この期間に昨年度の${K}はありません（‹ › や「全部」で探せます）</p>`;
   else if(view==='tbl') h+= list.length? znTblHTML(list,near) : `<p class="muted" style="text-align:center;padding:20px 0">該当する昨年度の仕込みはありません</p>`;
   else h+= list.length? list.map(r=>znRowHTML(kind,r,r===near)).join('') : `<p class="muted" style="text-align:center;padding:20px 0">この期間に昨年度の${K}はありません（‹ › や「全部」で探せます）</p>`;
@@ -8455,7 +8455,7 @@ function znTblHTML(list,near){
       if(Array.isArray(v)) h+=`<td class="sr${e}">${v[0]}<span class="q">${v[1]}</span></td>`;
       else h+=`<td class="${(c==='ice'||c==='alc')?(v?'ice':''):c}${e}">${v}</td>`; }));
     h+=`</tr>`; });
-  return h+`</tbody></table></div><p class="sh-note">2段の列は 上段／下段（尺＝mm、ℓ＝L）。品温＝その段を仕込んだ後の品温。氷・アル添が入っている所は青（添は氷を入れないので列なし）。上槽は「四アル上槽」シートの値：前＝上槽前の最終値、後＝上槽後（合算）。日付の * は上槽日の記録が無いので最後の分析日。空欄はシートに記録が無いところ。行を押すとその仕込の経過表。</p>`;
+  return h+`</tbody></table></div><p class="sh-note">2段の列＝上段／下段（尺 mm、ℓ）。品温＝仕込んだ後。青＝氷・アル添あり。上槽の前＝上槽前の最終値、後＝上槽後（合算）。日付の *＝上槽日の記録が無く、最後の分析日。空欄＝記録なし。行を押すと経過表。</p>`;
 }
 function znRowHTML(kind,r,isNear){
   const x=r.x, s=znSum(kind,x);
@@ -8784,7 +8784,7 @@ function kgHomeBox(kind){
     app.querySelectorAll('.sh-row').forEach(x=>x.remove());
     app.querySelectorAll('p.muted').forEach(x=>{ if(/育成中の酒母はありません/.test(x.textContent)) x.remove(); });
     const st=app.querySelector('.rc-status'); (z?z.after(box):st?st.after(box):app.prepend(box));
-    const nt=app.querySelector('.rc-bar .tl-note'); if(nt) nt.textContent='その日までのマスに直接入力して「保存」。左の順号（タンク番号の所）を押すと 仕込時の値・酛卸日・備考。';
+    const nt=app.querySelector('.rc-bar .tl-note'); if(nt) nt.textContent='その日までのマスに入力して「保存」。左の順号を押すと 仕込時の値・酛卸日・備考。';
   }
   return box;
 }
@@ -9843,6 +9843,9 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-25-4','✋','仕込み','尺が明らかに違うと「尺が違います」の窓が出て、直すまで保存できないようにしました。桁が抜けたときは候補から選べます。前に保存した分も、赤い尺を押すと直せます。'],
+  ['2026-12-25-3','💧','仕込み','「今日の仕込み」に投入量の計算とチェックを足しました。汲水から機械止まるまで・ホース・氷などを引いて投入量を出します。まだの所はオレンジ、入れたら押すと「✔ 済」になります。'],
+  ['2026-12-25-2','✂️','全体','画面の説明を短くしました。入れ方・動きは同じです。'],
   ['2026-12-25-1','🖥','ホーム','PCのホームを開いているときに、仕込みの画面が勝手に出て、右上の麹の枠が表に重なることがあったのを直しました。'],
   ['2026-12-24-1','🍶','きき酒・仕込カルテ','きき酒の評価の「クセ」を「バランス」に変えました。気になる所に「雑味」、欠点の香りに「脂臭」を足しました。「＋ 作成」の見本は［原酒｜濾過済］の2つになり、これまでの「濾過前」は「原酒」と表示します（原酒は選んだ仕込みごとに1本ずつ作ります）。［履歴］には、自分の評価を直せる「修正」ボタンが出るようになります（準備ができしだい自動で出ます）。仕込カルテの「原酒評価」は表示だけになり、きき酒で付けた全員の評価が原酒と濾過済に分かれて出ます。評価はホームの「きき酒」から入力してください。'],
   ['2026-12-23-5','🍶','注目のお酒','「ℹ情報」に「注目のお酒」を新しく作りました。話題のお酒と麒麟山のお酒を、商品名・会社名でさがせます。酵母・麹・酒母・米・アルコール度数・日本酒度・酸度などの造りの情報が並び、数値の近いお酒もくらべられます。「酒質からさがす」では、つくりたい成分値や味の言葉を入れると、似たお酒が合い具合の高い順に出ます。'],
@@ -10605,7 +10608,7 @@ function rkView(day, Z){
     if(all.length>12) h += `<div style="font-size:11.5px;color:var(--sub)">ほか ${all.length-12}件</div>`;
     h += `</div>`;
   }
-  h += `<div style="font-size:11.5px;color:var(--sub);margin-top:8px">入れた分は表の「受入」（下に「手入力」）と在庫・不足チェックに入ります。造りexの品種受払に受入を入れたら、二重にならないようここから消してください。</div></div>`;
+  h += `<div style="font-size:11.5px;color:var(--sub);margin-top:8px">「受入」と在庫に入ります。造りexに受入を入れたら、二重になるのでここから消してください。</div></div>`;
   return h;
 }
 function rkBind(render){
@@ -11072,7 +11075,7 @@ function sziListHTML(others){
     ${others.map(r=>{ const s=sziShort(r); return `<tr class="ck ${s&&sziSoon(s.date)?'ng':''}" data-zn="${esc(r.name)}"><td><b>${esc(r.name)}</b><small>${esc(r.unit)}${r.tana?`・棚卸 ${rcMD(r.tana.date)}`:''}</small></td>
       <td>${r.has?sziF(r.stock,2):'<span class="na">未入力</span>'}</td><td>${sziF(r.need,2)}</td>
       <td class="${!r.has?'na':s?'ng':'ok'}">${!r.has?'—':s?rcMD(s.date):'足りる'}</td></tr>`; }).join('')}</table>
-    <p class="tl-warn" style="background:none;border:0;color:var(--sub);font-size:12px;padding:6px 2px;margin:0">行を押すと 入荷・棚卸 を入れられます。使った分は予定日（留日・上槽日など）を過ぎると自動で減ります。</p>`;
+    <p class="tl-warn" style="background:none;border:0;color:var(--sub);font-size:12px;padding:6px 2px;margin:0">行を押すと 入荷・棚卸。使った分は予定日（留日・上槽日など）を過ぎると自動で減ります。</p>`;
 }
 /* 🛢 A重油 */
 function sziOilHTML(oil){
@@ -11150,7 +11153,7 @@ function sziTaneHTML(tane){
   if(!tane.length) return h+`<div class="szi-none">${RC.tane?'種麹の予定がありません':'読み込んでいます…（読めないときは 麹 › 種 から）'}</div>`;
   return h+`<div class="szi-scroll"><table class="szi-t"><tr><th>種麹</th><th>現在庫 g</th><th>今後必要 g</th><th>差 g</th><th>不足になる日</th></tr>
     ${tane.map(x=>{ const ng=sziTaneNg(x); return `<tr class="${ng?'ng':''}"><td><b>${esc(x.name)}</b>${x.order?`<small style="color:#b23b3b">${esc(x.order)}</small>`:''}</td><td><b>${sziF(x.stock,0)}</b></td><td>${sziF(x.need,0)}</td><td class="${ng?'ng':'ok'}">${sziF(x.diff,0)}</td><td>${x.short?esc(/^\d{4}-/.test(String(x.short))?rcMD(x.short):x.short):'—'}</td></tr>`; }).join('')}</table></div>
-    <p style="font-size:12px;color:var(--sub);margin:6px 2px">麹の引込みで入れた種麹の量が自動で引かれます（麹管理R8BY「種麹集計」）。</p>`;
+    <p style="font-size:12px;color:var(--sub);margin:6px 2px">引込みで入れた種麹は自動で引かれます。</p>`;
 }
 function sziBind(st, draw){
   app.querySelectorAll('[data-szt]').forEach(b=>b.onclick=()=>{ SZI.tab=b.dataset.szt; lsSet('szi.tab',SZI.tab); draw(); });
@@ -12025,7 +12028,7 @@ async function kaisekiHome(){
   const started=st.master.filter(m=>(m.motodate&&today>=m.motodate)||(m.soe&&today>=m.soe));   // 酒母を立てたものから
   const list=started.filter(m=>F==='all'||(F==='now'&&(T[m.no]||{}).state!=='上槽済')||(F==='done'&&(T[m.no]||{}).state==='上槽済')).sort((a,b)=>Number(a.no)-Number(b.no));
   app.innerHTML=`<div class="rc-bar">${[['all','全部'],['now','仕込中'],['done','上槽済']].map(([k,l])=>`<button class="rc-chip ${F===k?'on':''}" data-ksf="${k}">${l}</button>`).join('')}<span style="flex:1"></span><button class="rc-ghost" id="ksReload">更新</button></div>
-    <p class="tl-note" style="margin:2px 2px 8px">仕込順（${list.length}本）。グラフの帯は昨年度の同じ液種の平均±σ、細い線は動きの似た昨年度の仕込み3本。赤い点は帯から外れた値。</p><div id="ksBox"></div>`;
+    <p class="tl-note" style="margin:2px 2px 8px">仕込順（${list.length}本）。帯＝昨年度の同じ液種の平均±σ、細い線＝動きの似た昨年度の3本。赤い点＝帯の外。</p><div id="ksBox"></div>`;
   app.querySelectorAll('[data-ksf]').forEach(b=>b.onclick=()=>{ KS.filter=b.dataset.ksf; lsSet('ks.filter',KS.filter); kaisekiHome(); });
   $('#ksReload').onclick=async()=>{ await recState(true); list.forEach(m=>{ RC.karte[m.no]=null; }); kaisekiHome(); };
   ksList($('#ksBox'), list, 'full');
@@ -12105,7 +12108,7 @@ function khSection(m,k){
       <div class="kh-hd"><b>${esc(r['麹ID'])}</b> <small>${esc(r['区分']||'')}　${esc(r['品種']||'')} ${r['精米歩合']||''}%　${r['麹米kg']||''}kg　種麹 ${esc(r['種麹']||'—')}${r['種麹2']?'＋'+esc(r['種麹2']):''}　引込 ${rcMD(r['引込日'])}・盛 ${rcMD(r['盛日'])}・出麹 ${rcMD(r['出麹日'])}</small> ${A.map(khChip).join('')}</div>
       ${A.length?`<div class="kh-al">${A.map(a=>`<div>${khChip(a)} <b>${esc(a.k)}</b>${a.t?`<div class="kh-t">${a.t}</div>`:''}<small>${esc(a.why||'')}</small></div>`).join('')}</div>`:''}
       <div class="kh-g">${cmpAnchor(r)==null?'<div class="shk-none">引込の記録がないためグラフなし</div>':khChart(r)}</div></div>`).join('')}
-    <p class="tl-note" style="margin:4px 0 0">注意は保存されている記録から、麹の画面と同じ判定で出し直しています。品温計（おんどとり）の線は開いたときに読み込みます。</p></details>`;
+    <p class="tl-note" style="margin:4px 0 0">注意は麹の画面と同じ判定。</p></details>`;
 }
 /* 開いたときに品温計の経過を取ってグラフを描き直す */
 document.addEventListener('toggle',ev=>{
@@ -12563,7 +12566,7 @@ async function hgScreen(kind){
   }
   if(!blocks.length) h+=`<p class="muted" style="text-align:center;padding:16px 0">今季の仕込みがある記号はありません（上のチェックで全部出せます）</p>`;
   if(R.length>1) h+=`<div class="hg-hist">これまでの改定：${R.slice().reverse().map(r=>`${hgMD(r.date)}<small>（${esc(r.file||'')}）</small>`).join('／')}</div>`;
-  h+=`<p class="tl-note">もと：造りex「醪仕込製造方法」の書き出し（会社PC「造りex\\仕込み配合」の更新日時がいちばん新しいファイル）。配合を変えたら、そのフォルダに新しいファイルを置けば、ここに改定日つきで出ます。</p>`;
+  h+=`<p class="tl-note">もと：造りex「醪仕込製造方法」（会社PC「造りex\\仕込み配合」の最新ファイル）。変えたら同じフォルダへ新しいファイルを。</p>`;
   app.innerHTML=h;
   app.querySelectorAll('.hg-tab button').forEach(b=>b.onclick=()=>{ HG.kind=b.dataset.k; hgScreen(); });
   const ck=$('#hgAll'); if(ck) ck.onchange=()=>{ HG.all=ck.checked; hgScreen(); };
@@ -14594,7 +14597,7 @@ FX.mkPaint=function(box){
       if(mzs&&/^水麹/.test(mzs.textContent.trim())) mzs.innerHTML=mzs.innerHTML.replace(/^(\s*)水麹/,'$1'+FX_MIZU);
       const mu=document.getElementById('mr_mushi'), ml=mu&&mu.closest('.rc-f'), ms=ml&&ml.querySelector('span');
       if(ms&&/^蒸米/.test(ms.textContent.trim())) ms.innerHTML=ms.innerHTML.replace(/^(\s*)蒸米/,'$1<span class="fx-mushi" role="img" aria-label="蒸米">'+FX_MUSHI+'</span>');
-      app.querySelectorAll('.tl-note').forEach(p=>{ p.innerHTML=p.innerHTML.replace('汲水は計画値が最初から入っています（実際と違えば直す）。','汲水は計画値（変更できません）。'); });
+      app.querySelectorAll('.tl-note').forEach(p=>{ p.innerHTML=p.innerHTML.replace('汲水は計画値（違えば直す）。','汲水は計画値（変更できません）。'); });
     }catch(e){ console.log('fx-mr',e); }
     return r;
   };
@@ -17483,7 +17486,7 @@ function kxTableHTML(){
     h+=`<tr><td colspan="4"><div class="kx-dots">${pv&&pv.min!==null?`<s style="left:${X(pv.min)}%;width:${Math.max(1,X(pv.max)-X(pv.min))}%"></s>`:''}${pv?`<u style="left:${X(pv.avg)}%"></u>`:''}${ps.map(v=>`<i style="left:${X(v)}%"></i>`).join('')}</div></td></tr>`;
     L.forEach(m=>{ const r=kxRec(m.no), p=kxPct(m,kxN(r.total)); h+=`<tr class="kx-tr" data-kxrow="${esc(String(m.no))}"><td>${esc(String(m.no))}号</td><td>${rcMD(m.joso)}</td><td>${kxL(r.total)}kg</td><td class="p">${p===null?'—':p.toFixed(1)+'%'}${pv&&p!==null?`<small class="${p-pv.avg>=0?'up':'dn'}">${p-pv.avg>=0?'＋':'−'}${Math.abs(p-pv.avg).toFixed(1)}</small>`:''}</td></tr>`; });
   });
-  return h+'</table><div class="kx-sm">● 今年の各仕込み／縦線＝昨年の平均／うすい帯＝昨年の幅（最小〜最大）。目盛りは 0〜50%。行を押すとその仕込みの粕のカード</div>';
+  return h+'</table><div class="kx-sm">● 今年／縦線＝昨年の平均／うすい帯＝昨年の最小〜最大（目盛り 0〜50%）。行を押すと粕のカード</div>';
 }
 /* チェック履歴（紙のチェックシートと同じ並び） */
 function kxHistRows(month){
@@ -17506,7 +17509,7 @@ function kxHistHTML(){
   h+=`<tr><td class="l" colspan="2">検定</td>${L.map(x=>`<td>${kxKen(x.m.no)?'✓ 済':'未'}</td>`).join('')}</tr>`;
   h+=`<tr><td class="l" colspan="2">事務所へ報告</td>${L.map(x=>`<td>${kxRep(x.m.no)?'✓ 送信':''}</td>`).join('')}</tr>`;
   h+=`<tr><td class="l" colspan="2">備考</td>${L.map(x=>`<td class="nm">${esc(x.r.biko||'')}</td>`).join('')}</tr></table></div>`;
-  return h+'<div class="kx-sm">記録は「製造ツール 共有データ」のスプレッドシート（醪作業・作業＝粕記録）に残っています</div>';
+  return h+'<div class="kx-sm">記録先：「製造ツール 共有データ」（醪作業・粕記録）</div>';
 }
 function kxCsv(){
   const L=kxHistRows(KX.month); if(!L.length){ rcToast('この月の記録がありません'); return; }
@@ -17671,7 +17674,7 @@ function planScreen(){
   }
   h+=`</tbody></table></div>`;
   if(!list.length) h+=`<div class="card" style="color:var(--sub)">これからの仕込みはありません</div>`;
-  h+=`<p class="tl-note">${esc(SHP_SRC)} より（造りexの仕込計画表と同じ並び）。今日の日付は赤いマス、過ぎた日付は灰色。左の色＝酒母（橙）・醪（青）・上槽（紫）。ｱﾙ添が上槽と同じ日は「—」。行を押すと検定日・酒母の記号など。計画が変わったら、造りexで仕込計画表を書き出し直して Claude に「仕込み計画を更新して」。</p>`;
+  h+=`<p class="tl-note">${esc(SHP_SRC)}。今日＝赤、過ぎた日＝灰色。左の色＝酒母（橙）・醪（青）・上槽（紫）。ｱﾙ添が上槽と同じ日は「—」。行を押すと検定日・酒母の記号など。</p>`;
   app.innerHTML=h; bindCalTabs();
   app.querySelectorAll('.tl-seg [data-f]').forEach(b=>b.onclick=()=>{ lsSet('shp.f',b.dataset.f); planScreen(); });
   app.querySelectorAll('.pa tr.r').forEach(tr=>tr.onclick=()=>{ const n=+tr.dataset.n; SHP_OPEN=SHP_OPEN===n?null:n; const y=window.scrollY; planScreen(); window.scrollTo(0,y); });
@@ -17776,7 +17779,7 @@ function kbHTML(){
   h+=`<table class="szi-t"><tr><th>酒粕ダンボール</th><th>在庫</th><th>発注済</th><th>昨年度</th></tr>
     ${S.map(r=>`<tr class="${r.need?'ng':''}"><td><b>${r.lb}</b><small>棚卸 ${rcMD(r.tana.date)} ${sziF(r.tana.qty,0)}${r.inq?`＋入荷 ${sziF(r.inq,0)}`:''}${r.used?`−使用 ${sziF(r.used,0)}`:''}</small></td>
       <td class="${r.low?'ng':'ok'}">${sziF(r.stock,0)}</td><td>${r.pend?'＋'+sziF(r.pend,0):'—'}</td><td>${sziF(r.last,0)}</td></tr>`).join('')}</table>
-    <p class="szo-s">単位：箱。使った数は 粕アイコンの記録（20kg箱・10kg箱・5kg箱）から自動で引きます。残り${KB_MIN}箱を切ると知らせます（発注済があれば知らせません）。昨年度＝販売数量（社用含む）。</p>`;
+    <p class="szo-s">単位：箱。使った数は粕の記録から自動で引きます。残り${KB_MIN}箱を切ると知らせます（発注済なら出ません）。昨年度＝販売数量（社用含む）。</p>`;
   const SS=ksStock();
   h+=`<table class="szi-t" style="margin-top:10px"><tr><th>食品シート</th><th>在庫（枚）</th><th>使った</th></tr>
     ${SS.map(r=>`<tr><td><b>${r.lb}</b><small>${r.use}に1枚${r.tana?`・棚卸 ${rcMD(r.tana.date)} ${sziF(r.tana.qty,0)}`:''}${r.inq?`＋入荷 ${sziF(r.inq,0)}`:''}</small></td>
@@ -18270,7 +18273,7 @@ function atForecastHTML(alc, F){
   const ord=F.ord;
   h+=`<table class="szi-t"><tr><th>タンク</th><th style="text-align:left">空になる見込み</th></tr>${ord.map(t=>{ const x=F.empt.find(y=>y.t===t);
     return `<tr><td>T${t}${t===atCurrent(F.S)?'<small>使用中</small>':''}</td><td class="l">${x?`<b>${rcMD(x.date)}</b>（${esc(String(x.no))}号 ${esc(mOf(x.no).liquid||'')}${x.next?` → 残りは T${x.next} から`:''}）`:`このあとの予定では残り ${atL(F.left[t])} L`}</td></tr>`; }).join('')}</table>`;
-  h+=`<div class="at-hint">使う順は「使いきったら次」。見通しはタンクの並び（57→56→55→50）で計算し、次のタンクを選び直したらその順で計算し直します。実際の在庫で計算します。</div>`;
+  h+=`<div class="at-hint">使いきったら次へ（57→56→55→50。選び直すとその順）。実際の在庫で計算。</div>`;
   h+=`<details class="at-det" ${AT.det?'open':''}><summary>添加予定の一覧（40% L）</summary><div class="szi-scroll"><table class="szi-t at-sch"><tr><th>上槽日</th><th style="text-align:left">順号</th><th>L</th><th>タンク</th><th>残り</th></tr>
     ${F.ev.map(e=>e.use?`<tr class="${e.sw?'sw':''} ${e.lack?'neg':''}"><td>${rcMD(e.date)}</td><td class="l">${esc(String(e.no))} ${esc(mOf(e.no).liquid||'')}${e.mi?' <span class="at-mi">未記録</span>':''}</td><td>${atL(e.qty)}</td><td>${esc(e.tk||'')}</td><td>${atL(e.left)}</td></tr>`
       :`<tr class="in2"><td>${rcMD(e.date)}</td><td class="l" colspan="4">📦 入荷 ${esc(e.arr.vendor)}（40%換算 ＋${atL(e.add)}）</td></tr>`).join('')}</table></div>
@@ -18292,12 +18295,12 @@ function atFormHTML(S, alc){
   if(k==='受入') h+=mm('atA','受入後 尺','')+`<div class="r"><label>度数</label><input type="text" inputmode="decimal" id="atDeg" value="95.3" style="width:5em;text-align:right"><span class="u">%　品温</span><input type="text" inputmode="decimal" id="atTmp" value="" style="width:3.5em;text-align:right"><span class="u">℃</span></div>
     <div class="r"><label>メモ</label><input type="text" id="atM" value="" placeholder="例：メルシャン ローリー1台 16,000L（15℃換算）"></div>`;
   if(k==='割水') h+=mm('atB','割水前 尺',s.mm,s.L!==null?atL(s.L):'')+mm('atA','割水後 尺','')+`<div class="r"><label>度数</label><input type="text" inputmode="decimal" id="atDeg" value="" placeholder="測った度数" style="width:5em;text-align:right"><span class="u">%</span></div>
-    <div class="at-calc" id="atCalc"></div>`+mm('atBA','帳簿 割水後 尺','')+`<div class="at-hint">帳簿（造りex）の尺は自動では出しません。造りexに入れた尺を入れると、実際との差が出ます（あとからでも入れられます）。</div>`;
+    <div class="at-calc" id="atCalc"></div>`+mm('atBA','帳簿 割水後 尺','')+`<div class="at-hint">造りexに入れた尺を入れると、実際との差が出ます（あとからでも可）。</div>`;
   if(k==='実測') h+=mm('atA','今の 尺','')+`<div class="at-hint">前回の記録 ${s.mm!==null?s.mm+'mm・'+atL(s.L)+' L':'—'}。液温が下がると液面が下がります。差は履歴に残ります。</div>`;
   if(k==='払出') h+=mm('atB','前 尺',s.mm,s.L!==null?atL(s.L):'')+mm('atA','後 尺','')+`<div class="r"><label>順号</label><select id="atNo">${atOpts(noDef,noOpts)}</select><input type="text" id="atNo2" placeholder="ほかの順号" style="width:6em"></div>
     <div class="r"><label>入れた先</label><input type="text" id="atTo" placeholder="例 T264" style="width:7em"></div>
     <div class="at-calc" id="atCalc"></div>
-    <label class="at-ck"><input type="checkbox" id="atE"> このタンクは空になった（次のタンクへ）</label>`+mm('atBB','帳簿 前 尺','')+mm('atBA','帳簿 後 尺','')+`<div class="at-hint">帳簿（造りex）の尺は自動では出しません。空欄のままでも保存でき、あとから履歴で入れられます。</div>`;
+    <label class="at-ck"><input type="checkbox" id="atE"> このタンクは空になった（次のタンクへ）</label>`+mm('atBB','帳簿 前 尺','')+mm('atBA','帳簿 後 尺','')+`<div class="at-hint">帳簿（造りex）の尺は空欄でも保存できます（あとから履歴で入力）。</div>`;
   if(k==='ほかから') h+=`<div class="r"><label>どこから</label><input type="text" id="atSrc" value="T77 昨年の残り" style="flex:1"></div>
     <div class="r"><label>量</label><input type="text" inputmode="decimal" id="atQ" style="width:6em;text-align:right"><span class="u">L</span></div>
     <div class="r"><label>順号</label><select id="atNo">${atOpts(noDef,noOpts)}</select><input type="text" id="atNo2" placeholder="ほかの順号" style="width:6em"></div>
@@ -19347,7 +19350,7 @@ function kjsDraw(){
     ${mon!==kjsMon(today)?'<div class="kjs-top"><button id="kjsNow" style="flex:1">今週へ戻る</button></div>':''}
     ${lt}<div class="kjs-tw"><table class="kjs-t">${hd}${b}</table></div>
     <div class="kjs-note">○＝済（下は押した人）　→＝別の日に済（下はその日）　×＝やっていない　□＝今日（押して済にする）　・＝これから　色なし＝その日はやらない<br>
-    マスを押すと ○（済）、もう一度押すと消えます。前の日の分も押して入れられます。<br>決まった曜日の作業を別の日にしたときは、その日の灰色のマスを押してください（その週の決まった曜日は × になりません）。<br>
+    押すと ○（済）、もう一度で消えます。前の日も可。<br>別の日にしたときは、その日の灰色のマスを押す（決まった曜日は × になりません）。<br>
     「日にちを決める」は 📅 を押して日にちを入れると、その日のマスと今日の数に出ます。</div>`;
   $('#kjsPrev').onclick=()=>{ KJS.wk=kjsAdd(KJS.wk,-7); kjsDraw(); };
   $('#kjsNext').onclick=()=>{ KJS.wk=kjsAdd(KJS.wk,7); kjsDraw(); };
@@ -19857,7 +19860,7 @@ async function chDialog(it,pre){
       if(s) h+=`<div class="ch2-pad ed"><div class="h">T${esc(s.t)} の尺・成分<button type="button" class="x" data-edx>×</button></div>
         <div class="ch2-mm">いまの尺 <input class="in" inputmode="numeric" placeholder="尺" data-k="em" data-cur="${s.t}" value="${esc(s.mm||'')}"> → <b>${rkL0(cur(s.t))} L</b></div>
         ${csInputs(s.c,'s'+s.t,s.cf||'')}<div class="bt"><button type="button" data-rs="${s.t}" style="color:var(--ng);border-color:var(--ng)">このタンクを外す</button></div></div>`; }
-    h+=`<div class="rk-lim">「全量→T○」＝そのタンクのいまの量を全部その移送先へ（もう一度押すと取り消し）。緑のマスを押すと下で量を直せます。<br>移送先に前から入っている分は、そのタンクを「使うタンク」にも足して、自分の列へ全量にしてください（もとから）。成分は量（ℓ）の加重平均（🧪濾過計算と同じ）。</div>`;
+    h+=`<div class="rk-lim">「全量→T○」＝いまの量を全部その移送先へ（もう一度で取り消し）。緑のマスを押すと量を直せます。<br>移送先に前から入っている分は、「使うタンク」にも足して自分の列へ全量に（もとから）。成分は量（ℓ）の加重平均。</div>`;
     box.innerHTML=h;
     const kf=rkKeepFocus(box,draw);
     box.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{ addSrc(b.dataset.as); draw(); });
@@ -21904,7 +21907,7 @@ function ksnNenkan(){
     const xs=L.filter(x=>{ const [yy,mm]=monOf(x); return yy===y&&mm===m; });
     return `<div class="m ${cur?'cur':''}">${m}月</div><div class="v">${xs.length?xs.map(x=>{ const nx=ksnNext(x.j), dn=ksnDone(x.j), p=nx&&nx.plan;
       return `<button type="button" class="ksn-ch ${dn?'dn':(!p?'un':'')}" data-ksnopen="${esc(x.it.id)}">${esc(x.j.ic||'🎍')} ${esc(x.it.liquid)}　${dn?'済':p?`${esc(nx.k)} ${rcMD(p)}`:'日にち未定'}</button>`; }).join(''):'<span class="no">―</span>'}</div>`; }).join('')+`</div>`;
-  h+=`<button type="button" class="ksn-add" data-ksnadd>＋ 年に1度の作業を足す</button><div class="ksn-sub" style="font-weight:400">押すと工程と日にちのカード。濾過・火入の「🎍季節」と同じものです。</div>`;
+  h+=`<button type="button" class="ksn-add" data-ksnadd>＋ 年に1度の作業を足す</button><div class="ksn-sub" style="font-weight:400">押すと工程と日にち（「🎍季節」と同じ）。</div>`;
   app.innerHTML=h; bindCalTabs();
   app.querySelectorAll('[data-ky]').forEach(b=>b.onclick=()=>{ KSN_Y=+b.dataset.ky; ksnNenkan(); });
   app.querySelectorAll('[data-ksnopen]').forEach(b=>b.onclick=()=>ksnCardPop(b.dataset.ksnopen,ksnNenkan));
@@ -22049,7 +22052,7 @@ function wrTgtEdit(){
     <div class="wr-tgm">今までの目標 ${esc(WR_TGT_TXT[dan]||'—')}（${t[0].toFixed(1)}〜${t[1].toFixed(1)}）</div>
     <div class="wr-tge"><label>下限<span><button type="button" data-tp="lo|-1">−</button><input id="wrTlo" inputmode="decimal" value="${(s?s.lo:t[0]).toFixed(1)}"><button type="button" data-tp="lo|1">＋</button></span></label>
       <label>上限<span><button type="button" data-tp="hi|-1">−</button><input id="wrThi" inputmode="decimal" value="${(s?s.hi:t[1]).toFixed(1)}"><button type="button" data-tp="hi|1">＋</button></span></label>%</div>
-    <div class="wr-tgm">小数点1位まで。＋・−は0.1ずつ。目標を1つの値にするときは下限と上限を同じに</div>
+    <div class="wr-tgm">小数点1位まで（＋・−は0.1）。1つの値にするときは下限＝上限</div>
     <div class="rc-actions"><button class="rc-btn" id="wrTsv">指示する</button>${s?`<button class="rc-ghost" id="wrTdel">指示を消す（今までの目標に戻す）</button>`:''}</div></div>`;
   document.body.appendChild(d);
   const close=()=>d.remove();
@@ -23218,7 +23221,7 @@ async function r6CmpScreen(liq){
       <div class="r6-gt">Be換算（日本酒度は −度÷10）</div>${g1}
       <div class="r6-gt">品温（AM）</div>${g2}
       <div class="r6-gt">アルコール</div>${g3}
-      <p class="tl-note">R6BY は ★★各種分析シートR6BY、R7BY は ★★各種分析シートR7BY（どちらも読むだけ）。R6BY の日ごとの記録は10月〜2月の留まで（3〜4月の分は上槽後の成分・粕だけ）。R6BY の醪日数は、上槽日の記入が無い仕込は最後に分析した日で代用。今年は留を過ぎた仕込み${mine.length}本${mine.some(m=>!RC.bun[m.no])?'（読み込み中）':''}。純米辛口は旧やわらかと比べています。</p>`;
+      <p class="tl-note">R6BY の日ごとの記録は10月〜2月の留まで（3〜4月は上槽後の成分・粕だけ）。上槽日の記入が無い仕込の醪日数は、最後の分析日で代用。今年は留を過ぎた仕込み${mine.length}本${mine.some(m=>!RC.bun[m.no])?'（読み込み中）':''}。純米辛口は旧やわらかと比べています。</p>`;
     app.querySelectorAll('[data-r6l]').forEach(b=>b.onclick=()=>{ lsSet('r6.cmp',b.dataset.r6l); r6CmpScreen(b.dataset.r6l); });
   };
   draw();
@@ -23241,7 +23244,7 @@ async function r6CmpScreen(liq){
         c.onclick=()=>go(()=>r6CmpScreen());
       }
       const nt=app.querySelector('#ksBox')&&app.querySelector('#ksBox').previousElementSibling;
-      if(nt&&nt.classList.contains('tl-note')&&R6.on) nt.innerHTML=nt.innerHTML.replace('グラフの帯は昨年度の同じ液種の平均±σ、細い線は動きの似た昨年度の仕込み3本','グラフの帯は R6・R7（2年分）の同じ液種の平均±σ、細い線は動きの似た仕込み3本（R6・R7から）');
+      if(nt&&nt.classList.contains('tl-note')&&R6.on) nt.innerHTML=nt.innerHTML.replace('帯＝昨年度の同じ液種の平均±σ、細い線＝動きの似た昨年度の3本','帯＝R6・R7の同じ液種の平均±σ、細い線＝動きの似た3本（R6・R7）');
     }catch(e){ console.log('r6ks',e); }
     return r;
   };
@@ -23834,7 +23837,7 @@ function kqMkOpen(st,after){
       <div class="kq-mkpv"><span class="mut">できる見本：</span>${M.k==='mae'&&nos.length>1?nos.map(n=>`<span style="white-space:nowrap"><b>${esc((rcMaster(n)||{}).liquid||'')}</b> <span class="kq-tg no">仕込${esc(n)}号</span></span>`).join(' '):`<b>${esc(lq||'（液種）')}</b> <span class="kq-tg no">仕込${nos.length?esc(nos.join('・')):'〇'}号</span>`} ${M.k==='ro'?`<span class="kq-tg ro">濾過 ${r?rcMD(r.d):'—'}</span>${r?' <span class="mut">T'+esc(r.t)+'</span>':''}`:'<span class="kq-tg mae">原酒</span>'}</div>
       <div class="rc-status" id="kqMkSt"></div>
       <button class="rc-btn" id="kqMkOk" style="width:100%" ${ok?'':'disabled'}>${M.k==='mae'&&nos.length>1?`この${nos.length}本の見本を作成`:'この見本を作成'}</button>
-      <p class="tl-note">続けて次の見本を作れます。作った見本は［評価］の「見本」に並びます。</p>
+      <p class="tl-note">作った見本は［評価］に並びます。</p>
       ${tdy.length?`<div class="k">きょう作った見本（${tdy.length}本）</div>${tdy.map(x=>`<div class="kq-mkit"><b>${esc(x.liquid)}</b> <span class="kq-tg no">${kqSmpNos(x)}</span> ${kqSmpTag(x)}<button data-mkdel="${esc(x.id)}" title="消す">🗑</button></div>`).join('')}`:''}
       <button class="rc-ghost" id="kqMkClose" style="width:100%;margin-top:10px">閉じる</button></div>`;
     ov.onclick=e=>{ if(e.target===ov) close(); };
@@ -23972,7 +23975,7 @@ function kqEval(st,top){
     else h+=kqFactsHTML(m,k,c);
     if(fx) h+=`<div class="rc-status" id="rcStatus"></div><div class="kq-fbar"><button class="rc-ghost" id="kqFxNo">やめる</button><button class="rc-btn" id="kqSave">修正を保存</button></div>`;
     else h+=`<div class="rc-status" id="rcStatus"></div><button class="rc-btn kq-save" id="kqSave" style="width:100%">${c.saved?'もう一度記録（追加）':'この評価と改善案を記録'}${!sm&&KQ.i<KQ.sel.length-1?' して次の本へ ›':''}</button>
-      <p class="tl-note">ものさしは全員共通です。記録は仕込カルテの「原酒評価」にも表示されます。</p>`;
+      <p class="tl-note">ものさしは全員共通。仕込カルテにも出ます。</p>`;
     app.innerHTML=h; kqBindEval();
   };
   const need=()=>{ const no=noNow(); if(no&&!RC.karte[no]) recApi({action:'karte',no},50000).then(r=>{ if(r&&r.ok){ RC.karte[no]=r; if(noNow()===no&&!kqBusy()) draw(); } }).catch(()=>{});
@@ -26262,7 +26265,7 @@ function resHTML(){
   } else {
     const E=encodeURIComponent, cd=condText(), wait=SK.asks.filter(a=>a.st==='待ち'), L=match(()=>true,SK.A.filter(x=>x.net)), last=SK.asks.filter(a=>a.st==='済').slice(-3).reverse();
     h+=`<section class="card"><h3>今すぐ、自分で見る</h3><p class="sk-s">条件から、検索の言葉を自動で作ります。押すと新しい画面で開きます</p>${queries().map(q=>`<div class="sk-q"><div><small>${q[0]}</small><b>${esc(q[1])}</b></div><div class="sk-cs"><a class="b sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${E(q[1])}">Google</a><a class="b sm" target="_blank" rel="noopener" href="https://search.rakuten.co.jp/search/mall/${E(q[1])}/">楽天</a><a class="b sm" target="_blank" rel="noopener" href="https://shopping.yahoo.co.jp/search?p=${E(q[1])}">Yahoo!買物</a></div></div>`).join('')}</section>
-     <section class="card"><h3>くわしく調べて、記録に足す</h3><p>条件：<b>${esc(cd)}</b></p><button type="button" class="b g w" data-ask ${wait.some(a=>a.t===cd)?'disabled':''}>${wait.some(a=>a.t===cd)?'頼みました':'次の朝の調査で調べてもらう'}</button><p class="sk-s">毎朝6:20ごろの「流行りの日本酒」の調査といっしょに、酒販店や蔵元のページから数値・酵母・麹を読み取り、下に並べます</p>
+     <section class="card"><h3>くわしく調べて、記録に足す</h3><p>条件：<b>${esc(cd)}</b></p><button type="button" class="b g w" data-ask ${wait.some(a=>a.t===cd)?'disabled':''}>${wait.some(a=>a.t===cd)?'頼みました':'次の朝の調査で調べてもらう'}</button><p class="sk-s">毎朝6:20ごろの調査で、酒販店や蔵元のページから数値・酵母・麹を読み取り、下に並べます</p>
      ${wait.length?`<div class="sk-w"><b>次の朝に調べる条件</b>${wait.map(a=>`<div><span>${esc(a.t)}<small>${esc(a.by)}　${esc(a.at.slice(5))}</small></span><button type="button" class="b sm" data-unask="${esc(a.id)}">やめる</button></div>`).join('')}</div>`:''}${last.length?`<p class="sk-s">調べ終わった条件：${last.map(a=>esc(a.t)+'（'+esc(String(a.done).slice(5))+'・'+esc(a.n||'0')+'本）').join('／')}</p>`:''}</section>
      <h3>ネットで見つかったお酒</h3>${L.length?`<div class="sk-rs">${L.slice(0,SK.rl+4).map(r=>resRow(r,true)).join('')}</div>`:'<div class="card">この条件に合うものは、まだありません。</div>'}`;
   }
@@ -26445,5 +26448,268 @@ const st=document.createElement('style'); st.textContent=`
 })();
 </script>
 <!-- /profix1225 -->
+<!-- mzk1225 -->
+<script>
+/* ================= 💧 今日の仕込み：投入量の計算とチェック（2026-12-25 泰広さん指示） =================
+   12/24 に汲水の書き間違い（1,500→1,700L）があったため。見本4〜6（案3）＋チェックの形（案C）で決定。
+   ・🍶仕込みの上段「今日の仕込み」を開いた一番上に、その日の 添・仲・留 を横に並べた表
+   ・投入量＝汲水（計画。手で変えられない）−機械止まるまで18（固定）−ホース（10／25を選ぶ）−氷−予備−酛卸分10（添）−踊返分20（踊り返しする液種の仲）−＋追加
+   ・ホースと氷（使わない日は0）が入るまで投入量は出さない。まだ＝オレンジ、押すと白で「✔ 済」。氷・予備・投入量、留は資材予定の酵素剤なども
+   ・量を直すと、その項目と投入量のチェックが外れる。「済」にできるのは当日だけ
+   ・記録：Apps Script「製造ツール 共有データ」の表「醪作業」（作業＝水の計算、id＝mzk_日付_順号_段、メモ＝JSON）。サーバーの変更なし
+     送る前に最新を読み、変えた項目だけ重ねる（2人で押しても消し合わない）。送れない分は端末に預かり（mzk.q）、30秒ごとに送り直す
+   ・氷を「済」にしたら、仕込みの表の「氷」にも入れる
+   控え：seishu-workbook_github\_src_mzk1225.js（index.html の mzk1225 の目印の間） */
+(function(){
+  if(typeof mwApi!=='function'||typeof shkEvents!=='function'||typeof window.moromiHome!=='function') return;
+  const NAME='水の計算', KIKAI=18, HOSE=['10','25'], ST_KEY={添:'soe',仲:'naka',留:'tome'}, HG={添:'初添',仲:'仲添',留:'留添'};
+  const num=v=>{ if(v===''||v==null) return null; const n=Number(String(v).normalize('NFKC').replace(/,/g,'').trim()); return isFinite(n)?n:NaN; };
+  const f=n=>Number(n).toLocaleString('ja-JP',{maximumFractionDigits:1});
+  const Q=()=>lsGet('mzk.q',[])||[];
+  const parse=s=>{ try{ const o=JSON.parse(s||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } };
+  let COLS=[], busy=false;
+  const idOf=(e,date)=>`mzk_${date}_${e.m.no}_${ST_KEY[e.stage]}`;
+  function val(c){
+    const b=(RC.bun&&RC.bun[c.no])||{}, k=((b.setup||{})[c.st]||{}).kori;
+    const v={h:'',i:k==null?'':String(k),y:'',o:c.o,a:[]};
+    const r=(MW.items||[]).find(x=>x.id===c.id&&!x.deleted); if(r) Object.assign(v,parse(r.memo));
+    Q().forEach(q=>{ if(q.id===c.id) Object.assign(v,q.p); });
+    if(!Array.isArray(v.a)) v.a=[];
+    return v;
+  }
+  /* 投入量：{n} か {msg} */
+  function calc(c,v){
+    const k=num(c.kumi); if(k===null||isNaN(k)) return {msg:'汲水なし'};
+    if(!HOSE.includes(String(v.h))) return {msg:'ホースを選ぶ'};
+    if(num(v.i)===null) return {msg:'氷を入れる'};
+    const L=[num(v.i),num(v.y)||0,c.o===''?0:num(v.o)||0,...v.a.map(x=>num(x[1])||0)];
+    if([v.i,v.y,v.o,...v.a.map(x=>x[1])].some(x=>{ const n=num(x); return n!==null&&(isNaN(n)||n<0); })) return {msg:'数字を確認'};
+    const n=k-KIKAI-Number(v.h)-L.reduce((a,b)=>a+b,0);
+    return n<0?{msg:'引きすぎ'}:{n};
+  }
+  /* ---- 記録 ---- */
+  function put(c,p){
+    const q=Q(); q.push({t:Date.now()+Math.random(), id:c.id, item:{no:String(c.no),kind:c.stage,liquid:c.liquid,tank:c.tank,plan:c.date,date:c.date}, p}); lsSet('mzk.q',q);
+    paint(); flush();
+  }
+  async function flush(){
+    if(busy||!Q().length||!(ST&&ST.token)) return; busy=true;
+    try{
+      while(Q().length){
+        const q=Q(), id=q[0].id, mine=q.filter(x=>x.id===id), ts=new Set(mine.map(x=>x.t));
+        const j=await mwApi({action:'list'}), r=(j.items||[]).find(x=>x.id===id&&!x.deleted);
+        const memo=Object.assign({}, r?parse(r.memo):{}, ...mine.map(x=>x.p));
+        const s=await mwApi({action:'save', item:Object.assign({id,name:NAME}, mine[0].item, {memo:JSON.stringify(memo)})});
+        lsSet('mzk.q',Q().filter(x=>!ts.has(x.t))); mwKeep(s);
+      }
+    }catch(e){ console.log('mzk',e); }
+    busy=false; paint();
+  }
+  function kori(c,v){   /* 氷を仕込みの表へ */
+    const s=String(num(v)), b=RC.bun&&RC.bun[c.no], S=b&&b.setup&&b.setup[c.st];
+    if(S&&num(S.kori)===num(v)) return;
+    recSaveBg({action:'bunseki_save', no:Number(c.no)||c.no, setup:{stage:c.st, values:{kori:s}}}, `仕込み 順号${c.no} ${c.stage}の氷`, true);
+    if(S) S.kori=s;
+  }
+  /* ---- 表 ---- */
+  const inp=(i,k,v,lb)=>`<input class="mzk-n" type="text" inputmode="decimal" autocomplete="off" data-mc="${i}" data-mk="${k}" value="${esc(String(v==null?'':v))}" aria-label="${esc(lb)} L">`;
+  const cell=(i,k,body)=>`<td class="mzk-q" data-mc="${i}" data-mq="${esc(k)}"><div>${body}<button type="button"></button></div></td>`;
+  function html(){
+    const V=COLS.map(val), tr=(l,g,c)=>`<tr class="${c||''}"><th>${l}</th>${COLS.map((x,i)=>g(x,i,V[i])||'<td class="e">—</td>').join('')}</tr>`;
+    let h=`<div class="mzk-w"><table class="mzk" style="min-width:${70+COLS.length*118}px;max-width:${80+COLS.length*230}px"><tr><th></th>${COLS.map(c=>`<th class="hd ${c.st}" data-mo="${esc(String(c.no))}"><b>${c.stage}</b> T${esc(String(c.tank))}<small>${esc(String(c.no))}号 ${esc(c.sym)}</small></th>`).join('')}</tr>`;
+    h+=tr('米 kg',c=>`<td class="m"><small>麹</small> ${shkNum(c.koji,0)||'—'}　<small>掛</small> ${shkNum(c.kake,0)||'—'}</td>`);
+    h+=tr('汲水',c=>`<td class="k">${num(c.kumi)===null?'—':f(num(c.kumi))+'<small> L</small>'}${c.hg!==null&&c.hg!==num(c.kumi)?`<em>配合表 ${f(c.hg)}</em>`:''}</td>`);
+    h+=tr('− 機械止まるまで',()=>`<td class="k">${KIKAI}</td>`);
+    h+=tr('− ホース',(c,i)=>`<td><span class="mzk-h" role="group" aria-label="ホース">${HOSE.map(x=>`<button type="button" data-mc="${i}" data-mh="${x}">${x}</button>`).join('')}</span></td>`);
+    h+=tr('− 氷',(c,i,v)=>cell(i,'i',inp(i,'i',v.i,'氷')));
+    h+=tr('− 予備',(c,i,v)=>cell(i,'y',inp(i,'y',v.y,'予備')));
+    [['添','酛卸分'],['仲','踊返分']].forEach(([s,l])=>{ if(COLS.some(c=>c.stage===s&&c.o!=='')) h+=tr('− '+l,(c,i,v)=>c.stage===s&&c.o!==''?`<td>${inp(i,'o',v.o,l)}</td>`:''); });
+    const mx=Math.max(0,...V.map(v=>v.a.length));
+    for(let n=0;n<mx;n++) h+=tr(n?'':'− 追加',(c,i,v)=>v.a[n]?`<td><input class="mzk-t" type="text" data-mc="${i}" data-mk="an${n}" value="${esc(v.a[n][0]||'')}" placeholder="名前" aria-label="追加の名前"><span class="mzk-ad">${inp(i,'aq'+n,v.a[n][1],'追加')}<button type="button" data-mc="${i}" data-mx="${n}" aria-label="消す">✕</button></span></td>`:'<td></td>');
+    h+=tr('',(c,i)=>`<td><button type="button" class="mzk-a" data-mc="${i}" data-ma="1">＋追加</button></td>`);
+    h+=tr('投入量',(c,i)=>cell(i,'w','<span class="v"></span>'),'w');
+    const Z=[]; COLS.forEach(c=>c.zai.forEach(z=>{ if(!Z.includes(z.name)) Z.push(z.name); }));
+    if(Z.length){ h+=`<tr class="zh"><td colspan="${COLS.length+1}">🧪 酵素剤など（留）</td></tr>`;
+      Z.forEach(n=>h+=tr(esc(n),(c,i)=>{ const z=c.zai.find(x=>x.name===n); return z?cell(i,'z.'+n,`<span class="v s">${shkNum(z.qty)}<small> ${esc(z.unit||'')}</small></span>`):''; },'z')); }
+    else if(COLS.some(c=>c.st==='tome')) h+=`<tr class="zh"><td colspan="${COLS.length+1}">🧪 留の資材の登録なし</td></tr>`;
+    return h+'</table></div><div class="mzk-s"></div>';
+  }
+  /* 入力中の欄を壊さないよう、色・文字・計算だけ直す */
+  function paint(){
+    const box=document.getElementById('mzkBox'); if(!box||!COLS.length) return;
+    const V=COLS.map(val), ae=document.activeElement;
+    if(COLS.some((c,i)=>V[i].a.length!==box.querySelectorAll(`[data-mc="${i}"][data-mx]`).length)){ if(!(ae&&box.contains(ae)&&ae.matches('input'))){ box.innerHTML=html(); } }
+    box.querySelectorAll('input[data-mk]').forEach(el=>{ const v=V[el.dataset.mc], k=el.dataset.mk, m=k.match(/^a([nq])(\d+)$/), x=m?(v.a[m[2]]||[])[m[1]==='n'?0:1]:v[k];
+      if(el===ae) v[k]!==undefined&&(v[k]=el.value); else el.value=x==null?'':x; if(m&&el===ae&&v.a[m[2]]) v.a[m[2]]=m[1]==='n'?[el.value,v.a[m[2]][1]]:[v.a[m[2]][0],el.value]; el.readOnly=(k==='i'||k==='y')&&!!v['c.'+k]; });
+    box.querySelectorAll('[data-mh]').forEach(b=>{ const on=String(V[b.dataset.mc].h)===b.dataset.mh; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+    box.querySelectorAll('.mzk-q').forEach(td=>{ const c=COLS[td.dataset.mc], v=V[td.dataset.mc], k=td.dataset.mq, r=calc(c,v), ck=v['c.'+k], b=td.querySelector('button');
+      const no=(k==='i'||k==='y')?!(num(v[k])>0):k==='w'?r.n===undefined:false;
+      if(k==='w'){ const s=td.querySelector('.v'); s.classList.toggle('ng',r.n===undefined); s.innerHTML=r.n===undefined?esc(r.msg):f(r.n)+'<small> L</small>'; }
+      const on=!!ck&&!no; td.classList.toggle('on',on); td.classList.toggle('no',no);
+      b.textContent=on?'✔ 済':no?(k==='w'?'':k==='i'&&num(v.i)===null?'':'なし'):'未'; b.setAttribute('aria-pressed',on); td.title=on?String(ck):''; b.disabled=no||c.date!==dtoday(); });
+    const s=box.querySelector('.mzk-s'), n=Q().length; if(s) s.textContent=n?`未送信 ${n}件（自動で送り直します）`:'';
+  }
+  function inject(){
+    const t=app.querySelector('.shk-today'), st=RC.state; if(!t||!st||!st.master||!st.shkVer) return;
+    const date=SHK_DAY==='today'?dtoday():dadd(dtoday(),1), old=document.getElementById('mzkBox'); if(old) old.remove();
+    COLS=shkEvents(st,date).filter(e=>ST_KEY[e.stage]&&e.kumi!==undefined).map(e=>{ let hg=null;
+      try{ const x=kihBlock(e.m.sym||''), w=x&&x.b&&(x.b.v||{})['水']; hg=w?num(w[HG[e.stage]]):null; }catch(_){}
+      return {id:idOf(e,date), date, no:e.m.no, st:ST_KEY[e.stage], stage:e.stage, sym:e.m.sym||'', liquid:e.m.liquid||'', kumi:e.kumi, koji:e.koji, kake:e.kake, hg,
+        tank:(typeof sksTank==='function'&&sksTank(e.m,ST_KEY[e.stage]))||(e.stage==='添'?'—':e.m.tank||''), o:e.stage==='添'?'10':e.stage==='仲'&&odoriNeed(e.m)?'20':'', zai:e.stage==='留'?(e.zai||[]).filter(z=>num(z.qty)>0):[]}; });
+    if(!COLS.length) return;
+    const d=document.createElement('div'); d.id='mzkBox'; d.innerHTML=html();
+    const tabs=t.querySelector('.shk-tabs'); tabs?tabs.after(d):t.prepend(d); paint();
+    /* 表に入れた 添・仲・留 の前からの枠は出さない（四段・アル添などの枠は残す） */
+    t.querySelectorAll('.shk-ev[data-no]').forEach(b=>{ if(b.querySelector('.kumi')&&COLS.some(c=>String(c.no)===b.dataset.no&&b.classList.contains('s-'+c.stage))) b.remove(); });
+  }
+  const amt=(k,v)=>Object.assign({'c.w':''},(k==='i'||k==='y')?{['c.'+k]:''}:{},v);
+  document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('#mzkBox')) paint(); });
+  document.addEventListener('change',e=>{ const el=e.target; if(!el.closest||!el.closest('#mzkBox')||!el.dataset.mk) return;
+    const c=COLS[el.dataset.mc], k=el.dataset.mk, m=k.match(/^a([nq])(\d+)$/), v=val(c), x=m&&m[1]==='n'?el.value.trim():el.value.normalize('NFKC').replace(/,/g,'').trim();
+    if(m){ const a=v.a.map(r=>r.slice()); if(!a[m[2]]) return; if(a[m[2]][m[1]==='n'?0:1]===x) return; a[m[2]][m[1]==='n'?0:1]=x; put(c, m[1]==='n'?{a}:amt(k,{a})); }
+    else if(String(v[k]==null?'':v[k])!==x) put(c, amt(k,{[k]:x}));
+  });
+  document.addEventListener('click',e=>{ const t=e.target, box=t.closest&&t.closest('#mzkBox'); if(!box||t.matches('input:not([readonly])')) return;
+    const ae=document.activeElement; if(ae&&ae!==t&&box.contains(ae)&&ae.matches('input')) ae.blur();   /* スマホはボタンを押しても欄から抜けないので、先に値を確定 */
+    const hd=t.closest('[data-mo]'); if(hd){ go(()=>moromiSheet(hd.dataset.mo)); return; }   /* 前の枠と同じく、押すとその仕込みの画面 */
+    const b=t.closest('button[data-mc]'), q=t.closest('.mzk-q');
+    if(b){ const c=COLS[b.dataset.mc], v=val(c);
+      if(b.dataset.mh){ if(String(v.h)!==b.dataset.mh) put(c,amt('h',{h:b.dataset.mh})); }
+      else if(b.dataset.ma) put(c,{a:v.a.concat([['','']])});
+      else if(b.dataset.mx) put(c,amt('a',{a:v.a.filter((_,i)=>i!==Number(b.dataset.mx))}));
+      return; }
+    if(!q||q.querySelector('button').disabled) return;
+    const c=COLS[q.dataset.mc], k=q.dataset.mq, v=val(c), on=!!v['c.'+k], d=new Date();
+    if(!on&&k==='i') kori(c,v.i);
+    const r=calc(c,v);
+    put(c,Object.assign({},k==='w'&&!on?{i:v.i,y:v.y,o:v.o,kumi:c.kumi,n:r.n}:{},k==='i'||k==='y'?{[k]:v[k]}:{},{['c.'+k]:on?'':`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} ${ST.name||''}`.trim()}));
+  });
+  const o=window.moromiHome;
+  window.moromiHome=async function(...a){
+    const top=nav[nav.length-1], r=await o.apply(this,a);
+    try{ if(nav[nav.length-1]===top&&app.querySelector('.shk-today')){ inject(); mwLoad(false).then(paint); if(typeof hgRevs==='function'&&!hgRevs().length&&typeof libRefresh==='function') libRefresh().then(()=>{ const x=document.activeElement; if(document.getElementById('mzkBox')&&!(x&&x.closest&&x.closest('#mzkBox'))) inject(); }).catch(()=>{}); } }catch(e){ console.log('mzk',e); }
+    return r; };
+  setInterval(()=>{ try{ if(Q().length) flush(); else if(!document.hidden&&document.getElementById('mzkBox')&&SKS.tdy) mwLoad(false).then(paint); }catch(e){} },30000);
+  setTimeout(flush,6000);
+  const s=document.createElement('style'); s.textContent=`
+#mzkBox{margin:4px 0 10px}.mzk-w{overflow-x:auto}
+.mzk{width:100%;border-collapse:separate;border-spacing:3px;font-size:14px;table-layout:fixed}
+.mzk th{font-size:12px;text-align:left;font-weight:700;width:64px;line-height:1.25}.mzk th:first-child{position:sticky;left:0;z-index:1;background:#fffaf0}
+.mzk th.hd{width:auto;text-align:center;color:#fff;border-radius:7px;padding:4px 2px;font-size:14px}.mzk .hd b{font-size:17px}.mzk .hd small{display:block;font-weight:400;font-size:12px}
+.mzk .soe{background:#4d7a2a}.mzk .naka{background:#1f6fb5}.mzk .tome{background:#8a4b12}
+.mzk td{height:44px;padding:2px 4px;background:#fff;border:1px solid var(--line,#ddd6c6);border-radius:7px;text-align:right}.mzk td.e{text-align:center;color:var(--sub);background:none;border:0}
+.mzk td.k{font-size:17px;font-weight:700;padding-right:8px}.mzk td.k em{display:block;font-style:normal;font-size:12px;color:#c0281c}
+.mzk td.m{font-size:16px;font-weight:700;padding-right:8px;white-space:nowrap}.mzk th[data-mo]{cursor:pointer}
+.mzk small{font-size:11px;font-weight:400}
+.mzk input{height:36px;border:1.5px solid #a99f88;border-radius:6px;background:#fff;color:#26241f;font-size:17px;font-weight:700;text-align:right;padding:0 5px;margin:0}
+.mzk .mzk-n{width:56px}.mzk .mzk-t{width:100%;text-align:left;font-size:16px;font-weight:400;margin-bottom:3px}.mzk input[readonly]{border-color:transparent;background:none;color:inherit}
+.mzk button{font-family:inherit;cursor:pointer}
+.mzk .mzk-q{border:2px solid #d97a1c;background:#ffe3bd;cursor:pointer}.mzk-q>div{display:flex;align-items:center;gap:4px}.mzk-q button{flex:1;min-width:34px;min-height:38px;border:0;background:none;padding:0;color:#8f3f00;font-size:14px;font-weight:700;text-align:right;white-space:nowrap}
+.mzk .mzk-q.on{background:#fff;border-color:var(--line,#ddd6c6);color:#6b675c}.mzk-q.on button{color:#1c7c45}
+.mzk .mzk-q.no{background:#f4f1e8;border-color:var(--line,#ddd6c6);cursor:default}.mzk-q.no button{color:#77736a;font-weight:400}
+.mzk .v{font-size:23px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.mzk .v.s{font-size:16px}.mzk .v.ng{font-size:13px;color:#c0281c;white-space:normal}
+.mzk-h{display:flex}.mzk-h button{flex:1;height:38px;border:1.5px solid #a99f88;background:#fff;color:#26241f;font-size:16px;font-weight:700;padding:0}.mzk-h button:first-child{border-radius:7px 0 0 7px}.mzk-h button:last-child{border-radius:0 7px 7px 0;border-left:0}.mzk-h .on{background:#1b3a5c;border-color:#1b3a5c;color:#fff}
+.mzk-a{width:100%;height:36px;border:1.5px dashed #1b3a5c;border-radius:7px;background:none;color:#1b3a5c;font-weight:700}.mzk-ad{display:flex;justify-content:flex-end;gap:2px}.mzk-ad button{width:34px;border:0;background:none;color:#6b675c;font-size:15px}
+.mzk .zh td{background:#5b3f86;border-color:#5b3f86;color:#fff;font-weight:700;text-align:left;height:32px;padding-left:8px}
+.mzk-s{font-size:12px;color:#c0281c}`; document.head.appendChild(s);
+})();
+</script>
+<!-- /mzk1225 -->
+<!-- shaku1225 -->
+<script>
+/* ================= ✋ 仕込みの表：尺が明らかに違うとき（案4・候補から選ぶ）2026-12-25 泰広さん指示 =================
+   12/24 の 37号・仲で尺「202」（桁抜け、7,170L）がそのまま保存されていたため。
+   ・量（早見表）が配合の計画量の 0.9倍未満・1.2倍超、または早見表の範囲の外 → 窓を出す。桁を足す／取ると合う尺があれば候補のボタン、なければ目安だけ
+     （R8BY 1〜38号の111件で、仲・留で当たるのは 202 だけ。0.9〜1.2 の中は今までの警告 sk19Alert のまま）
+   ・直すまで保存しない（mkeSave・1本の画面の #mrSave）。「やめる」は打つ前の値に戻す
+   ・過去の分：尺のマスが赤くなり、押すと同じ窓
+   ・添で、ほかのタンク（284・285・酒母）なら合うときは、尺ではなくタンクの選び違いなので窓を出さない（今までの警告）
+   控え：seishu-workbook_github\_src_shaku1225.js（index.html の shaku1225 の目印の間） */
+(function(){
+  if(typeof sk19Alert!=='function'||typeof sk19VolNow!=='function'||typeof window.mkeSave!=='function') return;
+  const LO=0.9, HI=1.2, f=n=>Number(n).toLocaleString('ja-JP');
+  const tk=n=>{ const t=n&&TANKS?tankByNo(n):null; return t&&!t.verify&&!t.blocked&&t.checked?t:null; };
+  const okV=(v,P)=>v!==null&&v/P>=LO&&v/P<=HI;
+  /* 尺を調べる：null＝問題なし・調べられない／{v,P,T,lo,hi,c} */
+  function chk(no,st,val){
+    const mm=pnum(val), m=rcMaster(no); if(mm===null||!m||!SK19_STN[st]) return null;
+    const P=sk19Plan(m,st), T=sksTank(m,st), t=tk(T); if(!P||!t) return null;
+    const v=volAt(t,mm); if(okV(v,P)) return null;
+    if(st==='soe'&&typeof oroCand==='function'&&['284','285',...oroCand(m).map(x=>x[0])].some(n=>{ const u=tk(n); return u&&okV(volAt(u,mm),P); })) return null;
+    let lo=null,hi=null; const mx=(t._v.length-1)*2;
+    for(let x=0;x<=mx;x+=2){ const q=volAt(t,x)/P; if(q>=SK19_LO&&q<=SK19_HI){ if(lo===null) lo=x; hi=x; } }
+    const c=[]; if(Number.isInteger(mm)&&mm>0){ for(let i=0;i<10;i++) c.push(mm*10+i); if(mm>=1000) c.push(Math.floor(mm/10)); }
+    return {v:v===null?null:Math.round(v),P,T,lo,hi,t,c:c.filter(x=>{ const q=volAt(t,x); return q!==null&&q/P>=0.95&&q/P<=1.15; })};
+  }
+  /* 窓。save(値)＝直した値、back()＝やめる */
+  function open(no,st,val,save,back){
+    if(document.getElementById('sfOv')) return;
+    const m=rcMaster(no)||{}, first=chk(no,st,val); if(!first) return;
+    const ov=document.createElement('div'); ov.id='sfOv'; ov.className='kge-ov sf-ov';
+    ov.innerHTML=`<div class="kge-dl sf" role="alertdialog" aria-label="尺の確認"><div class="h"><b>${SK19_STN[st]}</b>T${esc(String(first.T))}　${esc(String(no))}号 ${esc(m.sym||'')}</div>
+      <div class="r"><span>尺</span><input id="sfIn" data-ig-skip="1" type="text" inputmode="numeric" autocomplete="off" value="${esc(String(val))}" aria-label="尺 mm"><span>mm</span><b id="sfV"></b></div><div id="sfB"></div>
+      <div class="a"><button type="button" class="rc-ghost" id="sfX">やめる</button><button type="button" class="rc-btn" id="sfS">保存</button></div></div>`;
+    document.body.appendChild(ov);
+    const $i=ov.querySelector('#sfIn'), $b=ov.querySelector('#sfB'), $v=ov.querySelector('#sfV'), $s=ov.querySelector('#sfS'); let shown='';
+    const draw=()=>{ const mm=pnum($i.value), x=chk(no,st,$i.value), L=mm===null?null:volAt(first.t,mm);
+      $v.textContent=L===null?'':f(Math.round(L))+' L'; $v.className=x?'ng':''; $i.classList.toggle('ng',!!x); $s.disabled=mm===null||!!x;
+      const h=x?`<div class="n"><b>✋ 尺が違います</b>${x.c.length?`<p>桁が違うようです。どれですか？</p><div class="c">${x.c.map(y=>`<button type="button" data-sf="${y}">${y}</button>`).join('')}</div>`:''}${x.lo!==null?`<p>目安 ${f(x.lo)}〜${f(x.hi)} mm</p>`:''}</div>`:mm===null?'':'<div class="k">✔ 目安に合っています</div>';
+      if(h!==shown){ $b.innerHTML=h; shown=h; } };
+    const close=()=>ov.remove();
+    $i.addEventListener('input',draw); $i.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $i.blur(); } });
+    ov.addEventListener('click',e=>{ const b=e.target.closest('[data-sf]'); if(b){ $i.value=b.dataset.sf; draw(); } });
+    ov.querySelector('#sfX').onclick=()=>{ close(); back&&back(); };
+    $s.onclick=()=>{ if($s.disabled) return; const v=String(pnum($i.value)); close(); save(v); };
+    draw();
+  }
+  /* ---- 🍶仕込みの表 ---- */
+  const cellOf=(no,st,k)=>app.querySelector(`.kg-t.mk .kg-i.ks[data-no="${CSS.escape(String(no))}"][data-day="s_${st}"][data-k="${k}"]`);
+  function openCell(el){
+    const no=el.dataset.no, st=el.dataset.day.slice(2);
+    const drop=()=>['shaku','ryo'].forEach(k=>{ delete KGE.dirty[`${no}|s_${st}|${k}`]; });
+    open(no,st,el.value,v=>{
+      const b=RC.bun[no], q=sk19VolNow(rcMaster(no),st,Number(v)), values={shaku:v}; if(q) values.ryo=String(q.L);
+      drop(); if(b){ b.setup=b.setup||{}; b.setup[st]=Object.assign({},b.setup[st]||{},values); }
+      recSaveBg({action:'bunseki_save', no:Number(no)||no, setup:{stage:st, values}}, `仕込み 順号${no} ${SK19_STN[st]}の尺`);
+      if(MKE.draw) MKE.draw();
+    },()=>{ const c=cellOf(no,st,'shaku'), ch=c&&kgeChanged(c); drop(); if(ch&&MKE.draw) MKE.draw(); });
+  }
+  const badCell=el=>el&&!el.disabled&&!!chk(el.dataset.no, String(el.dataset.day||'').slice(2), el.value);
+  const a0=sk19Alert;
+  window.sk19Alert=sk19Alert=function(ry){
+    try{ if(ry&&ry.dataset){ if(!ry.isConnected) ry=cellOf(ry.dataset.no,String(ry.dataset.day).slice(2),'ryo')||ry; const s=cellOf(ry.dataset.no,String(ry.dataset.day).slice(2),'shaku'); if(badCell(s)){ openCell(s); return; } } }catch(e){ console.log('shaku',e); }
+    return a0.apply(this, arguments);
+  };
+  const s0=window.mkeSave;
+  window.mkeSave=mkeSave=function(box){
+    try{ const x=[...box.querySelectorAll('.kg-i.ks[data-k="shaku"]')].find(el=>kgeChanged(el)&&badCell(el)); if(x){ openCell(x); return; } }catch(e){ console.log('shaku',e); }
+    return s0.apply(this, arguments);
+  };
+  /* 違う尺のときは自動保存（autosave1110、document で受ける）を予約させない。窓を閉じた直後の空振りの間に打った値が保存から漏れるため */
+  app.addEventListener('change',e=>{ const el=e.target; try{ if(el.matches&&el.matches('.kg-t.mk .kg-i.ks[data-k="shaku"]')&&badCell(el)) e.stopPropagation(); }catch(_){} });
+  /* 前に保存した分も赤く。早見表・配合表が後から届いたときは sk19MarkAll で付け直す */
+  function mark(box){ (box||app).querySelectorAll('.kg-t.mk .kg-i.ks[data-k="shaku"]').forEach(el=>el.classList.toggle('sf-bad',badCell(el))); }
+  const m0=sk19MarkAll; window.sk19MarkAll=sk19MarkAll=function(box){ const r=m0.apply(this, arguments); try{ if(TANKS) mark(box); else loadTanks().then(()=>mark()).catch(()=>{}); }catch(e){} return r; };
+  ['mousedown','click'].forEach(t=>document.addEventListener(t,e=>{ const el=e.target; if(!el.matches||!el.matches('.kg-i.ks.sf-bad')||kgeChanged(el)) return;
+    e.preventDefault(); e.stopPropagation(); if(t==='click'){ el.blur(); openCell(el); } },true));
+  /* ---- 1本の画面（仕込み時） ---- */
+  const u0=window.moromiSetup; let cur=null;
+  if(typeof u0==='function') window.moromiSetup=moromiSetup=function(no,st){ cur={no,st}; return u0.apply(this, arguments); };
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#mrSave'), el=document.getElementById('mr_shaku'); if(!b||!el||!cur) return;
+    const old=(((RC.bun[cur.no]||{}).setup||{})[cur.st]||{}).shaku; if(rcSame(el.value,old)||!chk(cur.no,cur.st,el.value)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    open(cur.no,cur.st,el.value,v=>{ el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); setTimeout(()=>b.click(),500); },()=>{ el.value=old==null?'':old; el.dispatchEvent(new Event('input',{bubbles:true})); });
+  },true);
+  const s=document.createElement('style'); s.textContent=`
+.kg-t.mk .kg-i.ks.sf-bad{background:#c0281c!important;border-color:#c0281c!important;color:#fff!important;cursor:pointer}
+.sf-ov{z-index:9000}.sf{padding-bottom:calc(58px + env(safe-area-inset-bottom))!important}.sf .h{font-size:17px;font-weight:700}.sf .h b{background:#1b3a5c;color:#fff;border-radius:6px;padding:1px 10px;margin-right:8px}
+.sf .r{display:flex;align-items:center;gap:8px;margin:12px 0}.sf .r b{margin-left:auto;font-size:21px}.sf .r b.ng{color:#c0281c}
+.sf input{width:112px;height:48px;font-size:24px;font-weight:700;text-align:right;border:2px solid #a99f88;border-radius:8px;padding:0 8px;background:#fff;color:#26241f}.sf input.ng{border:3px solid #c0281c;background:#fde3df;color:#c0281c}
+.sf .n{border:3px solid #c0281c;border-radius:11px;padding:10px}.sf .n>b{color:#c0281c;font-size:20px}.sf p{margin:6px 0}.sf .k{color:#1c7c45;font-weight:700}
+.sf .c{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.sf .c button{min-height:46px;border:2px solid #1b3a5c;border-radius:8px;background:#fff;color:#1b3a5c;font:inherit;font-weight:700;padding:0;cursor:pointer}
+.sf .a{display:flex;gap:8px;margin-top:14px}.sf .a button{flex:1;min-height:46px}.sf .a button:disabled{opacity:.4}`; document.head.appendChild(s);
+})();
+</script>
+<!-- /shaku1225 -->
 </body>
 </html>
