@@ -26530,7 +26530,7 @@ const st=document.createElement('style'); st.textContent=`
   function html(){
     const V=COLS.map(val), tr=(l,g,c)=>`<tr class="${c||''}"><th>${l}</th>${COLS.map((x,i)=>g(x,i,V[i])||'<td class="e">—</td>').join('')}</tr>`;
     let h=`<div class="mzk-w"><table class="mzk" style="min-width:${70+COLS.length*118}px;max-width:${80+COLS.length*230}px"><tr><th></th>${COLS.map(c=>`<th class="hd ${c.st}" data-mo="${esc(String(c.no))}"><b>${c.stage}</b> T${esc(String(c.tank))}<small>${esc(String(c.no))}号 ${esc(c.sym)}</small></th>`).join('')}</tr>`;
-    h+=tr('米 kg',c=>`<td class="m"><small>麹</small> ${shkNum(c.koji,0)||'—'}　<small>掛</small> ${shkNum(c.kake,0)||'—'}</td>`);
+    h+=tr('米 kg',c=>`<td class="m m2"><div><small>麹</small><b>${shkNum(c.koji,0)||'—'}</b></div><div><small>掛</small><b>${shkNum(c.kake,0)||'—'}</b></div></td>`);
     h+=tr('汲水',c=>`<td class="k">${num(c.kumi)===null?'—':f(num(c.kumi))+'<small> L</small>'}${c.hg!==null&&c.hg!==num(c.kumi)?`<em>配合表 ${f(c.hg)}</em>`:''}</td>`);
     h+=tr('− 機械止まるまで',()=>`<td class="k">${KIKAI}</td>`);
     h+=tr('− ホース',(c,i)=>`<td><select class="mzk-h" data-mc="${i}" data-mh="1" aria-label="${c.stage} ホース"><option value="">選択</option>${HOSE.map(x=>`<option value="${x}">${x} L</option>`).join('')}</select></td>`);   /* 選んだ数字だけ見える（泰広さん） */
@@ -26665,7 +26665,7 @@ const st=document.createElement('style'); st.textContent=`
 .mzk td{height:44px;padding:2px 4px;background:#fff;border:1px solid var(--line,#ddd6c6);border-radius:7px;text-align:right}.mzk td.e{text-align:center;color:var(--sub);background:none;border:0}
 .mzk td.k{font-size:17px;font-weight:700;padding-right:8px}.mzk td.k em{display:block;font-style:normal;font-size:12px;color:#c0281c}
 .mzk td.m{font-size:16px;font-weight:700;padding-right:8px;white-space:nowrap}.mzk th[data-mo]{cursor:pointer}
-.mzk small{font-size:11px;font-weight:400}
+.mzk small{font-size:11px;font-weight:400}.mzk td.m2>div{display:flex;justify-content:space-between;align-items:baseline;line-height:1.35}
 .mzk input{height:36px;border:1.5px solid #a99f88;border-radius:6px;background:#fff;color:#26241f;font-size:17px;font-weight:700;text-align:right;padding:0 5px;margin:0}
 .mzk .mzk-n{width:56px}.mzk .mzk-t{width:100%;text-align:left;font-size:16px;font-weight:400;margin-bottom:3px}.mzk input[readonly]{border-color:transparent;background:none;color:inherit}
 .mzk button{font-family:inherit;cursor:pointer}
@@ -26681,7 +26681,7 @@ const st=document.createElement('style'); st.textContent=`
 .mzk-ov{position:fixed;inset:0;z-index:8000;background:#fffaf0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(6px + env(safe-area-inset-top)) 6px calc(90px + env(safe-area-inset-bottom))}
 .mzk-ov .mzk-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fffaf0;padding:4px 0 6px}.mzk-ov .mzk-bar b{font-size:22px}.mzk-ov .mzk-bar button{min-height:48px;padding:0 14px;border:2px solid #1b3a5c;border-radius:10px;background:#fff;color:#1b3a5c;font:inherit;font-size:18px;font-weight:700}
 .mzk-ov .mzk th{font-size:16px;width:78px;color:#111}.mzk-ov .mzk th.hd{font-size:20px;width:auto;color:#fff}.mzk-ov .mzk .hd b{font-size:28px}.mzk-ov .mzk .hd small{font-size:16px}
-.mzk-ov .mzk td{height:56px}.mzk-ov .mzk td.k{font-size:25px}.mzk-ov .mzk td.m{font-size:19px;padding-right:4px}.mzk-ov .mzk small{font-size:14px}
+.mzk-ov .mzk td{height:56px}.mzk-ov .mzk td.k{font-size:25px}.mzk-ov .mzk td.m{font-size:19px;padding-right:4px}.mzk-ov .mzk small{font-size:14px}.mzk-ov .mzk td.m2 small{font-size:17px}.mzk-ov .mzk td.m2 b{font-size:24px}
 .mzk-ov .mzk input{height:46px;font-size:24px;color:#111}.mzk-ov .mzk .mzk-n{width:78px}.mzk-ov .mzk .mzk-t{font-size:18px}
 .mzk-ov .mzk .v{font-size:28px;color:#111}.mzk-ov .mzk .v.s{font-size:22px}.mzk-ov .mzk .v.ng{font-size:16px;white-space:nowrap}.mzk-ov .mzk-q button{font-size:17px;min-width:40px}.mzk-ov .mzk-h{height:50px;font-size:24px}.mzk-ov .mzk .zh td{font-size:18px;height:38px}.mzk-ov .mzk-a{font-size:17px;height:44px}`; document.head.appendChild(s);
 })();
