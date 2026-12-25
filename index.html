@@ -9843,6 +9843,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-25-5','🌡','ホーム','醪の品温が外れると、🍶仕込みに「○号 ○℃」と出ます（赤＝上限超え、黄＝昨年との差）。押すと表のその号へ。'],
   ['2026-12-25-4','✋','仕込み','尺が明らかに違うと「尺が違います」の窓が出て、直すまで保存できないようにしました。桁が抜けたときは候補から選べます。前に保存した分も、赤い尺を押すと直せます。'],
   ['2026-12-25-3','💧','仕込み','「今日の仕込み」に投入量の計算とチェックを足しました。汲水から機械止まるまで・ホース・氷などを引いて投入量を出します。まだの所はオレンジ、入れたら押すと「✔ 済」になります。'],
   ['2026-12-25-2','✂️','全体','画面の説明を短くしました。入れ方・動きは同じです。'],
@@ -26711,5 +26712,68 @@ const st=document.createElement('style'); st.textContent=`
 })();
 </script>
 <!-- /shaku1225 -->
+<!-- mzt1225 -->
+<script>
+/* ================= 🌡 ホームの🍶仕込みに品温の外れ（P6 案3＋温度・ア）2026-12-25 泰広さん指示 =================
+   ・いちばん新しい品温（きょう・なければきのう）が外れている仕込みを「12号 15.6℃」と出す。赤＝上限超え、黄＝昨年との差だけ
+   ・判定は仕込みの表と同じ mzDev（帯から2.0℃・上限）。赤を先に、2本目からは「他1」。外れが無ければ何も出さない
+   ・測り直して範囲に戻れば消える。押すと仕込みの表のその号へ
+   ・通信は増やさない：先読み済みの RC.bun と、端末に控えのある昨年度だけで判定する
+   控え：seishu-workbook_github\_src_mzt1225.js（index.html の mzt1225 の目印の間） */
+(function(){
+  if(typeof mzDev!=='function'||typeof home!=='function') return;
+  let want='', znTry=0;
+  function list(){
+    const st=RC.state, out=[]; if(!st||!st.master) return out;
+    const today=dtoday(), T=st.today||{};
+    st.master.forEach(m=>{
+      if((T[m.no]||{}).state==='上槽済') return;
+      const b=RC.bun&&RC.bun[m.no], dT=rcMoromiDay(m,today); if(!b||!b.days||!(dT>=1)) return;
+      for(const [n,k] of [[dT,'tPM'],[dT,'tAM'],[dT-1,'tPM'],[dT-1,'tAM']]){
+        const d=b.days.find(x=>x.day===n), v=d?mzT(d[k]):null; if(v===null) continue;
+        const x=mzDev([{day:n,[k]:v}],m,dT)[0];
+        if(x) out.push({no:String(m.no),v,over:x.over,y:n<dT});
+        break;
+      }
+    });
+    return out.sort((a,b)=>(b.over-a.over)||(a.no-b.no));
+  }
+  function paint(){
+    const b=document.getElementById('bShk'); if(!b) return;
+    let g=b.querySelector('.mzt'); const L=document.body.classList.contains('pro')?[]:list();
+    if(!L.length){ if(g) g.remove(); return; }
+    const a=L[0], t=`${a.y?'きのう ':''}${a.no}号 ${a.v.toFixed(1)}℃${L.length>1?` 他${L.length-1}`:''}`;
+    if(!g){ g=document.createElement('span'); b.appendChild(g); }
+    g.className='mzt'+(a.over?' o':''); g.dataset.no=a.no; if(g.textContent!==t) g.textContent=t;
+  }
+  async function zn(){   // 昨年度：端末に控えがあるときだけ読む
+    if(ZN.data||znTry) return; znTry=1;
+    try{ const c=await PC.get('zn:data'); if(c&&c.ok&&(c.v||0)>=ZN_V) await znLoad(false); }catch(e){}
+  }
+  function jump(no,top){
+    let n=0; const t=setInterval(()=>{
+      if(++n>60||nav[nav.length-1]!==top){ clearInterval(t); return; }
+      const tb=app.querySelector('.ks-sw button[data-v="table"]'); if(tb&&!tb.classList.contains('on')){ const v=lsGet('shk.view','table'); tb.click(); lsSet('shk.view',v); try{ KGE.bg&&KGE.bg(); }catch(e){} return; }   // その人のグラフの設定は変えない
+      const c=app.querySelector(`.kg-home td.n[data-kgno="${no}"]`), w=c&&c.closest('.kg-tw'); if(!w) return;
+      clearInterval(t);
+      setTimeout(()=>{ w.scrollTop=Math.max(0,c.offsetTop-30); c.scrollIntoView({block:'nearest'});
+        const r=[...w.querySelectorAll(`tr[data-kg="${no}"] td.mz-dev`)].sort((p,q)=>p.dataset.i-q.dataset.i).pop();   // いちばん新しい赤いマスを横の真ん中へ
+        if(r){ const x=r.getBoundingClientRect(), y=w.getBoundingClientRect(); w.scrollLeft+=x.left+x.width/2-(y.left+y.width*.65); } },300);
+    },250);
+  }
+  document.addEventListener('click',e=>{ const g=e.target.closest&&e.target.closest('#bShk')&&document.querySelector('#bShk .mzt'); want=g?g.dataset.no:''; },true);
+  const mh=window.moromiHome;
+  window.moromiHome=moromiHome=async function(...a){
+    const no=want, top=nav[nav.length-1]; want=''; const r=await mh.apply(this,a);
+    if(no&&nav[nav.length-1]===top) jump(no,top); return r; };
+  const h0=home;
+  home=function(){ const r=h0.apply(this,arguments); try{ paint(); }catch(e){} return r; };
+  setInterval(()=>{ try{ if(document.getElementById('bShk')){ zn(); paint(); } }catch(e){ console.log('mzt',e); } },3000);
+  const s=document.createElement('style'); s.textContent=`
+.dp-ic .mzt{position:absolute;top:-7px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;font-size:11px;font-weight:700;line-height:1.5;padding:0 6px;border-radius:99px;background:#fff3cf;border:1px solid #c98a12;color:#7a4b00}
+.dp-ic .mzt.o{background:#d62b22;border-color:#d62b22;color:#fff}`; document.head.appendChild(s);
+})();
+</script>
+<!-- /mzt1225 -->
 </body>
 </html>
