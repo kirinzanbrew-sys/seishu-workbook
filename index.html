@@ -372,6 +372,41 @@ const LVN=['未着手','要復習','学習中','習得'];
 const $=s=>document.querySelector(s);
 const app=$('#app'), hTtl=$('#ttl'), hSub=$('#sub'), hBack=$('#back');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 2026-12-26 出勤表の色を出勤表Excelと同じに（泰広さん指示「製造ツールにも色の配色などは反映してほしい」）
+   kagayakiの作業の日は備考のkagayakiの書き込み（番号で始まる区切り）から決める。Excelのマクロ Module_kagayaki と同じ読み方：
+   「○○仲留」＝その日が盛・前日が引込／「番号＋酛」＝酛立／「番号＋添・仲・留」＝仕込み／「番号＋踊返」＝踊返／出麹・オリ引火入は日中の作業に色を付けない */
+function knKgFlags(days){
+  const F={}, add=(d,k)=>{ (F[d]=F[d]||{})[k]=1; };
+  const prev=d=>{ const t=new Date(d+'T00:00:00'); t.setDate(t.getDate()-1); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); };
+  for(const d of (days||[])){
+    for(const g of String(d.n||'').split(/[\/\s　]+/)){
+      if(!/^[0-9０-９]/.test(g)) continue;
+      if(/仲留$/.test(g)){ add(d.d,'盛'); add(prev(d.d),'引'); continue; }
+      if(/出麹/.test(g)) continue;
+      if(/踊返/.test(g)){ add(d.d,'踊返'); continue; }
+      if(/オリ/.test(g)) continue;
+      if(/酛/.test(g)) add(d.d,'酛');
+      for(const k of ['添','仲','留']) if(g.includes(k)) add(d.d,k);
+    }
+  }
+  return F;
+}
+function knIsMark(v){ v=String(v||'').replace(/\r/g,'').trim(); return v===''||/^[＼×△]/.test(v)||/^(当|３F|3F|泊|３F[\n／\/ 　]*泊)$/.test(v); }
+function knKgHtml(v,f){
+  v=String(v||''); if(!f||/^[＼×]/.test(v.trim())) return esc(v);
+  let h='', i=0;
+  while(i<v.length){
+    const two=v.substr(i,2);
+    if(two==='踊返'){ h+=f['踊返']?'<i class="kn-kg">踊返</i>':esc(two); i+=2; continue; }
+    if(two==='酛卸'){ h+=esc(two); i+=2; continue; }
+    if(two==='ムロ'){ h+=(f['引']||f['盛'])?'<i class="kn-kg">ムロ</i>':esc(two); i+=2; continue; }
+    const c=v[i];
+    h+=('引盛酛添仲留'.includes(c) && f[c])?'<i class="kn-kg">'+esc(c)+'</i>':esc(c); i++;
+  }
+  return h;
+}
+function knKgNote(n){ return String(n||'').split(/([\/\s　]+)/).map(g=>/^[0-9０-９]/.test(g)?'<i class="kn-kg">'+esc(g)+'</i>':esc(g)).join(''); }
+
 const qsOf=(course,grade,sub)=>QUESTIONS.filter(q=>q.course===course&&(!grade||q.grade===grade)&&(!sub||q.sub===sub));
 const subsOf=(course,grade)=>[...new Set(qsOf(course,grade).map(q=>q.sub))];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -1196,8 +1231,8 @@ function capacityPanel(k){
         <div class="tl-row"><span>全容量</span><b>${fnum(t.f,0)} ℓ</b></div>
         <div class="tl-row"><span>底板面（いちばん深いところ）</span><b>${fnum(t.bottom,0)} ℓ</b></div>
         </div>`:''}
-      ${blocked?`<div class="tl-warn" style="margin-top:8px;background:#fdecec;border-color:#e0a0a0;color:#8a1c1c;font-weight:700">造りexの早見表に誤りがある容器です。ここでは計算しません。必ず造りexの画面で確認。${t.reason?`<div style="font-weight:400;margin-top:4px">${esc(t.reason)}</div>`:''}</div>`:''}
-      ${t&&!blocked?`<div style="margin-top:8px;font-size:12px;color:#1d6b45">✓ 造りexの早見表のまま</div>`:''}
+      ${blocked?`<div class="tl-warn" style="margin-top:8px;background:#fdecec;border-color:#e0a0a0;color:#8a1c1c;font-weight:700">容器検定値に異常値あり${t.reason?`<div style="font-weight:400;margin-top:4px">${esc(t.reason)}</div>`:''}</div>`:''}
+      
     </div>`;
 }
 /* パネルで今わかっている量（ℓ）。合計に使う */
@@ -1223,7 +1258,7 @@ async function capacityScreen(){
       </div>
       ${capacityPanel(sel)}
       ${(a!==null&&b!==null)?`<div class="card"><div class="tl-row"><span>タンク①＋②</span><b class="tl-big">${fnum(a+b,0)} ℓ</b></div></div>`:''}
-      <p class="tl-note">空寸（上からの寸法）で引く。2mmごと、間は直線で補う。<br>
+      <p class="tl-note">
         ${TANKS.version?`早見表：${esc(TANKS.version)}（${TANKS_INFO}）`:''}
         ${(()=>{const b=TANKS.tanks.filter(x=>x.blocked);return b.length?`<br><b style="color:#8a1c1c">容器 ${b.map(x=>x.no).join('・')} は造りexの数値に直らないところがあるため、計算しません。</b>`:'';})()}</p>
       <button class="tl-link" id="capClr">入力を消す</button>`;
@@ -1434,6 +1469,8 @@ const MFG_CSS = `
 .kn .kn-tm{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#111;color:#fff;font-weight:700;font-size:11px;line-height:1}   /* 2026-12-05 泊は黒丸に白抜き */
 .kn .red .kn-tm{background:#d11a1a}
 .kn .kn-tm.s{width:13px;height:13px;font-size:9px;letter-spacing:0;vertical-align:middle}   /* 2026-12-07 「３F 泊」など一緒のマス */
+.kn .kn-task{color:#9a9a9a}   /* 2026-12-26 出勤表Excelと同じ：作業の字は灰色、記号（＼・×・当・３F・泊）は黒 */
+.kn .kn-kg{color:#ED7D31;font-weight:700;font-style:normal}   /* 2026-12-26 kagayakiの作業の字はオレンジ（出勤表Excelと同じ。備考のkagayakiの書き込みから決める） */
 .kn td.nt{text-align:left;min-width:120px;max-width:180px;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:11px}
 .kn tr.hol td.dt{color:#c62828}
 .kn tr.hol td{background:#fdf1f0}
@@ -2951,7 +2988,7 @@ function zcheckScreen(){
           <div><b>${esc(nrm(c.by))}</b>　<span class="muted">${djp(c.date,true)} ${tjp(c.at)} その日ぜんぶ確認</span>${c.memo?`<div class="muted" style="font-size:12px">${esc(c.memo)}</div>`:''}</div>
           <div class="bt"></div></div>`; });
       }
-      h+=`<p class="tl-note">記録先：シート「在庫チェック品種」</p>`;
+      h+=`<p class="tl-note">記録先：スプレッドシート「在庫チェック品種」</p>`;
     }
     app.innerHTML=h;
     app.querySelectorAll('[data-zh]').forEach(b=>b.onclick=()=>{ ZH_TAB=b.dataset.zh; zhRender(); });
@@ -3176,6 +3213,7 @@ function kinmuScreen(){
     const byCell = {};
     for(const r of reqs){ if(r.date.slice(0,7)===KN_YM) (byCell[r.date+'|'+nrm(r.staff)] = byCell[r.date+'|'+nrm(r.staff)]||[]).push(r); }
     const td = dtoday();
+    const KG = knKgFlags(M.days);   /* 2026-12-26 kagayakiの作業の日（備考から） */
     h += `<div class="kn-wrap kn-full" id="knWrap"><div class="kn-cap">${yy}年${mm}月　<span>縦にすると元の画面に戻ります</span></div><table class="kn"><thead><tr><th class="dt">日</th>`;
     M.staff.forEach((s,k)=>{ h += `<th class="nm ${k===mine?'me':''}">${knHead(s)}</th>`; });
     h += `<th class="nt">備考</th></tr></thead><tbody>`;
@@ -3188,9 +3226,9 @@ function kinmuScreen(){
         const act = rs.find(reqActive);
         if(act && act.excel!==reqWant(act)){ v = act.mark; cls = (act.status==='申請中'?'red ':'')+'pend'; }
         else if(!act && rs.some(r=>(r.excel==='赤'||r.excel==='黒'))){ cls += ' gone'; }
-        h += `<td class="c ${k===mine?'me':''} ${v.length>2?'long':''} ${d.f&&d.f[k]?'chg':''}"><div><span class="${cls}">${esc(v).replace(/泊/g, v.trim()==='泊'?'<b class="kn-tm">泊</b>':'<b class="kn-tm s">泊</b>')}</span></div></td>`;   /* 2026-12-05 泊は黒丸に白抜き（粕と見分ける。12-07「３F 泊」など他の字と一緒のマスも小さめの丸で）／2026-10-17：出勤表Excelで薄い赤に塗ったマス（直したところ）は同じ色で出す */
+        h += `<td class="c ${k===mine?'me':''} ${v.length>2?'long':''} ${d.f&&d.f[k]?'chg':''}"><div><span class="${cls}${(!/red/.test(cls)&&!knIsMark(v))?' kn-task':''}">${knKgHtml(v, KG[d.d]).replace(/泊/g, v.trim()==='泊'?'<b class="kn-tm">泊</b>':'<b class="kn-tm s">泊</b>')}</span></div></td>`;   /* 2026-12-05 泊は黒丸に白抜き（粕と見分ける。12-07「３F 泊」など他の字と一緒のマスも小さめの丸で）／2026-10-17：出勤表Excelで薄い赤に塗ったマス（直したところ）は同じ色で出す */
       });
-      h += `<td class="nt"><div class="knn">${esc(d.n||'')}</div></td></tr>`;   /* knall1201：縦向きでは2行まで */
+      h += `<td class="nt"><div class="knn">${knKgNote(d.n||'')}</div></td></tr>`;   /* knall1201：縦向きでは2行まで */
     }
     h += `</tbody></table></div>
       <p class="tl-note"><span style="color:#d11a1a;font-weight:700">赤×</span>＝振休の申請中／黒×＝承認済み。<span style="background:#ffc7ce;padding:0 4px;border-radius:3px">薄い赤のマス</span>＝直したところ。点線の枠＝Excelへ反映待ち（数分）。行を押すと詳細。</p>
@@ -3407,7 +3445,7 @@ function calcHome(){
     ${card('bCap','🛢','容量計算','容器番号と寸法から容量（ℓ）')}
     ${card('bFil','🧪','濾過計算','タンクを合わせたときの日本酒度・Alc・酸度・アミノ酸度')}
     ${card('bAlc','🍶','アル添計算','目標の日本酒度とアルコール添加量')}
-    <p class="tl-note">電波が無くても使えます。</p>`;
+    `;
   $('#bCap').onclick=()=>go(capacityScreen);
   $('#bFil').onclick=()=>go(filterScreen);
   $('#bAlc').onclick=()=>go(alcScreen);
@@ -9843,6 +9881,7 @@ async function kiDialog(no, kind){
    控え：seishu-workbook_github\_src_upd.js（index.html の upd の目印の間）。差し込み _アップデート情報を足す.py
    ================================================================================== */
 const UPDATES=[
+  ['2026-12-26-2','🎨','出勤表','出勤表Excelと同じ色にしました。作業の字は灰色、kagayakiの作業（引・盛・酛・添・仲・留・踊返）と備考のkagayakiはオレンジです。'],
   ['2026-12-26-1','🎍','仕込み','年末年始（12/27〜1/3）の分析当番を出しました。表の日付の下が当番の名前、「／」は見ない日です。青いマスだけ分析します。上の「🎍年末年始」で8日間の一覧が見られます。'],
   ['2026-12-25-7','💧','仕込み','「実際に入れた量」を入れると、投入量との差が号の下に赤い札で残ります。泡流出の札は、号の「ℹ」から付けます。添タンクが未定の号は赤く点滅します。'],
   ['2026-12-25-6','🔍','仕込み・酒母','スマホで添・仲・留や酒母の仕込み・酛卸のマスを押すと、その日の表が大きく開きます。酒母は、品温が外れたときの予備の水の温度も出ます。'],
